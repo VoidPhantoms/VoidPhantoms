@@ -161,7 +161,7 @@ function renderProjectIndex() {
 renderProjectIndex();
 
 function renderProjectFilters() {
-  const buttons = $(".filter-chip");
+  const buttons = $$(".filter-chip");
   buttons.forEach(button => {
     if (button.dataset.filterWired === "yes") return;
     button.dataset.filterWired = "yes";
