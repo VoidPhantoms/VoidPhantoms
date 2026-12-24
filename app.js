@@ -580,3 +580,33 @@ if ("IntersectionObserver" in window) {
   }, { rootMargin:"-35% 0px -55% 0px" });
   observedSections.forEach(section => navObserver.observe(section));
 }
+
+/* Hidden WhatsApp Easter egg: press and hold the original logo. */
+const secretWhatsapp = $("#secret-whatsapp");
+if (secretWhatsapp) {
+  secretWhatsapp.addEventListener("click", () => {
+    window.location.assign("https://wa.me/919569407315?text=Hi%20%40VoidPhantoms");
+  });
+  $$(".brand-mark").forEach(mark => {
+    let holdTimer = 0;
+    let activated = false;
+    mark.addEventListener("pointerdown", event => {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      activated = false;
+      holdTimer = window.setTimeout(() => {
+        activated = true;
+        secretWhatsapp.click();
+      }, 900);
+    });
+    const cancelHold = () => window.clearTimeout(holdTimer);
+    mark.addEventListener("pointerup", cancelHold);
+    mark.addEventListener("pointercancel", cancelHold);
+    mark.addEventListener("pointerleave", cancelHold);
+    mark.closest("a")?.addEventListener("click", event => {
+      if (activated) {
+        event.preventDefault();
+        activated = false;
+      }
+    });
+  });
+}
