@@ -24,3 +24,4 @@
 .brand-mark{overflow:hidden;touch-action:manipulation}
 .brand-logo{display:block;width:27px;height:27px;object-fit:contain;filter:drop-shadow(0 1px 5px rgba(7,18,24,.18))}
 .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.sr-only:focus{position:fixed!important;top:1rem!important;left:1rem!important;width:auto!important;height:auto!important;padding:.7rem 1rem!important;margin:0!important;clip:auto!important;white-space:normal!important;z-index:1000!important;background:#0d1421!important;color:#f1f5f9!important;border:1px solid #55dff2!important;border-radius:9px!important}
