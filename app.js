@@ -172,7 +172,7 @@ function renderProjectFilters() {
       item.classList.toggle("is-selected", active);
       item.setAttribute("aria-pressed", String(active));
     });
-    $(".project-card", $("#project-index")).forEach(card => {
+    $$(".project-card", $("#project-index")).forEach(card => {
       card.hidden = selected !== "all" && card.dataset.category !== selected;
     });
     });
