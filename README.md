@@ -3,10 +3,10 @@
 <div align="center">
 
   <a href="https://voidphantoms.github.io/VoidPhantoms/games/tic-tac-toe/">
-    <img src="https://raw.githubusercontent.com/VoidPhantoms/VoidPhantoms/main/assets/tic-tac-toe-feature.svg?v=3" alt="Tic-Tac-Toe by VoidPhantoms. Click to play against the computer or a friend." width="100%">
+    <img src="https://raw.githubusercontent.com/VoidPhantoms/VoidPhantoms/main/assets/tic-tac-toe-feature.svg?v=2?v=3" alt="Tic-Tac-Toe by VoidPhantoms. Click to play against the computer or a friend." width="100%">
   </a>
 
-  <img src="https://raw.githubusercontent.com/VoidPhantoms/VoidPhantoms/main/assets/profile-divider.svg?v=2" alt="VoidPhantoms original logo between violet and cyan light bars" width="100%">
+  <img src="https://raw.githubusercontent.com/VoidPhantoms/VoidPhantoms/main/assets/profile-divider.svg?v=2?v=2" alt="VoidPhantoms original logo between violet and cyan light bars" width="100%">
 
   <h1>VoidPhantoms</h1>
 
