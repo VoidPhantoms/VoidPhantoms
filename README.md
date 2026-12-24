@@ -17,12 +17,12 @@
   </p>
   <p>
     <img src="https://img.shields.io/github/followers/VoidPhantoms?style=flat&label=followers&color=24D8F5&labelColor=111327" alt="GitHub followers">
-    <img src="https://img.shields.io/github/stars/VoidPhantoms?affiliations=OWNER%2CCOLLABORATOR&style=flat&label=stars&color=55DFF2&labelColor=080B13" alt="GitHub stars">
-    <img src="https://img.shields.io/github/last-commit/VoidPhantoms/agent-skills?style=flat&label=Agent%20Skills%20last%20updated&color=55DFF2&labelColor=080B13" alt="Agent Skills last commit">
+    <img src="https://img.shields.io/github/stars/VoidPhantoms?affiliations=OWNER%2CCOLLABORATOR&style=flat&label=stars&color=24D8F5&labelColor=080B13" alt="GitHub stars">
+    <img src="https://img.shields.io/github/last-commit/VoidPhantoms/agent-skills?style=flat&label=Agent%20Skills%20last%20updated&color=24D8F5&labelColor=080B13" alt="Agent Skills last commit">
   </p>
 </div>
 
----
+<p align="center"><img src="https://raw.githubusercontent.com/VoidPhantoms/VoidPhantoms/main/assets/profile-section-rule.svg" alt="" width="100%"></p>
 
 ## The workshop
 
@@ -90,13 +90,13 @@ The Agent Skills Library includes direct imports and separately pinned upstream 
   <a href="https://github.com/openai"><img src="https://img.shields.io/badge/OpenAI-080B13?style=flat-square&color=111327&logo=openai&logoColor=24D8F5" alt="OpenAI"></a>
   <a href="https://github.com/microsoft"><img src="https://img.shields.io/badge/Microsoft-080B13?style=flat-square&color=111327&logo=microsoft&logoColor=24D8F5" alt="Microsoft"></a>
   <a href="https://github.com/trailofbits"><img src="https://img.shields.io/badge/Trail%20of%20Bits-080B13?style=flat-square&color=111327&logoColor=8755FF" alt="Trail of Bits"></a>
-  <a href="https://github.com/github"><img src="https://img.shields.io/badge/GitHub-080B13?style=flat-square&logo=github&logoColor=55DFF2" alt="GitHub"></a>
-  <a href="https://github.com/expo"><img src="https://img.shields.io/badge/Expo-080B13?style=flat-square&logo=expo&logoColor=55DFF2" alt="Expo"></a>
-  <a href="https://github.com/OWASP"><img src="https://img.shields.io/badge/OWASP-080B13?style=flat-square&logo=owasp&logoColor=55DFF2" alt="OWASP"></a>
-  <a href="https://github.com/supabase"><img src="https://img.shields.io/badge/Supabase-080B13?style=flat-square&logo=supabase&logoColor=55DFF2" alt="Supabase"></a>
-  <a href="https://github.com/vercel-labs"><img src="https://img.shields.io/badge/Vercel-080B13?style=flat-square&logo=vercel&logoColor=55DFF2" alt="Vercel"></a>
-  <a href="https://github.com/langchain-ai"><img src="https://img.shields.io/badge/LangChain-080B13?style=flat-square&logo=chainlink&logoColor=55DFF2" alt="LangChain"></a>
-  <a href="https://github.com/OpenHands"><img src="https://img.shields.io/badge/OpenHands-080B13?style=flat-square&logoColor=55DFF2" alt="OpenHands"></a>
+  <a href="https://github.com/github"><img src="https://img.shields.io/badge/GitHub-080B13?style=flat-square&logo=github&logoColor=24D8F5" alt="GitHub"></a>
+  <a href="https://github.com/expo"><img src="https://img.shields.io/badge/Expo-080B13?style=flat-square&logo=expo&logoColor=24D8F5" alt="Expo"></a>
+  <a href="https://github.com/OWASP"><img src="https://img.shields.io/badge/OWASP-080B13?style=flat-square&logo=owasp&logoColor=24D8F5" alt="OWASP"></a>
+  <a href="https://github.com/supabase"><img src="https://img.shields.io/badge/Supabase-080B13?style=flat-square&logo=supabase&logoColor=24D8F5" alt="Supabase"></a>
+  <a href="https://github.com/vercel-labs"><img src="https://img.shields.io/badge/Vercel-080B13?style=flat-square&logo=vercel&logoColor=24D8F5" alt="Vercel"></a>
+  <a href="https://github.com/langchain-ai"><img src="https://img.shields.io/badge/LangChain-080B13?style=flat-square&logo=chainlink&logoColor=24D8F5" alt="LangChain"></a>
+  <a href="https://github.com/OpenHands"><img src="https://img.shields.io/badge/OpenHands-080B13?style=flat-square&logoColor=24D8F5" alt="OpenHands"></a>
 </div>
 
 Explore the [publisher breakdown](https://github.com/VoidPhantoms/agent-skills/blob/main/SOURCES.md), [collection index](https://github.com/VoidPhantoms/agent-skills/blob/main/COLLECTION_INDEX.md) and [upstream source register](https://github.com/VoidPhantoms/agent-skills/blob/main/UPSTREAM_SOURCES.md).
