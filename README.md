@@ -1,8 +1,3 @@
-<!--
-  Copy this file into the root of the public repository named exactly:
-  VoidPhantoms / README.md
--->
-
 <div align="center">
   <a href="https://github.com/VoidPhantoms/agent-skills">
     <img src="https://raw.githubusercontent.com/VoidPhantoms/agent-skills/main/assets/voidphantoms-agentic-banner.svg" alt="VoidPhantoms — Agentic Skills Library" width="100%">
