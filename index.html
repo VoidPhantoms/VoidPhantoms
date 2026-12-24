@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080b13">
+<meta name="description" content="VoidPhantoms — independent software experiments across agentic systems, interactive 3D, web experiences and native applications.">
+<meta property="og:title" content="VoidPhantoms — Kinetic Engineering Profile">
+<meta property="og:description" content="Agentic systems. Interactive 3D. Thoughtful software.">
+<meta property="og:type" content="website">
+<title>VoidPhantoms — Kinetic Engineering Profile</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="page-noise" aria-hidden="true"></div><div class="ambient ambient-a" aria-hidden="true"></div><div class="ambient ambient-b" aria-hidden="true"></div>
+<header class="topbar">
+  <a class="brand" href="#top" aria-label="VoidPhantoms home"><span class="brand-mark">VP<span></span></span><span class="brand-name">VoidPhantoms</span></a>
+  <nav class="main-nav" aria-label="Main navigation"><a class="nav-link active" href="#top">Overview</a><a class="nav-link" href="#work">Selected work</a><a class="nav-link" href="#about">About</a></nav>
+  <div class="top-actions">
+    <button class="icon-button motion-toggle" id="motion-toggle" type="button" aria-pressed="false" title="Pause 3D motion"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><span>Motion on</span></button>
+    <a class="button button-small button-primary" href="https://github.com/VoidPhantoms" target="_blank" rel="noreferrer">GitHub profile <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+    <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Open navigation"><span></span><span></span></button>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden><a href="#top">Overview</a><a href="#work">Selected work</a><a href="#about">About</a><a href="https://github.com/VoidPhantoms" target="_blank" rel="noreferrer">GitHub profile</a></nav>
+</header>
+
+<main id="main">
+<section class="hero section-wrap" id="top" aria-labelledby="hero-title">
+  <div class="hero-copy">
+    <div class="availability"><span class="status-pulse" aria-hidden="true"></span><span>Independent developer · open to interesting problems</span></div>
+    <p class="eyebrow">AGENTIC SYSTEMS / DIGITAL WORLDS / SOFTWARE</p>
+    <h1 id="hero-title">Build beyond<br><span>the expected.</span></h1>
+    <p class="hero-lede">I explore the space between ambitious ideas and working software: agentic workflows, immersive 3D, native tools and thoughtful web experiences.</p>
+    <div class="hero-actions">
+      <a class="button button-primary" href="#work">Explore selected work <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></a>
+      <button class="button button-quiet" id="copy-handle" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><span id="copy-label">Copy GitHub handle</span></button>
+    </div>
+    <div class="identity-line">
+      <img id="profile-avatar" src="https://avatars.githubusercontent.com/u/336447101?v=4" alt="" width="42" height="42">
+      <div><strong>VoidPhantoms</strong><span>Building, learning, shipping.</span></div>
+      <span class="identity-divider" aria-hidden="true"></span><span class="identity-location">github.com/VoidPhantoms</span>
+    </div>
+  </div>
+
+  <div class="hero-visual">
+    <div class="scene-frame">
+      <div class="scene-topline"><span><i class="scene-dot"></i> LIVE 3D OBJECT</span><span class="mono">VP / CORE-01</span></div>
+      <canvas id="void-scene" aria-label="Interactive 3D VoidPhantoms kinetic core. Move the pointer to change its orientation."></canvas>
+      <div class="scene-fallback" id="scene-fallback" aria-hidden="true">
+        <svg viewBox="0 0 520 480" role="presentation">
+          <defs><radialGradient id="coreGlow"><stop stop-color="#99f4ff" stop-opacity=".9"/><stop offset=".42" stop-color="#1b9dbd" stop-opacity=".48"/><stop offset="1" stop-color="#0b1a2d" stop-opacity="0"/></radialGradient><linearGradient id="coreLine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#cffaff"/><stop offset=".55" stop-color="#22d3ee"/><stop offset="1" stop-color="#818cf8"/></linearGradient></defs>
+          <circle cx="260" cy="240" r="190" fill="url(#coreGlow)"/>
+          <g fill="none" stroke="url(#coreLine)" stroke-width="2"><ellipse cx="260" cy="240" rx="182" ry="72" transform="rotate(-31 260 240)"/><ellipse cx="260" cy="240" rx="182" ry="72" transform="rotate(48 260 240)"/><ellipse cx="260" cy="240" rx="140" ry="140"/><path d="m260 112 84 128-84 128-84-128z"/></g>
+          <path d="m260 150 75 90-75 90-75-90z" fill="#0e3448" stroke="#7deeff" stroke-width="2"/><path d="m260 182 45 58-45 58-45-58z" fill="#27c7df" opacity=".76"/>
+          <g fill="#d5fbff"><circle cx="260" cy="112" r="5"/><circle cx="398" cy="240" r="5"/><circle cx="122" cy="240" r="5"/><circle cx="260" cy="368" r="5"/></g>
+        </svg>
+      </div>
+      <div class="scene-loading" id="scene-loading"><span class="loader-ring"></span><span id="scene-loading-label">Preparing the scene</span></div>
+      <div class="scene-caption"><span>Procedural geometry</span><span>Real-time rendering</span></div>
+      <div class="scene-coordinates mono">X <b id="coord-x">00.0</b><br>Y <b id="coord-y">00.0</b></div>
+    </div>
+    <div class="visual-note"><span class="note-mark">✳</span><span>One canvas. Built in code.<br><b>Designed to move.</b></span></div>
+  </div>
+  <div class="hero-bottomline"><span>SCROLL TO EXPLORE</span><span class="scroll-line" aria-hidden="true"></span><span class="mono">01 / 04</span></div>
+</section>
+
+<section class="metrics section-wrap" aria-label="Live GitHub statistics">
+  <div class="metrics-intro"><span class="eyebrow">PUBLIC PROFILE DATA</span><strong>Live from GitHub</strong><span id="metrics-status">Fetching public stats…</span></div>
+  <div class="metric"><strong data-metric="repos">—</strong><span>Public repositories</span></div>
+  <div class="metric"><strong data-metric="stars">—</strong><span>Stars across public repos</span></div>
+  <div class="metric"><strong data-metric="followers">—</strong><span>Followers</span></div>
+  <div class="metric"><strong data-metric="following">—</strong><span>Following</span></div>
+</section>
+
+<section class="work-section section-wrap" id="work" aria-labelledby="work-title">
+  <div class="section-heading">
+    <div><p class="eyebrow">SELECTED WORK / REAL REPOSITORIES</p><h2 id="work-title">Different worlds.<br><span>One workshop.</span></h2></div>
+    <p class="section-description">A selection of public projects spanning interactive web design, agentic knowledge systems, native software and experimental interfaces.</p>
+  </div>
+
+  <div class="workspace">
+    <div class="workspace-tabs" role="tablist" aria-label="Profile sections">
+      <button class="workspace-tab is-active" id="tab-overview" type="button" role="tab" aria-selected="true" aria-controls="panel-overview" tabindex="0"><span class="tab-glyph">◈</span> Overview</button>
+      <button class="workspace-tab" id="tab-projects" type="button" role="tab" aria-selected="false" aria-controls="panel-projects" tabindex="-1"><span class="tab-glyph">⌘</span> Projects</button>
+      <button class="workspace-tab" id="tab-activity" type="button" role="tab" aria-selected="false" aria-controls="panel-activity" tabindex="-1"><span class="tab-glyph">↗</span> Repository updates</button>
+      <span class="workspace-updated mono" id="last-refreshed">SYNC / WAITING</span>
+    </div>
+
+    <div class="tab-panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
+      <div class="featured-header"><div><h3>Featured repositories</h3><p>Selected from the public VoidPhantoms workspace.</p></div><a class="text-link" href="https://github.com/VoidPhantoms?tab=repositories" target="_blank" rel="noreferrer">All public repositories <span aria-hidden="true">↗</span></a></div>
+      <div class="project-grid" id="featured-projects">
+        <article class="project-card project-wide" data-category="ai" data-repo="agent-skills">
+          <div class="project-art art-library"><span class="art-orbit"></span><span class="art-orbit art-orbit-two"></span><span class="art-core">VP</span><span class="art-label mono">SKILL / NETWORK</span></div>
+          <div class="project-content"><div class="project-meta"><span>AI KNOWLEDGE SYSTEM</span><span class="live-repo-meta" data-repo-meta="agent-skills">Loading repository…</span></div><h4>Agent Skills Library</h4><p>A source-attributed collection of reusable instructions for planning, building, designing, securing and testing software with AI agents.</p><div class="tag-row"><span>Agentic workflows</span><span>Security</span><span>Developer tooling</span></div><div class="project-footer"><a href="https://github.com/VoidPhantoms/agent-skills" target="_blank" rel="noreferrer">Explore repository <span>↗</span></a><button class="inspect-button" type="button" data-inspect="agent-skills" aria-expanded="false">Inspect details</button></div><div class="project-detail" id="detail-agent-skills" hidden>364 directly indexed skill folders, individual source records, and 43 pinned upstream repositories. Direct imports and source-only references remain clearly distinguished.</div></div>
+        </article>
+        <article class="project-card project-tall" data-category="web" data-repo="stmarys-ghazipur">
+          <div class="project-art art-campus"><span class="campus-orbit"></span><span class="campus-building"><i></i><i></i><i></i><i></i><b></b></span><span class="art-label mono">WEB / THREE.JS</span></div>
+          <div class="project-content"><div class="project-meta"><span>IMMERSIVE WEB EXPERIENCE</span><span class="live-repo-meta" data-repo-meta="stmarys-ghazipur">Loading repository…</span></div><h4>St. Mary's Convent School</h4><p>A responsive school website featuring an interactive 3D campus, guided camera views, day-to-night lighting and a full school handbook.</p><div class="tag-row"><span>Three.js</span><span>Web experience</span><span>Responsive</span></div><div class="project-footer"><a href="https://github.com/VoidPhantoms/stmarys-ghazipur" target="_blank" rel="noreferrer">Explore repository <span>↗</span></a><button class="inspect-button" type="button" data-inspect="stmarys-ghazipur" aria-expanded="false">Inspect details</button></div><div class="project-detail" id="detail-stmarys-ghazipur" hidden>Interactive campus controls include Front, Aerial, Courtyard and Top views, plus Day, Sunset and Night lighting. The published repository README describes the project and its assets.</div></div>
+        </article>
+        <article class="project-card project-tall" data-category="systems" data-repo="ORRERY">
+          <div class="project-art art-orrery"><span class="orrery-ring ring-one"></span><span class="orrery-ring ring-two"></span><span class="orrery-ring ring-three"></span><span class="orrery-sun"></span><span class="art-label mono">JAVA / SQLITE</span></div>
+          <div class="project-content"><div class="project-meta"><span>OFFLINE-FIRST SOFTWARE</span><span class="live-repo-meta" data-repo-meta="ORRERY">Loading repository…</span></div><h4>ORRERY</h4><p>A desktop and Android library-management system for cataloguing, members, circulation, fines, reports, backups and audit history.</p><div class="tag-row"><span>Java 21</span><span>JavaFX</span><span>SQLite</span><span>Android</span></div><div class="project-footer"><a href="https://github.com/VoidPhantoms/ORRERY" target="_blank" rel="noreferrer">Explore repository <span>↗</span></a><button class="inspect-button" type="button" data-inspect="ORRERY" aria-expanded="false">Inspect details</button></div><div class="project-detail" id="detail-ORRERY" hidden>Designed to keep catalogue and circulation data on the local device without requiring an account, API key, server or network connection at runtime.</div></div>
+        </article>
+        <article class="project-card project-wide" data-category="systems" data-repo="void-rune-console">
+          <div class="project-art art-console"><div class="console-window"><span></span><span></span><span></span><b>VOID</b><i>COMMAND CENTER</i></div><span class="art-label mono">RUST / GPU UI</span></div>
+          <div class="project-content"><div class="project-meta"><span>NATIVE UI PROTOTYPE</span><span class="live-repo-meta" data-repo-meta="void-rune-console">Loading repository…</span></div><h4>VOID Command Center</h4><p>A native desktop workspace prototype with GPU-rendered surfaces, six navigable views, custom visuals and headless UI checks.</p><div class="tag-row"><span>Rust</span><span>Rune</span><span>GPU rendering</span><span>Prototype</span></div><div class="project-footer"><a href="https://github.com/VoidPhantoms/void-rune-console" target="_blank" rel="noreferrer">Explore repository <span>↗</span></a><button class="inspect-button" type="button" data-inspect="void-rune-console" aria-expanded="false">Inspect details</button></div><div class="project-detail" id="detail-void-rune-console" hidden>This is explicitly a UI prototype. Its README states that it uses sample values and local interactions and is not connected to Supabase or production school data.</div></div>
+        </article>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="panel-projects" role="tabpanel" aria-labelledby="tab-projects" tabindex="0" hidden>
+      <div class="featured-header"><div><h3>Project index</h3><p>Filter the featured work by its primary discipline.</p></div><div class="filter-group" role="group" aria-label="Filter projects"><button class="filter-chip is-selected" data-filter="all" type="button" aria-pressed="true">All</button><button class="filter-chip" data-filter="ai" type="button" aria-pressed="false">AI &amp; agents</button><button class="filter-chip" data-filter="web" type="button" aria-pressed="false">Web &amp; 3D</button><button class="filter-chip" data-filter="systems" type="button" aria-pressed="false">Systems</button></div></div>
+      <div class="project-grid project-grid-index" id="project-index"></div>
+      <p class="index-note">Project descriptions are drawn from the corresponding public repository documentation. Live stars, language and update dates are fetched from GitHub.</p>
+    </div>
+
+    <div class="tab-panel" id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" tabindex="0" hidden>
+      <div class="featured-header"><div><h3>Recently updated public repositories</h3><p>Ordered using GitHub's public repository metadata.</p></div><span class="data-source mono">SOURCE / GITHUB API</span></div>
+      <div class="activity-list" id="activity-list"><div class="activity-empty">Waiting for public repository data…</div></div>
+      <p class="index-note">Repository update dates are not a contribution count or a complete activity log.</p>
+    </div>
+  </div>
+</section>
+
+<section class="about-section section-wrap" id="about">
+  <div class="about-heading"><p class="eyebrow">A LITTLE ABOUT THE WORK</p><h2>Curiosity is the<br><span>starting point.</span></h2></div>
+  <div class="about-body">
+    <p class="about-lede">The common thread is turning complicated ideas into something people can actually use.</p>
+    <p>That means thinking through the system before building it, keeping the interface intentional, respecting data and permissions, and checking the result rather than trusting the first draft.</p>
+    <div class="discipline-list">
+      <div><span class="discipline-number">01</span><strong>Agentic systems</strong><span>Reusable workflows, tools and evaluations</span></div>
+      <div><span class="discipline-number">02</span><strong>Interactive 3D</strong><span>Three.js, procedural geometry and motion</span></div>
+      <div><span class="discipline-number">03</span><strong>Native software</strong><span>Android, desktop and offline-first systems</span></div>
+      <div><span class="discipline-number">04</span><strong>Quality engineering</strong><span>Testing, privacy and careful verification</span></div>
+    </div>
+    <a class="button button-primary about-cta" href="https://github.com/VoidPhantoms" target="_blank" rel="noreferrer">Find me on GitHub <span aria-hidden="true">↗</span></a>
+  </div>
+</section>
+
+<section class="closing section-wrap"><div class="closing-orb" aria-hidden="true"></div><p class="eyebrow">THE NEXT BUILD STARTS WITH A QUESTION</p><h2>Have a good problem?</h2><p>Explore the projects, inspect the code, or follow along as the experiments evolve.</p><a class="button button-primary" href="https://github.com/VoidPhantoms?tab=repositories" target="_blank" rel="noreferrer">Explore the GitHub workspace <span aria-hidden="true">↗</span></a></section>
+</main>
+
+<footer class="site-footer section-wrap"><a class="brand" href="#top"><span class="brand-mark">VP<span></span></span><span class="brand-name">VoidPhantoms</span></a><span class="footer-copy">Independent work. Public code. Continuous experiments.</span><span class="mono footer-year">© <span id="year"></span> VOIDPHANTOMS</span></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
