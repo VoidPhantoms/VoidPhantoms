@@ -5,7 +5,7 @@
   <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#080912"/><stop offset=".55" stop-color="#101327"/><stop offset="1" stop-color="#080912"/></linearGradient>
   <radialGradient id="glow"><stop stop-color="#22D3EE" stop-opacity=".24"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></radialGradient>
   <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#15182d"/><stop offset="1" stop-color="#101327"/></linearGradient>
-  <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9c72ff"/><stop offset=".55" stop-color="#7C4DFF"/><stop offset="1" stop-color="#7C4DFF"/></linearGradient>
+  <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9A7BFF"/><stop offset=".55" stop-color="#7C4DFF"/><stop offset="1" stop-color="#7C4DFF"/></linearGradient>
   <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="#92adbd" stroke-opacity=".055" stroke-width="1"/></pattern>
   <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="18"/></filter>
 </defs>
