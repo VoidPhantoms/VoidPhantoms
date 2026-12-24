@@ -4,20 +4,21 @@
   <a href="https://voidphantoms.github.io/VoidPhantoms/games/tic-tac-toe/">
     <img src="https://raw.githubusercontent.com/VoidPhantoms/VoidPhantoms/main/assets/tic-tac-toe-feature.svg" alt="Play Tic-Tac-Toe. Challenge the computer or a friend." width="100%">
   </a>
+  <p><img src="https://raw.githubusercontent.com/VoidPhantoms/VoidPhantoms/main/assets/voidphantoms-logo-tile.svg" alt="Original VoidPhantoms logo" width="64"></p>
 
   <h1>VoidPhantoms</h1>
   <p><strong>Building useful software at the intersection of AI, systems and interactive worlds.</strong></p>
   <p>Curious by default. Intentional by design. Verified before shipping.</p>
 
   <p>
-    <a href="https://github.com/VoidPhantoms?tab=repositories"><img src="https://img.shields.io/badge/EXPLORE-PROJECTS-10232B?style=for-the-badge&labelColor=10232B&color=7CE5CF&logo=github&logoColor=10232B" alt="Explore projects"></a>
-    <a href="https://github.com/VoidPhantoms/agent-skills"><img src="https://img.shields.io/badge/OPEN-AGENT%20SKILLS-10232B?style=for-the-badge&labelColor=10232B&color=7CE5CF&logo=bookstack&logoColor=7CE5CF" alt="Open Agent Skills Library"></a>
-    <a href="https://voidphantoms.github.io/VoidPhantoms/"><img src="https://img.shields.io/badge/VISIT-3D%20PORTFOLIO-10232B?style=for-the-badge&labelColor=10232B&color=7CE5CF&logo=three.js&logoColor=7CE5CF" alt="Visit interactive 3D portfolio"></a>
+    <a href="https://github.com/VoidPhantoms?tab=repositories"><img src="https://img.shields.io/badge/EXPLORE-PROJECTS-080B13?style=for-the-badge&labelColor=080B13&color=55DFF2&logo=github&logoColor=080B13" alt="Explore projects"></a>
+    <a href="https://github.com/VoidPhantoms/agent-skills"><img src="https://img.shields.io/badge/OPEN-AGENT%20SKILLS-080B13?style=for-the-badge&labelColor=080B13&color=55DFF2&logo=bookstack&logoColor=55DFF2" alt="Open Agent Skills Library"></a>
+    <a href="https://voidphantoms.github.io/VoidPhantoms/"><img src="https://img.shields.io/badge/VISIT-3D%20PORTFOLIO-080B13?style=for-the-badge&labelColor=080B13&color=55DFF2&logo=three.js&logoColor=55DFF2" alt="Visit interactive 3D portfolio"></a>
   </p>
   <p>
-    <img src="https://img.shields.io/github/followers/VoidPhantoms?style=flat&label=followers&color=7CE5CF&labelColor=10232B" alt="GitHub followers">
-    <img src="https://img.shields.io/github/stars/VoidPhantoms?affiliations=OWNER%2CCOLLABORATOR&style=flat&label=stars&color=7CE5CF&labelColor=10232B" alt="GitHub stars">
-    <img src="https://img.shields.io/github/last-commit/VoidPhantoms/agent-skills?style=flat&label=Agent%20Skills%20last%20updated&color=7CE5CF&labelColor=10232B" alt="Agent Skills last commit">
+    <img src="https://img.shields.io/github/followers/VoidPhantoms?style=flat&label=followers&color=55DFF2&labelColor=080B13" alt="GitHub followers">
+    <img src="https://img.shields.io/github/stars/VoidPhantoms?affiliations=OWNER%2CCOLLABORATOR&style=flat&label=stars&color=55DFF2&labelColor=080B13" alt="GitHub stars">
+    <img src="https://img.shields.io/github/last-commit/VoidPhantoms/agent-skills?style=flat&label=Agent%20Skills%20last%20updated&color=55DFF2&labelColor=080B13" alt="Agent Skills last commit">
   </p>
 </div>
 
@@ -68,15 +69,15 @@ I like taking ambitious ideas and turning them into things that work. My project
 ## The technology shelf
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Kotlin-10232B?style=for-the-badge&logo=kotlin&logoColor=7CE5CF" alt="Kotlin">
-  <img src="https://img.shields.io/badge/Android-10232B?style=for-the-badge&logo=android&logoColor=7CE5CF" alt="Android">
-  <img src="https://img.shields.io/badge/Java-10232B?style=for-the-badge&logo=openjdk&logoColor=7CE5CF" alt="Java">
-  <img src="https://img.shields.io/badge/Rust-10232B?style=for-the-badge&logo=rust&logoColor=7CE5CF" alt="Rust">
-  <img src="https://img.shields.io/badge/JavaScript-10232B?style=for-the-badge&logo=javascript&logoColor=7CE5CF" alt="JavaScript">
-  <img src="https://img.shields.io/badge/Three.js-10232B?style=for-the-badge&logo=threedotjs&logoColor=7CE5CF" alt="Three.js">
-  <img src="https://img.shields.io/badge/Supabase-10232B?style=for-the-badge&logo=supabase&logoColor=7CE5CF" alt="Supabase">
-  <img src="https://img.shields.io/badge/PostgreSQL-10232B?style=for-the-badge&logo=postgresql&logoColor=7CE5CF" alt="PostgreSQL">
-  <img src="https://img.shields.io/badge/GitHub_Actions-10232B?style=for-the-badge&logo=githubactions&logoColor=7CE5CF" alt="GitHub Actions">
+  <img src="https://img.shields.io/badge/Kotlin-080B13?style=for-the-badge&logo=kotlin&logoColor=55DFF2" alt="Kotlin">
+  <img src="https://img.shields.io/badge/Android-080B13?style=for-the-badge&logo=android&logoColor=55DFF2" alt="Android">
+  <img src="https://img.shields.io/badge/Java-080B13?style=for-the-badge&logo=openjdk&logoColor=55DFF2" alt="Java">
+  <img src="https://img.shields.io/badge/Rust-080B13?style=for-the-badge&logo=rust&logoColor=55DFF2" alt="Rust">
+  <img src="https://img.shields.io/badge/JavaScript-080B13?style=for-the-badge&logo=javascript&logoColor=55DFF2" alt="JavaScript">
+  <img src="https://img.shields.io/badge/Three.js-080B13?style=for-the-badge&logo=threedotjs&logoColor=55DFF2" alt="Three.js">
+  <img src="https://img.shields.io/badge/Supabase-080B13?style=for-the-badge&logo=supabase&logoColor=55DFF2" alt="Supabase">
+  <img src="https://img.shields.io/badge/PostgreSQL-080B13?style=for-the-badge&logo=postgresql&logoColor=55DFF2" alt="PostgreSQL">
+  <img src="https://img.shields.io/badge/GitHub_Actions-080B13?style=for-the-badge&logo=githubactions&logoColor=55DFF2" alt="GitHub Actions">
 </p>
 
 ## The people and projects behind the skills
@@ -84,18 +85,18 @@ I like taking ambitious ideas and turning them into things that work. My project
 The Agent Skills Library includes direct imports and separately pinned upstream repositories. Its direct publisher families include:
 
 <div align="center">
-  <a href="https://github.com/google"><img src="https://img.shields.io/badge/Google-10232B?style=flat-square&logo=google&logoColor=7CE5CF" alt="Google"></a>
-  <a href="https://github.com/anthropics"><img src="https://img.shields.io/badge/Anthropic-10232B?style=flat-square&logo=anthropic&logoColor=7CE5CF" alt="Anthropic"></a>
-  <a href="https://github.com/openai"><img src="https://img.shields.io/badge/OpenAI-10232B?style=flat-square&logo=openai&logoColor=7CE5CF" alt="OpenAI"></a>
-  <a href="https://github.com/microsoft"><img src="https://img.shields.io/badge/Microsoft-10232B?style=flat-square&logo=microsoft&logoColor=7CE5CF" alt="Microsoft"></a>
-  <a href="https://github.com/trailofbits"><img src="https://img.shields.io/badge/Trail%20of%20Bits-10232B?style=flat-square&logoColor=7CE5CF" alt="Trail of Bits"></a>
-  <a href="https://github.com/github"><img src="https://img.shields.io/badge/GitHub-10232B?style=flat-square&logo=github&logoColor=7CE5CF" alt="GitHub"></a>
-  <a href="https://github.com/expo"><img src="https://img.shields.io/badge/Expo-10232B?style=flat-square&logo=expo&logoColor=7CE5CF" alt="Expo"></a>
-  <a href="https://github.com/OWASP"><img src="https://img.shields.io/badge/OWASP-10232B?style=flat-square&logo=owasp&logoColor=7CE5CF" alt="OWASP"></a>
-  <a href="https://github.com/supabase"><img src="https://img.shields.io/badge/Supabase-10232B?style=flat-square&logo=supabase&logoColor=7CE5CF" alt="Supabase"></a>
-  <a href="https://github.com/vercel-labs"><img src="https://img.shields.io/badge/Vercel-10232B?style=flat-square&logo=vercel&logoColor=7CE5CF" alt="Vercel"></a>
-  <a href="https://github.com/langchain-ai"><img src="https://img.shields.io/badge/LangChain-10232B?style=flat-square&logo=chainlink&logoColor=7CE5CF" alt="LangChain"></a>
-  <a href="https://github.com/OpenHands"><img src="https://img.shields.io/badge/OpenHands-10232B?style=flat-square&logoColor=7CE5CF" alt="OpenHands"></a>
+  <a href="https://github.com/google"><img src="https://img.shields.io/badge/Google-080B13?style=flat-square&logo=google&logoColor=55DFF2" alt="Google"></a>
+  <a href="https://github.com/anthropics"><img src="https://img.shields.io/badge/Anthropic-080B13?style=flat-square&logo=anthropic&logoColor=55DFF2" alt="Anthropic"></a>
+  <a href="https://github.com/openai"><img src="https://img.shields.io/badge/OpenAI-080B13?style=flat-square&logo=openai&logoColor=55DFF2" alt="OpenAI"></a>
+  <a href="https://github.com/microsoft"><img src="https://img.shields.io/badge/Microsoft-080B13?style=flat-square&logo=microsoft&logoColor=55DFF2" alt="Microsoft"></a>
+  <a href="https://github.com/trailofbits"><img src="https://img.shields.io/badge/Trail%20of%20Bits-080B13?style=flat-square&logoColor=55DFF2" alt="Trail of Bits"></a>
+  <a href="https://github.com/github"><img src="https://img.shields.io/badge/GitHub-080B13?style=flat-square&logo=github&logoColor=55DFF2" alt="GitHub"></a>
+  <a href="https://github.com/expo"><img src="https://img.shields.io/badge/Expo-080B13?style=flat-square&logo=expo&logoColor=55DFF2" alt="Expo"></a>
+  <a href="https://github.com/OWASP"><img src="https://img.shields.io/badge/OWASP-080B13?style=flat-square&logo=owasp&logoColor=55DFF2" alt="OWASP"></a>
+  <a href="https://github.com/supabase"><img src="https://img.shields.io/badge/Supabase-080B13?style=flat-square&logo=supabase&logoColor=55DFF2" alt="Supabase"></a>
+  <a href="https://github.com/vercel-labs"><img src="https://img.shields.io/badge/Vercel-080B13?style=flat-square&logo=vercel&logoColor=55DFF2" alt="Vercel"></a>
+  <a href="https://github.com/langchain-ai"><img src="https://img.shields.io/badge/LangChain-080B13?style=flat-square&logo=chainlink&logoColor=55DFF2" alt="LangChain"></a>
+  <a href="https://github.com/OpenHands"><img src="https://img.shields.io/badge/OpenHands-080B13?style=flat-square&logoColor=55DFF2" alt="OpenHands"></a>
 </div>
 
 Explore the [publisher breakdown](https://github.com/VoidPhantoms/agent-skills/blob/main/SOURCES.md), [collection index](https://github.com/VoidPhantoms/agent-skills/blob/main/COLLECTION_INDEX.md) and [upstream source register](https://github.com/VoidPhantoms/agent-skills/blob/main/UPSTREAM_SOURCES.md).
