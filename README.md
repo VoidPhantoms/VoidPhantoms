@@ -3,10 +3,10 @@
 <div align="center">
 
   <a href="https://voidphantoms.github.io/VoidPhantoms/games/tic-tac-toe/">
-    <img src="https://raw.githubusercontent.com/VoidPhantoms/VoidPhantoms/main/assets/tic-tac-toe-feature.svg?v=4" alt="Tic-Tac-Toe by VoidPhantoms. Click to play against the computer or a friend." width="100%">
+    <img src="https://raw.githubusercontent.com/VoidPhantoms/VoidPhantoms/main/assets/tic-tac-toe-feature.svg?v=5" alt="Tic-Tac-Toe by VoidPhantoms. Click to play against the computer or a friend." width="100%">
   </a>
 
-  <img src="https://raw.githubusercontent.com/VoidPhantoms/VoidPhantoms/main/assets/profile-divider.svg?v=4" alt="VoidPhantoms original logo between violet and cyan light bars" width="100%">
+  <img src="https://raw.githubusercontent.com/VoidPhantoms/VoidPhantoms/main/assets/profile-divider.svg?v=5" alt="VoidPhantoms original logo between violet and cyan light bars" width="100%">
 
   <h1>VoidPhantoms</h1>
 
@@ -119,7 +119,7 @@ Understand the requirements. Plan the architecture. Build in focused, reviewable
 ---
 
 <div align="center">
-  <img src="https://raw.githubusercontent.com/VoidPhantoms/VoidPhantoms/main/assets/profile-divider.svg?v=4" alt="VoidPhantoms original logo divider" width="100%">
+  <img src="https://raw.githubusercontent.com/VoidPhantoms/VoidPhantoms/main/assets/profile-divider.svg?v=5" alt="VoidPhantoms original logo divider" width="100%">
   <h3>Explore. Experiment. Build something useful.</h3>
   <p>
     <a href="https://voidphantoms.github.io/VoidPhantoms/">Interactive 3D portfolio</a>
