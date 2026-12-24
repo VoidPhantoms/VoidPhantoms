@@ -79,6 +79,7 @@ h1 span{color:var(--accent)}
 .brand-mark{overflow:hidden;touch-action:manipulation;background:linear-gradient(145deg,#123343,#0b1c2b);box-shadow:0 0 22px rgba(85,223,242,.12)}
 .brand-logo{display:block;width:25px;height:25px;object-fit:contain}
 .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.sr-only:focus{position:fixed!important;top:1rem!important;left:1rem!important;width:auto!important;height:auto!important;padding:.7rem 1rem!important;margin:0!important;clip:auto!important;white-space:normal!important;z-index:1000!important;background:#0d1421!important;color:#f1f5f9!important;border:1px solid #55dff2!important;border-radius:9px!important}
 </style>
 </head>
 <body>
@@ -322,6 +323,7 @@ secretWhatsapp.addEventListener("click", () => {
 const gameBrandMark = document.querySelector(".brand-mark");
 let logoHoldTimer = 0;
 let logoHoldActivated = false;
+gameBrandMark.addEventListener("contextmenu", event => event.preventDefault());
 gameBrandMark.addEventListener("pointerdown", event => {
   if (event.pointerType === "mouse" && event.button !== 0) return;
   logoHoldActivated = false;
