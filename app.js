@@ -444,6 +444,12 @@ async function init3D() {
       $("#coord-y").textContent = (pointerY * 18).toFixed(1);
     }, { passive:true });
     canvas.addEventListener("pointerleave", () => { pointerX = 0; pointerY = 0; }, { passive:true });
+    canvas.addEventListener("pointermove", () => {
+      if (!animationOn && inView && !rafActive) {
+        rafActive = true;
+        requestAnimationFrame(render);
+      }
+    }, { passive:true });
 
     let time = 0;
     const clock = new THREE.Clock();
@@ -478,12 +484,12 @@ async function init3D() {
         });
         stars.rotation.y = time * .008;
       } else {
-        coreGroup.rotation.y += (targetX - coreGroup.rotation.y) * .02;
-        coreGroup.rotation.x += (targetY - coreGroup.rotation.x) * .02;
+        coreGroup.rotation.y = targetX;
+        coreGroup.rotation.x = targetY;
       }
       renderer.render(scene,camera);
-      rafActive = true;
-      requestAnimationFrame(render);
+      rafActive = animationOn;
+      if (animationOn) requestAnimationFrame(render);
     };
 
     const observer = new IntersectionObserver(entries => {
