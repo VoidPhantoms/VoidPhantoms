@@ -161,18 +161,22 @@ function renderProjectIndex() {
 renderProjectIndex();
 
 function renderProjectFilters() {
-  const buttons = $$(".filter-chip");
-  buttons.forEach(button => button.addEventListener("click", () => {
+  const buttons = $(".filter-chip");
+  buttons.forEach(button => {
+    if (button.dataset.filterWired === "yes") return;
+    button.dataset.filterWired = "yes";
+    button.addEventListener("click", () => {
     const selected = button.dataset.filter;
     buttons.forEach(item => {
       const active = item === button;
       item.classList.toggle("is-selected", active);
       item.setAttribute("aria-pressed", String(active));
     });
-    $$(".project-card", $("#project-index")).forEach(card => {
+    $(".project-card", $("#project-index")).forEach(card => {
       card.hidden = selected !== "all" && card.dataset.category !== selected;
     });
-  }));
+    });
+  });
 }
 renderProjectFilters();
 
