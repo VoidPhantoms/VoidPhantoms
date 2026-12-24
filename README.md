@@ -13,7 +13,7 @@
   </p>
 
   <p>
-    <a href="PORTFOLIO_SETUP.md"><img src="https://img.shields.io/badge/INTERACTIVE-3D%20PROFILE-0D2434?style=for-the-badge&labelColor=0D2434&color=22D3EE&logo=three.js&logoColor=22D3EE" alt="Interactive 3D profile setup"></a>
+    <a href="PORTFOLIO_SETUP.md"><img src="https://img.shields.io/badge/PUBLISH-3D%20PROFILE-0D2434?style=for-the-badge&labelColor=0D2434&color=22D3EE&logo=three.js&logoColor=22D3EE" alt="Publish the interactive 3D profile"></a>
   </p>
 
   <p>
