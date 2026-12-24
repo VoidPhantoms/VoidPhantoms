@@ -94,7 +94,7 @@ h1 span{color:var(--accent)}
         <button class="mode-button" id="cpu-mode" type="button" aria-pressed="true">VS computer</button>
         <button class="mode-button" id="two-mode" type="button" aria-pressed="false">Two players</button>
       </div>
-      <div class="status-row">
+      <div class="status-row" role="status" aria-live="polite" aria-atomic="true">
         <div class="status-label"><span class="turn-mark" id="turn-mark">X</span><span id="status">Your move</span></div>
         <div class="status-detail" id="status-detail">You are X · CPU is O</div>
       </div>
