@@ -13,6 +13,10 @@
   </p>
 
   <p>
+    <a href="PORTFOLIO_SETUP.md"><img src="https://img.shields.io/badge/INTERACTIVE-3D%20PROFILE-0D2434?style=for-the-badge&labelColor=0D2434&color=22D3EE&logo=three.js&logoColor=22D3EE" alt="Interactive 3D profile setup"></a>
+  </p>
+
+  <p>
     <a href="https://github.com/VoidPhantoms/agent-skills"><img src="https://img.shields.io/badge/EXPLORE-AGENT%20SKILLS-EAF3FB?style=for-the-badge&labelColor=EAF3FB&color=EAF3FB&logo=github&logoColor=286B9E" alt="Explore Agent Skills"></a>
     <a href="https://github.com/VoidPhantoms/agent-skills/blob/main/COLLECTION_INDEX.md"><img src="https://img.shields.io/badge/BROWSE-COLLECTIONS-EAF3FB?style=for-the-badge&labelColor=EAF3FB&color=EAF3FB&logo=bookstack&logoColor=286B9E" alt="Browse collections"></a>
     <a href="https://github.com/VoidPhantoms/agent-skills/blob/main/INSTALLATION.md"><img src="https://img.shields.io/badge/GET-STARTED-EAF3FB?style=for-the-badge&labelColor=EAF3FB&color=EAF3FB&logo=terminal&logoColor=286B9E" alt="Get started"></a>
