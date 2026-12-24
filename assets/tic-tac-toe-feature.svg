@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="440" viewBox="0 0 1600 440" role="img" aria-labelledby="title desc">
 <title id="title">VoidPhantoms Tic-Tac-Toe</title>
-<desc id="desc">A dark graphite and mint game banner with a nine-square Tic-Tac-Toe board. Click to play against the computer or a friend.</desc>
+<desc id="desc">A dark navy Tic-Tac-Toe game banner using VoidPhantoms violet and cyan accents. Click to play against the computer or a friend.</desc>
 <defs>
   <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#080912"/><stop offset=".55" stop-color="#101327"/><stop offset="1" stop-color="#080912"/></linearGradient>
   <radialGradient id="glow"><stop stop-color="#24d8f5" stop-opacity=".24"/><stop offset="1" stop-color="#24d8f5" stop-opacity="0"/></radialGradient>
