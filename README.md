@@ -2,7 +2,10 @@
 
 <div align="center">
 
-  <img src="https://raw.githubusercontent.com/VoidPhantoms/VoidPhantoms/main/assets/eclipse-cosmic-profile.svg?v=1" alt="VoidPhantoms Eclipse 3D cosmic identity: obsidian space, violet and amber nebula clouds, stars and a distant ringed planet" width="100%">
+  <a href="https://voidphantoms.github.io/VoidPhantoms/liquid/" title="Open the live interactive liquid simulation">
+    <img src="https://raw.githubusercontent.com/VoidPhantoms/VoidPhantoms/main/assets/eclipse-liquid-preview.svg?v=1" alt="VoidPhantoms Liquid Field preview. Click to open the live interactive 3D fluid surface." width="100%">
+  </a>
+  <p><sub>Click the liquid field to open the live simulation · drag or touch to stir</sub></p>
 
   <a href="https://voidphantoms.github.io/VoidPhantoms/games/tic-tac-toe/">
 
