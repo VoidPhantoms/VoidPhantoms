@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="./liquid.css">
 </head>
 <body>
+  <section class="liquid-stage" aria-label="Interactive Liquid Field">
   <div class="fallback-waves" aria-hidden="true"></div>
   <canvas id="liquid-canvas" aria-label="Interactive displaced liquid surface. Drag or touch the surface to stir the fluid." role="img"></canvas>
   <div class="shade" aria-hidden="true"></div>
@@ -35,6 +36,29 @@
     <button class="control" id="reset" type="button">Reset fluid</button>
   </nav>
   <footer class="foot"><span>REAL-TIME FLUID DYNAMICS · GPU DISPLACEMENT</span><span>TOUCH / POINTER ENABLED</span></footer>
+  </section>
+
+  <section class="game-section" id="game" aria-labelledby="game-heading">
+    <div class="game-heading">
+      <div class="game-eyebrow">VOIDPHANTOMS / ARCADE</div>
+      <h2 id="game-heading">A little strategy.<br><span>Three in a row.</span></h2>
+      <p>The interactive fluid field is only the beginning. Play the original Tic-Tac-Toe game below, challenge the computer or share the board with a friend.</p>
+    </div>
+    <div class="game-frame-wrap">
+      <iframe
+        class="game-frame"
+        src="../games/tic-tac-toe/"
+        title="VoidPhantoms Tic-Tac-Toe game"
+        loading="lazy"
+        referrerpolicy="strict-origin-when-cross-origin"
+        allow="fullscreen"
+      ></iframe>
+    </div>
+    <div class="game-outro">
+      <span>PLAYABLE ON DESKTOP · TABLET · PHONE</span>
+      <a href="../games/tic-tac-toe/" target="_blank" rel="noopener">Open game separately ↗</a>
+    </div>
+  </section>
 
   <script>
     window.setTimeout(() => {
