@@ -160,7 +160,7 @@
     if (!panel.hidden && !shell.contains(event.target)) closePanel();
   });
 
-  addMessage("assistant", "Hi. I’m Void AI, the portfolio guide. Ask about the projects, tools, experiments, or how the pieces fit together.");
+  addMessage("assistant", "Hey, player one! ✨ I’m Void AI, your tiny portfolio sidekick. Pick a quest or ask me about the builds, experiments and tech behind this universe.");
   setStatus("checking", "Checking Cloudflare AI…");
   checkHealth();
 })();
