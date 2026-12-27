@@ -192,7 +192,7 @@ test("application scripts parse, have a restrictive CSP and avoid dynamic code e
  assert.match(app,/navigator\.serviceWorker\.register/);
  assert.match(html,/inputmode="none"/);assert.match(html,/id="backspace-entry"/);
  assert.match(html,/id="statistics-entry-table"/);assert.match(html,/id="probability-run"/);
- assert.match(sw,/CACHE_NAME=CACHE_PREFIX\+"v8"/);assert.match(sw,/await fetch\(request\)/);
+ assert.match(sw,/CACHE_NAME=CACHE_PREFIX\+"v9"/);assert.match(sw,/await fetch\(request\)/);
  assert.match(html,/id="cosmic-background"/);assert.match(html,/id="argument-separator"/);
  assert.match(html,/data-insert="npr\(" data-args="2"/);
  assert.match(app,/function insertFunction\(button\)/);assert.match(app,/function insertArgumentSeparator\(\)/);
@@ -206,9 +206,12 @@ test("all literal DOM ids referenced by the application exist",()=>{
 });
 
 test("offline cache includes local calculator modules and the optional shared portfolio renderer",()=>{
- for(const file of ["calculator.css?v=5","engine.js?v=4","modules.js?v=4","app.js?v=5","cosmic-background-loader.js","manifest.webmanifest","./portfolio-cosmic-bg.js","./portfolio-cosmic-bg.css","./portfolio-brand-identity.css","./calculator-logo.svg"])assert.ok(sw.includes(file));
+ for(const file of ["calculator.css?v=5","engine.js?v=4","modules.js?v=4","app.js?v=5","cosmic-background-loader.js","manifest.webmanifest","./portfolio-styles.css","./portfolio-prime.css","./portfolio-cosmic-bg.js","./portfolio-cosmic-bg.css","./portfolio-motion.css","./portfolio-brand-identity.css","./calculator-logo.svg"])assert.ok(sw.includes(file));
  assert.match(sw,/THREE_URL=/);assert.match(sw,/cache\.put\(THREE_URL/);
+ assert.ok(html.includes('href="./portfolio-styles.css"'));
+ assert.ok(html.includes('href="./portfolio-prime.css"'));
  assert.ok(html.includes('href="./portfolio-cosmic-bg.css"'));
+ assert.ok(html.includes('href="./portfolio-motion.css"'));
  assert.ok(html.includes('href="./portfolio-brand-identity.css"'));
  assert.ok(html.includes('src="./calculator-logo.svg"'));
  assert.ok(html.includes('import("./portfolio-cosmic-bg.js")')||fs.readFileSync(path.join(root,"cosmic-background-loader.js"),"utf8").includes('import("./portfolio-cosmic-bg.js")'));
