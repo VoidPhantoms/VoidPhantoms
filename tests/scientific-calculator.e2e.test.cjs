@@ -46,7 +46,7 @@ test("standard, scientific expressions, angle units, keyboard and memory work",a
   await page.locator('[data-angle="RAD"]').click();
   await input.fill("sin(pi/6)");await input.press("Enter");assert.match((await result.textContent()).trim(),/^0\.5$/);
   await page.locator('[data-angle="DEG"]').click();
-  await input.fill("9");await page.locator('[data-memory="store"]').click();
+  await input.fill("9");await page.locator('#panel-basic [data-memory="store"]').click();
   assert.equal((await page.locator("#memory-value").textContent()).trim(),"9");
   await input.fill("");await page.locator('[data-memory="recall"]').click();
   assert.equal(input.inputValue(),"9");
@@ -152,7 +152,7 @@ test("settings and history persist, local data can be cleared and accessibility 
   assert.ok(await page.locator(".history-item").count()>=1);
   const axe=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21aa"]).analyze();
   const serious=axe.violations.filter(v=>v.impact==="serious"||v.impact==="critical");
-  assert.deepEqual(serious.map(v=>({id:v.id,help:v.help,nodes:v.nodes.length})),[]);
+  assert.deepEqual(serious.map(v=>({id:v.id,help:v.help,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary,html:n.html}))})),[]);
   assertNoRuntimeErrors(errors);
  }finally{await context.close();}
 });
