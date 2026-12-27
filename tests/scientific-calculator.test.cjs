@@ -258,7 +258,7 @@ test("statistics use stable online variance and regression accumulators",()=>{
 
 test("app runtime handlers are defined before they are registered",()=>{
  for(const name of ["renderStatisticsTable","readStatisticsTable","runStatistics","runProbability","runRegression","runComplex","runMatrix","runVector","runProgrammer","runAdvanced","solveEquation"])
-  assert.match(app,new RegExp("function\\\\s+"+name+"\\\\s*\\\\("),"Missing application handler: "+name);
+  assert.match(app,new RegExp("function\\s+"+name+"\\s*\\("),"Missing application handler: "+name);
  assert.match(app,/let statisticValues=/);
  assert.match(app,/renderStatisticsTable\\(\\);/);
 });

@@ -44,11 +44,16 @@ function parseNumbers(text){
 function median(sorted){const n=sorted.length,m=Math.floor(n/2);return n%2?sorted[m]:(sorted[m-1]+sorted[m])/2;}
 function statistics(text){
   const values=parseNumbers(text),sorted=values.slice().sort((a,b)=>a-b),n=values.length;
-  let mean=0,m2=0,count=0;
-  values.forEach(x=>{count++;const delta=x-mean;mean+=delta/count;m2+=delta*(x-mean);});
-  const med=median(sorted),freq=new Map();
+  const origin=values[0];let meanOffset=0,m2=0,count=0;
+  values.forEach(x=>{
+    const shifted=x-origin;
+    if(!Number.isFinite(shifted))throw new Error("The dataset span exceeds the supported numeric range.");
+    count++;const delta=shifted-meanOffset;meanOffset+=delta/count;m2+=delta*(shifted-meanOffset);
+  });
+  const mean=origin+meanOffset,med=median(sorted),freq=new Map();
   values.forEach(x=>freq.set(x,(freq.get(x)||0)+1));
   const maxFreq=Math.max(...freq.values()),modes=maxFreq===1?[]:[...freq].filter(x=>x[1]===maxFreq).map(x=>x[0]);
+  if(!Number.isFinite(m2))throw new Error("Variance exceeds the supported numeric range.");
   const variance=m2/n,sample=n>1?m2/(n-1):null;
   const lower=sorted.slice(0,Math.floor(n/2)),upper=sorted.slice(Math.ceil(n/2));const q1=lower.length?median(lower):med,q3=upper.length?median(upper):med;
   const regressionRows=Array.from(freq).sort((a,b)=>a[0]-b[0]).map(([value,count])=>({value,count}));
