@@ -49,7 +49,7 @@ test("standard, scientific expressions, angle units, keyboard and memory work",a
   await input.fill("9");await page.locator('#panel-basic [data-memory="store"]').click();
   assert.equal((await page.locator("#memory-value").textContent()).trim(),"9");
   await input.fill("");await page.locator('#panel-basic [data-memory="recall"]').click();
-  assert.equal(input.inputValue(),"9");
+  assert.equal(await input.inputValue(),"9");
   await page.locator("#history-search").fill("log");
   assert.ok(await page.locator(".history-item").count()>=1);
   await page.locator("#history-search").fill("");
@@ -234,6 +234,23 @@ test("statistics blank observations and complex argument output are handled corr
   await page.locator("#complex-operation").selectOption("argument");
   await page.locator("#complex-run").click();
   assert.match(await page.locator("#complex-result").textContent(),/45/);
+  assertNoRuntimeErrors(errors);
+ }finally{await context.close();}
+});
+test("vector mode rejects blank and malformed comma-separated components",async()=>{
+ const {context,page,errors}=await openPage();
+ try{
+  await page.locator('[data-mode="matrix"]').click();
+  await page.locator("#matrix-submode").selectOption("vector");
+  await page.locator("#vector-a").fill("1,,3");
+  await page.locator("#vector-operation").selectOption("dot");
+  await page.locator("#vector-run").click();
+  assert.match(await page.locator("#vector-result").textContent(),/cells cannot be blank/i);
+  await page.locator("#vector-operation").selectOption("magnitude");
+  await page.locator("#vector-a").fill("3,4");
+  await page.locator("#vector-b").fill("");
+  await page.locator("#vector-run").click();
+  assert.match(await page.locator("#vector-result").textContent(),/5/);
   assertNoRuntimeErrors(errors);
  }finally{await context.close();}
 });

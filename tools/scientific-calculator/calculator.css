@@ -386,3 +386,10 @@ body[data-theme=light] .angle-switch{
 }
 body[data-theme=light] .angle-switch button{color:#53416f}
 body[data-theme=light] .angle-switch button[aria-pressed=true]{color:#21162d}
+
+body[data-theme=light] .toast{
+  color:#21192d;
+  border-color:rgba(81,54,133,.24);
+  background:#f0ebf7;
+  box-shadow:0 12px 30px rgba(45,30,70,.16);
+}

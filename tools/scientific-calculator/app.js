@@ -436,11 +436,14 @@ function runMatrix(){
 function runVector(){
  const out=$("vector-result");out.replaceChildren();
  try{
-  const a=$("vector-a").value.split(/[,\s;]+/).map(Number),b=$("vector-b").value.split(/[,\s;]+/).map(Number);
-  const r=M.vectorOperation(a,b,$("vector-operation").value),v=r.value;
+  const operation=$("vector-operation").value;
+  const a=parseNumericVector($("vector-a").value,"Vector A");
+  const b=["magnitude","normalise"].includes(operation)?[]:parseNumericVector($("vector-b").value,"Vector B");
+  const r=M.vectorOperation(a,b,operation),v=r.value;
   metric(out,"Result",Array.isArray(v)?"["+v.map(format).join(", ")+"]":format(v));
-  metric(out,"|A|",format(Math.hypot(...a)));if(b.length===a.length&&b.every(Number.isFinite))metric(out,"|B|",format(Math.hypot(...b)));
-  addHistory("Vector "+$("vector-operation").value,Array.isArray(v)?"["+v.map(format).join(", ")+"]":v,"matrix");
+  metric(out,"|A|",format(Math.hypot(...a)));
+  if(b.length===a.length)metric(out,"|B|",format(Math.hypot(...b)));
+  addHistory("Vector "+operation,Array.isArray(v)?"["+v.map(format).join(", ")+"]":v,"matrix");
  }catch(err){setOutput(out,err.message);}
 }
 function runProgrammer(){

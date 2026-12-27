@@ -311,4 +311,8 @@ test("root solvers preserve sign at tiny function scales and do not false-conver
  approx(tinyNewton.root,1,1e-8);
  assert.throws(()=>Engine.newton(x=>x*x+1,0,1e-8,5),/derivative/i);
 });
+test("vector mode uses the strict component parser",()=>{
+ assert.match(app,/function parseNumericVector\\(text,label\\)/);
+ assert.match(app,/parseNumericVector\\(\\$\\("vector-a"\\)\\.value,"Vector A"\\)/);
+});
 
