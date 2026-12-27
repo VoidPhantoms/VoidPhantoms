@@ -1,0 +1,195 @@
+(function(root){"use strict";
+const E=root.VPMathEngine;
+const finite=E.finite;
+const val=(expression,vars,angleMode,ans)=>E.evaluate(expression,{variables:vars||{},angleMode:angleMode||"DEG",ans});
+const fmt=(n,settings)=>E.format(n,settings);
+function addMetric(target,label,value){
+  const row=document.createElement("div");row.className="metric-item";
+  const name=document.createElement("span");name.textContent=label;
+  const result=document.createElement("strong");result.textContent=String(value);
+  row.append(name,result);target.append(row);
+}
+function equation(source,options){
+  const match=source.trim().match(/^([\s\S]+?)=([\s\S]+)$/);
+  if(!match|| (source.match(/=/g)||[]).length!==1)throw new Error("Enter one equation containing exactly one equals sign.");
+  const left=E.parse(match[1]),right=E.parse(match[2]);
+  const fn=x=>E.evaluateAst(left,{variables:{x}})-E.evaluateAst(right,{variables:{x}});
+  const a=E.polynomial(left,"x"),b=E.polynomial(right,"x");
+  let poly=null;
+  if(a&&b){const len=Math.max(a.length,b.length);poly=Array.from({length:len},(_,i)=>(a[i]||0)-(b[i]||0));while(poly.length>1&&Math.abs(poly.at(-1))<1e-12)poly.pop();}
+  if(poly&&poly.length===1)return {type:Math.abs(poly[0])<1e-12?"identity":"none",solutions:[],detail:Math.abs(poly[0])<1e-12?"Every real x satisfies this identity.":"No solution: the equation reduces to a non-zero constant."};
+  if(poly&&poly.length===2)return {type:"linear",method:"linear algebraic solution",solutions:[-poly[0]/poly[1]],verify:fn};
+  if(poly&&poly.length===3){
+    const [c,bv,av]=poly,disc=bv*bv-4*av*c;
+    if(disc<0)return {type:"none",solutions:[],detail:"No real solutions. The discriminant is negative."};
+    if(Math.abs(disc)<1e-14)return {type:"quadratic",method:"quadratic formula",solutions:[-bv/(2*av)],verify:fn};
+    const q=-.5*(bv+(bv>=0?1:-1)*Math.sqrt(disc));
+    return {type:"quadratic",method:"quadratic formula",solutions:[q/av,c/q].sort((x,y)=>x-y),verify:fn};
+  }
+  const o=options||{},tol=Number(o.tolerance)||1e-8,limit=Number(o.iterations)||100;
+  let solved;
+  if(o.method==="newton")solved=E.newton(fn,Number(o.a),tol,limit);
+  else if(o.method==="secant")solved=E.secant(fn,Number(o.a),Number(o.b),tol,limit);
+  else solved=E.bisect(fn,Number(o.a),Number(o.b),tol,limit);
+  if(!solved.converged)throw new Error("Iteration limit reached without convergence. Change the starting values or method.");
+  return {type:"numerical",method:solved.method+" numerical estimate ("+solved.iterations+" iterations)",solutions:[solved.root],residual:solved.residual,verify:fn};
+}
+function parseNumbers(text){
+  const tokens=String(text).split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean);
+  if(!tokens.length)throw new Error("Enter at least one data value.");
+  if(tokens.length>10000)throw new Error("Use at most 10,000 data values.");
+  const values=tokens.map(Number);if(values.some(x=>!Number.isFinite(x)))throw new Error("Every data item must be finite.");
+  return values;
+}
+function median(sorted){const n=sorted.length,m=Math.floor(n/2);return n%2?sorted[m]:(sorted[m-1]+sorted[m])/2;}
+function statistics(text){
+  const values=parseNumbers(text),sorted=values.slice().sort((a,b)=>a-b),n=values.length;
+  const mean=values.reduce((s,x)=>s+x,0)/n,med=median(sorted),freq=new Map();
+  values.forEach(x=>freq.set(x,(freq.get(x)||0)+1));
+  const maxFreq=Math.max(...freq.values()),modes=maxFreq===1?[]:[...freq].filter(x=>x[1]===maxFreq).map(x=>x[0]);
+  const variance=values.reduce((s,x)=>s+(x-mean)**2,0)/n,sample=n>1?variance*n/(n-1):null;
+  const q1=median(sorted.slice(0,Math.floor(n/2))||[med]),q3=median(sorted.slice(Math.ceil(n/2))||[med]);
+  const regressionRows=Array.from(freq).sort((a,b)=>a[0]-b[0]).map(([value,count])=>({value,count}));
+  return {count:n,mean,median:med,modes,min:sorted[0],max:sorted[n-1],range:sorted[n-1]-sorted[0],q1,q3,iqr:q3-q1,
+    populationVariance:variance,populationSD:Math.sqrt(variance),sampleVariance:sample,sampleSD:sample===null?null:Math.sqrt(sample),frequency:regressionRows};
+}
+function regression(text){
+  const pairs=String(text).split(/[\n;]+/).map(s=>s.trim()).filter(Boolean).map(line=>line.split(/[,\s]+/).map(Number));
+  if(pairs.length<2||pairs.length>5000||pairs.some(p=>p.length!==2||p.some(v=>!Number.isFinite(v))))throw new Error("Enter 2–5,000 valid x,y pairs, one pair per line.");
+  const n=pairs.length,mx=pairs.reduce((s,p)=>s+p[0],0)/n,my=pairs.reduce((s,p)=>s+p[1],0)/n;
+  const sxx=pairs.reduce((s,p)=>s+(p[0]-mx)**2,0),syy=pairs.reduce((s,p)=>s+(p[1]-my)**2,0),sxy=pairs.reduce((s,p)=>s+(p[0]-mx)*(p[1]-my),0);
+  if(sxx===0||syy===0)throw new Error("Regression requires variation in both x and y.");
+  const slope=sxy/sxx,intercept=my-slope*mx,r=sxy/Math.sqrt(sxx*syy);
+  return {count:n,slope,intercept,r,rSquared:r*r};
+}
+function C(re,im){return {re:Number(re),im:Number(im)};}
+const cAdd=(a,b)=>C(a.re+b.re,a.im+b.im),cSub=(a,b)=>C(a.re-b.re,a.im-b.im);
+const cMul=(a,b)=>C(a.re*b.re-a.im*b.im,a.re*b.im+a.im*b.re);
+const cAbs=a=>Math.hypot(a.re,a.im),cArg=a=>Math.atan2(a.im,a.re);
+function cDiv(a,b){const den=b.re*b.re+b.im*b.im;if(den===0)throw new Error("Cannot divide by complex zero.");return C((a.re*b.re+a.im*b.im)/den,(a.im*b.re-a.re*b.im)/den);}
+function cPow(a,b){if(cAbs(a)===0){if(b.re>0&&b.im===0)return C(0,0);throw new Error("Zero cannot be raised to this complex power.");}const r=cAbs(a),t=cArg(a),lr=Math.log(r),m=Math.exp(b.re*lr-b.im*t),p=b.im*lr+b.re*t;return C(m*Math.cos(p),m*Math.sin(p));}
+function complexOperation(ar,ai,br,bi,op){
+  const a=C(ar,ai),b=C(br,bi);let z;
+  if(op==="add")z=cAdd(a,b);else if(op==="subtract")z=cSub(a,b);else if(op==="multiply")z=cMul(a,b);
+  else if(op==="divide")z=cDiv(a,b);else if(op==="power")z=cPow(a,b);
+  else if(op==="sqrt"){const m=Math.sqrt(cAbs(a)),p=cArg(a)/2;z=C(m*Math.cos(p),m*Math.sin(p));}
+  else if(op==="conjugate")z=C(a.re,-a.im);
+  else if(op==="modulus")z=C(cAbs(a),0);
+  else if(op==="argument")z=C(cArg(a),0);
+  else throw new Error("Unknown complex operation.");
+  return {value:z,modulus:cAbs(z),argument:cArg(z),conjugate:C(z.re,-z.im)};
+}
+function complexFormat(z,settings){
+  const re=fmt(Object.is(z.re,-0)?0:z.re,settings),im=fmt(Math.abs(Object.is(z.im,-0)?0:z.im),settings);
+  if(Math.abs(z.im)<1e-14)return re;if(Math.abs(z.re)<1e-14)return (z.im<0?"−":"")+im+"i";
+  return re+(z.im<0?" − ":" + ")+im+"i";
+}
+function parseMatrix(text){
+  const rows=String(text).trim().split(/[\n;]+/).map(r=>r.trim()).filter(Boolean).map(r=>r.split(/[,\s]+/).map(Number));
+  if(!rows.length||rows.length>10||rows[0].length<1||rows[0].length>10)throw new Error("Enter a matrix with 1–10 rows and columns.");
+  const w=rows[0].length;if(rows.some(r=>r.length!==w||r.some(v=>!Number.isFinite(v))))throw new Error("Matrix rows need equal length and finite values.");return rows;
+}
+const clone=a=>a.map(r=>r.slice());
+function determinant(a){
+  if(a.length!==a[0].length)throw new Error("Determinant requires a square matrix.");
+  const m=clone(a),n=m.length;let d=1;
+  for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(m[r][i])>Math.abs(m[p][i]))p=r;
+    if(Math.abs(m[p][i])<1e-12)return 0;if(p!==i){[m[i],m[p]]=[m[p],m[i]];d=-d;}
+    const v=m[i][i];d*=v;for(let r=i+1;r<n;r++){const f=m[r][i]/v;for(let c=i+1;c<n;c++)m[r][c]-=f*m[i][c];}}
+  return d;
+}
+function rref(a){
+  const m=clone(a),rows=m.length,cols=m[0].length,pivots=[];let r=0;
+  for(let c=0;c<cols&&r<rows;c++){let p=r;for(let i=r+1;i<rows;i++)if(Math.abs(m[i][c])>Math.abs(m[p][c]))p=i;if(Math.abs(m[p][c])<1e-12)continue;
+    [m[p],m[r]]=[m[r],m[p]];const d=m[r][c];for(let j=0;j<cols;j++)m[r][j]/=d;
+    for(let i=0;i<rows;i++)if(i!==r){const f=m[i][c];for(let j=0;j<cols;j++)m[i][j]-=f*m[r][j];}
+    pivots.push(c);r++;}
+  return {matrix:m,rank:pivots.length,pivots};
+}
+function inverse(a){
+  if(a.length!==a[0].length)throw new Error("Inverse requires a square matrix.");
+  const n=a.length,m=a.map((r,i)=>r.concat(r.map((_,j)=>i===j?1:0)));
+  for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(m[r][i])>Math.abs(m[p][i]))p=r;if(Math.abs(m[p][i])<1e-12)throw new Error("Matrix is singular and has no inverse.");
+    [m[i],m[p]]=[m[p],m[i]];const d=m[i][i];for(let j=0;j<2*n;j++)m[i][j]/=d;
+    for(let r=0;r<n;r++)if(r!==i){const f=m[r][i];for(let j=0;j<2*n;j++)m[r][j]-=f*m[i][j];}}
+  return m.map(r=>r.slice(n));
+}
+function matrixOperation(a,b,op,vector){
+  if(op==="transpose")return a[0].map((_,c)=>a.map(r=>r[c]));
+  if(op==="determinant")return [[determinant(a)]];
+  if(op==="inverse")return inverse(a);
+  if(op==="rank")return [[rref(a).rank]];
+  if(op==="rref")return rref(a).matrix;
+  if(op==="solve"){if(a.length!==a[0].length)throw new Error("Solve requires a square coefficient matrix.");if(!vector||vector.length!==a.length||vector.some(v=>!Number.isFinite(v)))throw new Error("Right-hand vector dimension must match the matrix.");const inv=inverse(a);return inv.map(row=>[row.reduce((s,v,i)=>s+v*vector[i],0)]);}
+  if(!b)throw new Error("Second matrix is required.");
+  if(op==="add"||op==="subtract"){if(a.length!==b.length||a[0].length!==b[0].length)throw new Error("Addition/subtraction require matching dimensions.");return a.map((r,i)=>r.map((v,j)=>op==="add"?v+b[i][j]:v-b[i][j]));}
+  if(op==="multiply"){if(a[0].length!==b.length)throw new Error("Columns in A must match rows in B.");return a.map(r=>b[0].map((_,j)=>r.reduce((s,v,k)=>s+v*b[k][j],0)));}
+  throw new Error("Unknown matrix operation.");
+}
+function vectorOperation(a,b,op){
+  const mag=v=>Math.hypot(...v);
+  if(!Array.isArray(a)||a.length<1||a.length>3||a.some(v=>!Number.isFinite(v)))throw new Error("Vector A needs 1–3 finite components.");
+  if(op==="magnitude")return {value:mag(a)};
+  if(op==="normalise"){const m=mag(a);if(m===0)throw new Error("Zero vector cannot be normalised.");return {value:a.map(x=>x/m)};}
+  if(!Array.isArray(b)||b.length!==a.length||b.some(v=>!Number.isFinite(v)))throw new Error("Vectors must have matching dimensions and finite values.");
+  if(op==="add")return {value:a.map((v,i)=>v+b[i])};
+  if(op==="subtract")return {value:a.map((v,i)=>v-b[i])};
+  if(op==="dot")return {value:a.reduce((s,v,i)=>s+v*b[i],0)};
+  if(op==="cross"){if(a.length!==3)throw new Error("Cross product requires two 3D vectors.");return {value:[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]};}
+  throw new Error("Unknown vector operation.");
+}
+function parseBigInt(text,base){
+  let s=String(text).trim().replace(/_/g,"");if(!s)throw new Error("Enter an integer.");let sign=1n;
+  if(s[0]==="-"){sign=-1n;s=s.slice(1);}else if(s[0]==="+")s=s.slice(1);
+  s=s.replace(/^0[xob]/i,"");if(!s)throw new Error("Enter digits.");
+  const chars="0123456789abcdef";let n=0n;
+  for(const c of s.toLowerCase()){const d=chars.indexOf(c);if(d<0||d>=base)throw new Error("Digit '"+c+"' is invalid in base "+base+".");n=n*BigInt(base)+BigInt(d);}return sign*n;
+}
+function programmer(aText,bText,base,bits,op){
+  if(![8,16,32,64].includes(bits))throw new Error("Select an 8, 16, 32 or 64-bit width.");
+  const mod=1n<<BigInt(bits),mask=mod-1n,a=parseBigInt(aText,base),b=parseBigInt(bText,base);
+  const x=((a%mod)+mod)%mod&mask,y=((b%mod)+mod)%mod&mask;let z;
+  if(op==="and")z=x&y;else if(op==="or")z=x|y;else if(op==="xor")z=x^y;
+  else if(op==="not")z=(~x)&mask;else if(op==="left")z=(x<<y)&mask;else if(op==="right")z=x>>y;else z=x;
+  return {value:z,binary:"0b"+z.toString(2).padStart(bits,"0"),octal:"0o"+z.toString(8),decimal:z.toString(10),hex:"0x"+z.toString(16).toUpperCase(),bits};
+}
+function differentiate(source,x,h,angleMode){
+  const ast=E.parse(source),step=Math.max(1e-9,Math.abs(Number(h))||1e-5),f=v=>E.evaluateAst(ast,{variables:{x:v},angleMode:angleMode||"DEG"});
+  return {value:(f(x+step)-f(x-step))/(2*step),step};
+}
+function integrate(source,a,b,steps,angleMode){
+  if(!Number.isFinite(a)||!Number.isFinite(b)||a===b)throw new Error("Integration bounds must be finite and distinct.");
+  let n=Math.max(2,Math.min(10000,Math.floor(Number(steps)||1000)));if(n%2)n++;
+  const ast=E.parse(source),f=x=>E.evaluateAst(ast,{variables:{x},angleMode:angleMode||"DEG"}),h=(b-a)/n;let sum=f(a)+f(b);
+  for(let i=1;i<n;i++)sum+=(i%2?4:2)*f(a+i*h);
+  return {value:sum*h/3,steps:n};
+}
+function summation(source,start,end,kind){
+  if(!Number.isInteger(start)||!Number.isInteger(end)||end<start||end-start>10000)throw new Error("Use integer limits with no more than 10,001 terms.");
+  const ast=E.parse(source);let value=kind==="product"?1:0;
+  for(let n=start;n<=end;n++){const term=E.evaluateAst(ast,{variables:{n,x:n}});value=kind==="product"?value*term:value+term;if(!Number.isFinite(value))throw new Error("Accumulated result exceeded the numerical range.");}
+  return value;
+}
+function fraction(value,maxDenominator){
+  if(!Number.isFinite(value))throw new Error("Enter a finite value.");
+  const max=Math.max(1,Math.min(1000000,Number(maxDenominator)||1000000)),sign=value<0?-1:1;let x=Math.abs(value),h1=1,h0=0,k1=0,k0=1;
+  for(let i=0;i<32;i++){const a=Math.floor(x),h=a*h1+h0,k=a*k1+k0;if(k>max)break;h0=h1;h1=h;k0=k1;k1=k;const rest=x-a;if(rest<1e-13)break;x=1/rest;}
+  const gcd=(a,b)=>{while(b){const t=a%b;a=b;b=t;}return a||1;},g=gcd(h1,k1);
+  const p=sign*h1/g,q=k1/g,whole=Math.trunc(p/q),remainder=Math.abs(p%q);
+  return {numerator:p,denominator:q,proper:p+"/"+q,mixed:whole&&remainder?whole+" "+remainder+"/"+q:p+"/"+q,decimal:value};
+}
+function advanced(source,task,args){
+  if(task==="differentiate")return differentiate(source,args.x,args.step,args.angleMode);
+  if(task==="integrate")return integrate(source,args.a,args.b,args.steps,args.angleMode);
+  if(task==="sum"||task==="product")return {value:summation(source,args.start,args.end,task)};
+  if(task==="evaluate")return {value:val(source,{x:args.x},args.angleMode)};
+  if(task==="fraction")return fraction(args.value,args.maxDenominator);
+  if(task==="notation")return {standard:fmt(args.value,args.settings),scientific:fmt(args.value,Object.assign({},args.settings,{notation:"scientific"})),engineering:fmt(args.value,Object.assign({},args.settings,{notation:"engineering"}))};
+  throw new Error("Unknown advanced mathematics operation.");
+}
+root.VPModules=Object.freeze({
+  equation,statistics,regression,complexOperation,complexFormat,matrixOperation,vectorOperation,
+  parseMatrix,matrixText:(m,settings)=>m.map(r=>r.map(v=>fmt(v,settings)).join("   ")).join("\n"),
+  programmer,advanced,addMetric,parseNumbers,format:fmt
+});
+})(window);
