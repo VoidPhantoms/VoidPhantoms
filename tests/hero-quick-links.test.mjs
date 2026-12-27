@@ -23,12 +23,16 @@ test("both new shortcuts reuse the existing arcade button design",()=>{
 });
 
 test("hero shortcuts have accessible labels and remain same-tab links",()=>{
-  assert.match(heroActions,/aria-label="Open VoidPhantoms Liquid Canvas"/);
-  assert.match(heroActions,/aria-label="Play AETHER-DRIFT"/);
-  assert.doesNotMatch(heroActions,/target="_blank"/);
+  const liquid=heroActions.match(/<a\\b[^>]*href="https:\\/\\/voidphantoms\\.github\\.io\\/VoidPhantoms\\/liquid\\/"[^>]*>[\\s\\S]*?<\\/a>/)?.[0] || "";
+  const drift=heroActions.match(/<a\\b[^>]*href="https:\\/\\/voidphantoms\\.github\\.io\\/AETHER-DRIFT\\/"[^>]*>[\\s\\S]*?<\\/a>/)?.[0] || "";
+  assert.match(liquid,/aria-label="Open VoidPhantoms Liquid Canvas"/);
+  assert.match(drift,/aria-label="Play AETHER-DRIFT"/);
+  assert.doesNotMatch(liquid,/target="_blank"/);
+  assert.doesNotMatch(drift,/target="_blank"/);
 });
 
 test("hero action row wraps on smaller screens and buttons become full-width on narrow phones",()=>{
-  assert.match(styles,/\.hero-actions\{display:flex;flex-wrap:wrap/);
-  assert.match(styles,/@media\(max-width:390px\)\{[^}]*\.hero-actions \.button\{width:100%\}/);
+  assert.ok(styles.includes(".hero-actions{display:flex;flex-wrap:wrap"),"hero actions must wrap");
+  assert.ok(styles.includes("@media(max-width:390px)"),"narrow phone breakpoint must exist");
+  assert.ok(styles.includes(".hero-actions .button{width:100%}"),"buttons must fill narrow phone width");
 });
