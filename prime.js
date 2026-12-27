@@ -956,8 +956,8 @@
       scoreCardO?.classList.toggle("is-current", !gameState.finished && gameState.turn === "O");
       if (gameStatus && message) gameStatus.textContent = message;
       const live = $(".prime-game-live", gameRoot);
-      if (live) live.innerHTML = gameState.finished ? '<i aria-hidden="true"></i> ROUND COMPLETE' :
-        gameState.waiting ? '<i aria-hidden="true"></i> THINKING' : '<i aria-hidden="true"></i> IN PLAY';
+      if (live) live.textContent = gameState.finished ? "ROUND COMPLETE" :
+        gameState.waiting ? "THINKING" : "IN PLAY";
     }
 
     function scheduleComputerMove() {
