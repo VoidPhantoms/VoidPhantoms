@@ -92,6 +92,23 @@
   animation-play-state: paused !important;
 }
 
+/* The global motion toggle also freezes interaction-driven transforms and reveals. */
+.vp-motion-paused .vp-motion-reveal {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+.vp-motion-paused .project-art .art-core,
+.vp-motion-paused .project-art .campus-building,
+.vp-motion-paused .project-art .orrery-sun,
+.vp-motion-paused .project-art .console-window,
+.vp-motion-paused .project-art .art-orbit,
+.vp-motion-paused .project-art .campus-orbit,
+.vp-motion-paused .project-art .orrery-ring {
+  translate: none !important;
+  transition: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .vp-motion-ready .hero-copy > *,
   .vp-motion-ready .hero-visual,
