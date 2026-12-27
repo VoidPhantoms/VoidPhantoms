@@ -1,0 +1,196 @@
+"use strict";
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const vm=require("node:vm");
+const path=require("node:path");
+const root=path.join(__dirname,"..","tools","scientific-calculator");
+const Engine=require(path.join(root,"engine.js"));
+global.window=global;
+global.VPMathEngine=Engine;
+require(path.join(root,"modules.js"));
+const Modules=global.VPModules;
+const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+const app=fs.readFileSync(path.join(root,"app.js"),"utf8");
+const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");
+const manifest=JSON.parse(fs.readFileSync(path.join(root,"manifest.webmanifest"),"utf8"));
+const approx=(actual,expected,tol=1e-10)=>assert.ok(Math.abs(actual-expected)<=tol,String(actual)+" is not approximately "+String(expected));
+
+test("nine distinct calculator modes are discoverable and have matching panels",()=>{
+ const modes=["standard","scientific","graph","equation","statistics","complex","matrix","programmer","advanced"];
+ for(const mode of modes){
+  assert.match(html,new RegExp('data-mode="'+mode+'"'));
+  assert.ok(html.includes('data-panel="'+(mode==="scientific"?"standard scientific":mode)+'"')||html.includes('data-panel="'+mode+'"'),"panel missing: "+mode);
+ }
+ assert.equal((html.match(/role="tab" data-mode=/g)||[]).length,9);
+ assert.match(html,/Scientific functions/);assert.match(html,/Graphing workspace/);
+ assert.match(html,/Equation solver/);assert.match(html,/Statistics calculator/);
+ assert.match(html,/Complex numbers/);assert.match(html,/Matrix &amp; vector tools|Matrix & vector tools/);
+ assert.match(html,/Programmer calculator/);assert.match(html,/Advanced mathematics/);
+});
+
+test("standard arithmetic, precedence and chained expressions",()=>{
+ assert.equal(Engine.evaluate("2+2"),4);assert.equal(Engine.evaluate("100/4"),25);
+ assert.equal(Engine.evaluate("7*8"),56);assert.equal(Engine.evaluate("(5+3)*2"),16);
+ assert.equal(Engine.evaluate("2+3*4"),14);assert.equal(Engine.evaluate("(2+3)*4"),20);
+ assert.equal(Engine.evaluate("2^10"),1024);assert.equal(Engine.evaluate("2^3^2"),512);
+ assert.equal(Engine.evaluate("-2^2"),-4);assert.equal(Engine.evaluate("(-2)^2"),4);
+ assert.equal(Engine.evaluate("2^-3"),0.125);
+});
+
+test("implicit multiplication, constants, unary and parentheses",()=>{
+ assert.equal(Engine.evaluate("2(3+4)"),14);approx(Engine.evaluate("2pi*3"),6*Math.PI);
+ approx(Engine.evaluate("2π×3"),6*Math.PI);approx(Engine.evaluate("2sin(30)"),1);
+ assert.equal(Engine.evaluate("--5"),5);assert.equal(Engine.evaluate("-(2+3)"),-5);
+ assert.equal(Engine.evaluate("((2+3)*(4-1))"),15);approx(Engine.evaluate("ln(e)"),1);
+ approx(Engine.evaluate("phi"),(1+Math.sqrt(5))/2);
+});
+
+test("scientific functions and angle modes",()=>{
+ approx(Engine.evaluate("sin(30)",{angleMode:"DEG"}),.5);
+ approx(Engine.evaluate("cos(60)",{angleMode:"DEG"}),.5);
+ approx(Engine.evaluate("tan(45)",{angleMode:"DEG"}),1);
+ approx(Engine.evaluate("sin(pi/6)",{angleMode:"RAD"}),.5);
+ approx(Engine.evaluate("sin(30°)",{angleMode:"RAD"}),.5);
+ approx(Engine.evaluate("sin(100)",{angleMode:"GRAD"}),1);
+ approx(Engine.evaluate("asin(1)",{angleMode:"DEG"}),90);
+ approx(Engine.evaluate("atan(1)",{angleMode:"GRAD"}),50);
+ approx(Engine.evaluate("sinh(0)"),0);approx(Engine.evaluate("cosh(0)"),1);
+ approx(Engine.evaluate("tanh(0)"),0);approx(Engine.evaluate("asinh(0)"),0);
+ approx(Engine.evaluate("acosh(1)"),0);approx(Engine.evaluate("atanh(0)"),0);
+});
+
+test("logarithms, powers, roots and combinatorics",()=>{
+ assert.equal(Engine.evaluate("log10(1000)"),3);assert.equal(Engine.evaluate("log2(8)"),3);
+ approx(Engine.evaluate("log(1000,10)"),3);assert.equal(Engine.evaluate("10^3"),1000);
+ assert.equal(Engine.evaluate("exp10(3)"),1000);assert.equal(Engine.evaluate("exp2(5)"),32);
+ assert.equal(Engine.evaluate("sqrt(144)"),12);assert.equal(Engine.evaluate("cbrt(27)"),3);
+ assert.equal(Engine.evaluate("root(-27,3)"),-3);assert.equal(Engine.evaluate("5!"),120);
+ assert.equal(Engine.evaluate("171!"),Infinity);
+});
+
+test("percent, reciprocal, modulo and number helpers",()=>{
+ assert.equal(Engine.evaluate("50%"),.5);assert.equal(Engine.evaluate("10%*200"),20);
+ assert.equal(Engine.evaluate("17%5"),2);assert.equal(Engine.evaluate("reciprocal(4)"),.25);
+ assert.equal(Engine.evaluate("abs(-9)"),9);assert.equal(Engine.evaluate("floor(2.9)"),2);
+ assert.equal(Engine.evaluate("ceil(2.1)"),3);assert.equal(Engine.evaluate("round(2.6)"),3);
+ assert.equal(Engine.evaluate("sign(-3)"),-1);
+});
+
+test("invalid syntax and mathematical domains fail explicitly",()=>{
+ assert.throws(()=>Engine.evaluate("1/0"),/divide by zero/i);
+ assert.throws(()=>Engine.evaluate("sqrt(-1)"),/not real/i);
+ assert.throws(()=>Engine.evaluate("ln(0)"),/positive/i);
+ assert.throws(()=>Engine.evaluate("log10(-5)"),/positive/i);
+ assert.throws(()=>Engine.evaluate("asin(2)"),/−1 to 1/i);
+ assert.throws(()=>Engine.evaluate("tan(90)",{angleMode:"DEG"}),/undefined/i);
+ assert.throws(()=>Engine.evaluate("atanh(1)"),/strictly between/i);
+ assert.throws(()=>Engine.evaluate("root(-16,2)"),/odd integer/i);
+ assert.throws(()=>Engine.evaluate("172!"),/170/i);
+ assert.throws(()=>Engine.evaluate("(2+3"),/Expected/);
+ assert.throws(()=>Engine.evaluate("2+3)"),/extra closing/i);
+ assert.throws(()=>Engine.evaluate("2+*4"),/Expected a value|Expected/i);
+ assert.throws(()=>Engine.evaluate("unknown(5)"),/Unknown name/);
+ assert.throws(()=>Engine.evaluate("2".repeat(1001)),/too long/i);
+});
+
+test("display formatting normalises negative zero and supports notation",()=>{
+ assert.equal(Engine.format(-0),"0");assert.match(Engine.format(1e-14),/e-/);
+ assert.match(Engine.format(123456789,{notation:"scientific"}),/e\+/);
+ assert.match(Engine.format(12000,{notation:"engineering"}),/e\+/);
+});
+
+test("polynomial extraction and equation solving",()=>{
+ const ast=Engine.parse("x^2-5");assert.deepEqual(Engine.polynomial(ast,"x"),[-5,0,1]);
+ const roots=Modules.equation("x^2 - 5 = 0",{});
+ assert.equal(roots.type,"quadratic");assert.equal(roots.solutions.length,2);
+ approx(roots.solutions[0],-Math.sqrt(5));approx(roots.solutions[1],Math.sqrt(5));
+ approx(Modules.equation("3x - 9 = 0",{}).solutions[0],3);
+ assert.equal(Modules.equation("2x+1=2x+1",{}).type,"identity");
+ assert.equal(Modules.equation("2x+1=2x+2",{}).type,"none");
+});
+
+test("numerical equation methods converge and reject invalid brackets",()=>{
+ approx(Engine.bisect(x=>x*x-2,0,2,1e-10,100).root,Math.sqrt(2),1e-8);
+ approx(Engine.newton(x=>x*x-2,1,1e-10,60).root,Math.sqrt(2),1e-8);
+ approx(Engine.secant(x=>x*x-2,1,2,1e-10,80).root,Math.sqrt(2),1e-8);
+ assert.throws(()=>Engine.bisect(x=>x*x+1,-1,1,1e-8,50),/bracket/i);
+ assert.throws(()=>Engine.newton(x=>x*x+1,0,1e-8,5),/derivative/i);
+});
+
+test("statistics summaries handle singleton and sample/population distinction",()=>{
+ const s=Modules.statistics("4, 7, 7, 9, 12");
+ assert.equal(s.count,5);assert.equal(s.mean,7.8);assert.equal(s.median,7);
+ assert.deepEqual(s.modes,[7]);approx(s.populationVariance,6.96);approx(s.sampleVariance,8.7);
+ assert.equal(s.q1,5.5);assert.equal(s.q3,10.5);assert.equal(s.iqr,5);
+ const one=Modules.statistics("42");assert.equal(one.q1,42);assert.equal(one.q3,42);assert.equal(one.sampleSD,null);
+ assert.throws(()=>Modules.statistics("1, two, 3"),/finite/i);
+});
+
+test("linear regression returns slope, intercept, correlation and R squared",()=>{
+ const r=Modules.regression("1,2\n2,4\n3,6\n4,8");
+ approx(r.slope,2);approx(r.intercept,0);approx(r.r,1);approx(r.rSquared,1);
+});
+
+test("complex arithmetic supports addition, division, powers and square roots",()=>{
+ const z=Modules.complexOperation(1,2,3,4,"multiply").value;
+ assert.deepEqual(z,{re:-5,im:10});
+ const d=Modules.complexOperation(1,2,1,-1,"divide").value;approx(d.re,-.5);approx(d.im,1.5);
+ const sq=Modules.complexOperation(-4,0,0,0,"sqrt").value;approx(sq.re,0,1e-10);approx(Math.abs(sq.im),2);
+ assert.throws(()=>Modules.complexOperation(1,2,0,0,"divide"),/zero/i);
+});
+
+test("matrix operations respect dimensions, singularity and rank",()=>{
+ const a=[[1,2],[3,4]],b=[[5,6],[7,8]];
+ assert.deepEqual(Modules.matrixOperation(a,b,"add"),[[6,8],[10,12]]);
+ assert.deepEqual(Modules.matrixOperation(a,b,"multiply"),[[19,22],[43,50]]);
+ assert.equal(Modules.matrixOperation(a,null,"determinant")[0][0],-2);
+ const inv=Modules.matrixOperation(a,null,"inverse");approx(inv[0][0],-2);approx(inv[0][1],1);
+ assert.equal(Modules.matrixOperation([[1,2],[2,4]],null,"rank")[0][0],1);
+ assert.throws(()=>Modules.matrixOperation(a,[[1,2,3]],"multiply"),/columns/i);
+ assert.throws(()=>Modules.matrixOperation([[1,2],[2,4]],null,"inverse"),/singular/i);
+});
+
+test("vector arithmetic supports magnitude, dot, cross and normalisation",()=>{
+ assert.deepEqual(Modules.vectorOperation([1,2,3],[4,5,6],"add").value,[5,7,9]);
+ assert.equal(Modules.vectorOperation([1,2,3],[4,5,6],"dot").value,32);
+ assert.deepEqual(Modules.vectorOperation([1,0,0],[0,1,0],"cross").value,[0,0,1]);
+ approx(Modules.vectorOperation([3,4],[0,0],"magnitude").value,5);
+ assert.throws(()=>Modules.vectorOperation([0,0,0],[],"normalise"),/zero vector/i);
+});
+
+test("programmer operations retain exact 64-bit values and bound shift counts",()=>{
+ const allOnes=Modules.programmer("FFFFFFFFFFFFFFFF","0",16,64,"value");
+ assert.equal(allOnes.decimal,"18446744073709551615");
+ assert.equal(Modules.programmer("0","0",10,8,"not").decimal,"255");
+ assert.equal(Modules.programmer("1","999999999999999999",10,64,"left").decimal,"0");
+ assert.equal(Modules.programmer("42","15",10,8,"and").decimal,"10");
+});
+
+test("advanced numerical calculus and fraction conversion",()=>{
+ approx(Modules.advanced("x^2","differentiate",{x:3,step:1e-5}).value,6,1e-7);
+ approx(Modules.advanced("x^2","integrate",{a:0,b:3,steps:1000}).value,9,1e-9);
+ assert.equal(Modules.advanced("n","sum",{start:1,end:5}),15);
+ assert.equal(Modules.advanced("n","product",{start:1,end:5}),120);
+ assert.equal(Modules.advanced("","fraction",{value:.75,maxDenominator:1000}).proper,"3/4");
+});
+
+test("application scripts parse, have a restrictive CSP and avoid dynamic code execution",()=>{
+ assert.doesNotThrow(()=>new vm.Script(app));assert.doesNotThrow(()=>new vm.Script(sw));
+ assert.doesNotMatch(app,/\beval\s*\(|\bnew\s+Function\s*\(/);
+ assert.doesNotMatch(fs.readFileSync(path.join(root,"engine.js"),"utf8"),/\beval\s*\(|\bnew\s+Function\s*\(/);
+ assert.match(html,/Content-Security-Policy/);assert.match(html,/script-src 'self'/);
+ assert.match(app,/navigator\.serviceWorker\.register/);
+ assert.equal(manifest.scope,"./");assert.equal(manifest.display,"standalone");
+});
+
+test("all literal DOM ids referenced by the application exist",()=>{
+ const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
+ const references=new Set([...app.matchAll(/\$\("([^"]+)"\)/g)].map(m=>m[1]));
+ const missing=[...references].filter(id=>!ids.has(id));assert.deepEqual(missing,[]);
+});
+
+test("offline cache precaches all local calculator modules and uses no external font or script CDN",()=>{
+ for(const file of ["calculator.css?v=1","engine.js?v=1","modules.js?v=1","app.js?v=1","manifest.webmanifest"])assert.ok(sw.includes(file));
+ assert.doesNotMatch(html,/https?:\/\/(?:cdn|unpkg|cdnjs|fonts\.googleapis)/i);
+});
