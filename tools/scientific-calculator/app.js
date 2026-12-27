@@ -80,10 +80,23 @@ function currentValue(showError){
 function setExpression(value,focus){
  const input=$("expression");input.value=value;if(focus!==false){input.focus();const p=value.length;input.setSelectionRange(p,p);}currentValue(false);
 }
-function insertAtCursor(text){
+function insertAtCursor(text,cursorOffset){
  const input=$("expression"),start=input.selectionStart??input.value.length,end=input.selectionEnd??start;
  input.value=input.value.slice(0,start)+text+input.value.slice(end);
- const p=start+text.length;input.focus();input.setSelectionRange(p,p);currentValue(false);
+ const p=start+(Number.isInteger(cursorOffset)?cursorOffset:text.length);input.focus();input.setSelectionRange(p,p);currentValue(false);
+}
+function insertFunction(button){
+ const head=button.dataset.insert,arity=Number(button.dataset.args||1);
+ const template=arity===2?", )":")";
+ insertAtCursor(head+template,head.length);
+}
+function insertArgumentSeparator(){
+ const input=$("expression"),start=input.selectionStart??input.value.length,end=input.selectionEnd??start;
+ if(start===end){
+  const existing=input.value.slice(end).match(/^,\\s*/);
+  if(existing){const position=end+existing[0].length;input.focus();input.setSelectionRange(position,position);currentValue(false);return;}
+ }
+ insertAtCursor(", ");
 }
 function clearAll(){
  $("expression").value="";$("result").textContent="0";$("result").classList.remove("is-error");
@@ -129,7 +142,8 @@ function setMode(mode){
  announce(target.textContent.trim()+" mode selected.");
 }
 function runBasicAction(button){
- if(button.dataset.insert!==undefined)insertAtCursor(button.dataset.insert);
+ if(button.dataset.insert===",")insertArgumentSeparator();
+ else if(button.dataset.insert!==undefined)insertAtCursor(button.dataset.insert);
  else if(button.dataset.action==="equals")calculate();
  else if(button.dataset.action==="clear")clearAll();
  else if(button.dataset.action==="clear-entry")clearEntry();
@@ -491,9 +505,11 @@ all("[data-mode]").forEach((button,index)=>{
  button.addEventListener("keydown",event=>{if(event.key!=="ArrowRight"&&event.key!=="ArrowLeft"&&event.key!=="Home"&&event.key!=="End")return;event.preventDefault();const tabs=all("[data-mode]");let next=index;if(event.key==="ArrowRight")next=(index+1)%tabs.length;else if(event.key==="ArrowLeft")next=(index+tabs.length-1)%tabs.length;else if(event.key==="Home")next=0;else next=tabs.length-1;setMode(tabs[next].dataset.mode);tabs[next].focus();});
 });
 $("expression").addEventListener("input",()=>currentValue(false));
+$("expression").addEventListener("keydown",event=>{if(event.key===","){event.preventDefault();insertArgumentSeparator();}});
 $("backspace-entry").addEventListener("click",clearEntry);
+$("clear-entry").addEventListener("click",clearEntry);
 $("keypad").addEventListener("click",event=>{const b=event.target.closest("button");if(b){runBasicAction(b);}});
-$("function-groups").addEventListener("click",event=>{const b=event.target.closest("[data-insert]");if(b){insertAtCursor(b.dataset.insert);buzz();}});
+$("function-groups").addEventListener("click",event=>{const b=event.target.closest("[data-insert]");if(b){if(b.dataset.insert.endsWith("("))insertFunction(b);else insertAtCursor(b.dataset.insert);buzz();}});
 $("function-search").addEventListener("input",event=>{
  const query=event.target.value.trim().toLowerCase();
  all(".function-group").forEach(group=>{let count=0;all("button[data-insert]",group).forEach(b=>{const show=!query||b.textContent.toLowerCase().includes(query)||b.dataset.insert.toLowerCase().includes(query);b.hidden=!show;if(show)count++;});group.hidden=count===0;});
@@ -516,6 +532,17 @@ $("settings-dialog").addEventListener("click",event=>{if(event.target===$("setti
 ["theme","angle","precision","notation","grouping","haptics","sound"].forEach(name=>$("setting-"+name).addEventListener("change",applySettings));
 $("import-data").addEventListener("click",()=>$("import-file").click());
 $("import-file").addEventListener("change",event=>{importData(event.target.files[0]);event.target.value="";});
+const menuToggle=$("menu-toggle"),mobileNav=$("mobile-nav");
+if(menuToggle&&mobileNav){
+ menuToggle.addEventListener("click",()=>{
+  const expanded=menuToggle.getAttribute("aria-expanded")==="true";
+  menuToggle.setAttribute("aria-expanded",String(!expanded));menuToggle.setAttribute("aria-label",expanded?"Open navigation":"Close navigation");
+  mobileNav.hidden=expanded;
+ });
+ mobileNav.addEventListener("click",event=>{
+  if(event.target.closest("a")){mobileNav.hidden=true;menuToggle.setAttribute("aria-expanded","false");menuToggle.setAttribute("aria-label","Open navigation");}
+ });
+}
 $("clear-all-data").addEventListener("click",()=>{
  if(!confirm("Clear calculator history, memory and saved preferences from this device?"))return;
  Object.values(STORAGE).forEach(k=>localStorage.removeItem(k));state.history=[];state.memory=0;
