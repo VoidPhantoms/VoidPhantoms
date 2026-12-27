@@ -1,6 +1,6 @@
 "use strict";
 const CACHE_PREFIX="vp-prime-calculator-";
-const CACHE_NAME=CACHE_PREFIX+"v7";
+const CACHE_NAME=CACHE_PREFIX+"v8";
 const THREE_URL="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js";
 const CORE=[
   "./",
@@ -10,10 +10,10 @@ const CORE=[
   "./app.js?v=5",
   "./cosmic-background-loader.js",
   "./manifest.webmanifest",
-  "../../cosmic-bg.js",
-  "../../cosmic-bg.css",
-  "../../brand-identity.css",
-  "../../assets/voidphantoms-original-logo.svg"
+  "./portfolio-cosmic-bg.js",
+  "./portfolio-cosmic-bg.css",
+  "./portfolio-brand-identity.css",
+  "./calculator-logo.svg"
 ];
 self.addEventListener("install",event=>{
   event.waitUntil((async()=>{
