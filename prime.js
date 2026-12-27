@@ -152,10 +152,13 @@
 
     if (isCommits && emptyState) {
       const count = state.commitSummary?.items?.length || 0;
+      const incomplete = state.commitSummary?.incomplete === true;
       const limited = (state.commitSummary?.totalCount || 0) > count;
-      emptyState.textContent = limited
-        ? "The curve groups the latest " + formatCount(count) + " matching commit records returned by GitHub into weeks. The total above counts matching public default-branch commits."
-        : "The curve groups all " + formatCount(count) + " matching public default-branch commit records returned by GitHub into weeks.";
+      emptyState.textContent = incomplete
+        ? "GitHub marked this commit search incomplete. The curve uses only returned records, and the all-time total is withheld."
+        : limited
+          ? "The curve groups the latest " + formatCount(count) + " matching commit records returned by GitHub into weeks. The total above counts matching public default-branch commits."
+          : "The curve groups all " + formatCount(count) + " matching public default-branch commit records returned by GitHub into weeks.";
     } else if (emptyState) {
       emptyState.textContent = "Language distribution across the latest public repositories returned by GitHub.";
     }
