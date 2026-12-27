@@ -1,4 +1,4 @@
-(function (root) {
+var VP_MATH_ENGINE = (function (root) {
   "use strict";
   const PI = Math.PI, E = Math.E, PHI = (1 + Math.sqrt(5)) / 2;
   const GAMMA = 0.5772156649015329, TAU = 2 * PI;
@@ -321,5 +321,5 @@
 
   return Object.freeze({parse,tokenize,evaluate,evaluateAst,format,polynomial,MathError,bisect,newton,secant,factorial,gcd,ncr,constants:CONSTANTS,finite});
 })(typeof globalThis!=="undefined"?globalThis:this);
-
-if(typeof module!=="undefined"&&module.exports)module.exports=globalThis.VPMathEngine;
+if(typeof globalThis!=="undefined")globalThis.VPMathEngine=VP_MATH_ENGINE;
+if(typeof module!=="undefined"&&module.exports)module.exports=VP_MATH_ENGINE;
