@@ -19,23 +19,23 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
 <link rel="stylesheet" href="styles.css?v=20261227-arcade">
-<link rel="stylesheet" href="prime.css?v=20261227-arcade">
+<link rel="stylesheet" href="prime.css?v=20261227-arcade-link">
 <script type="module" src="app.js?v=20261227-arcade"></script>
-<script type="module" src="prime.js?v=20261227-arcade"></script>
+<script type="module" src="prime.js?v=20261227-arcade-link"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="page-noise" aria-hidden="true"></div><div class="ambient ambient-a" aria-hidden="true"></div><div class="ambient ambient-b" aria-hidden="true"></div>
 <header class="topbar">
   <a class="brand" href="#top" aria-label="VoidPhantoms home"><span class="brand-mark"><img class="brand-logo" src="assets/voidphantoms-original-logo.svg" alt=""></span><span class="brand-name">VoidPhantoms</span></a>
-  <nav class="main-nav" aria-label="Main navigation"><a class="nav-link active" href="#top">Overview</a><a class="nav-link" href="#systems">Systems</a><a class="nav-link" href="#builds">Builds</a><a class="nav-link" href="#games">Arcade</a><a class="nav-link" href="#work">Projects</a><a class="nav-link" href="#process">Process</a><a class="nav-link" href="#about">About</a></nav>
+  <nav class="main-nav" aria-label="Main navigation"><a class="nav-link active" href="#top">Overview</a><a class="nav-link" href="#systems">Systems</a><a class="nav-link" href="#builds">Builds</a><a class="nav-link" href="games/tic-tac-toe/">Arcade</a><a class="nav-link" href="#work">Projects</a><a class="nav-link" href="#process">Process</a><a class="nav-link" href="#about">About</a></nav>
   <div class="top-actions">
     <button class="command-trigger" id="command-open" type="button" aria-haspopup="dialog" aria-controls="command-dialog" aria-label="Open command palette"><span>⌘</span><kbd>CTRL K</kbd></button>
     <button class="icon-button motion-toggle" id="motion-toggle" type="button" aria-pressed="false" title="Pause 3D motion"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><span>Motion on</span></button>
     <a class="button button-small button-primary" href="https://github.com/VoidPhantoms" target="_blank" rel="noreferrer">GitHub profile <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
     <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Open navigation"><span></span><span></span></button>
   </div>
-  <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden><a href="#top">Overview</a><a href="#systems">Systems</a><a href="#builds">Builds</a><a href="#games">Arcade</a><a href="#work">Projects</a><a href="#process">Process</a><a href="#about">About</a><a href="https://github.com/VoidPhantoms" target="_blank" rel="noreferrer">GitHub profile</a></nav>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden><a href="#top">Overview</a><a href="#systems">Systems</a><a href="#builds">Builds</a><a href="games/tic-tac-toe/">Arcade</a><a href="#work">Projects</a><a href="#process">Process</a><a href="#about">About</a><a href="https://github.com/VoidPhantoms" target="_blank" rel="noreferrer">GitHub profile</a></nav>
 </header>
 
 <main id="main">
@@ -48,6 +48,7 @@
     <div class="hero-actions">
       <a class="button button-primary" href="#work">Explore selected work <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></a>
       <a class="button button-quiet" href="https://github.com/VoidPhantoms" target="_blank" rel="noreferrer">View GitHub <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+      <a class="button button-arcade" href="games/tic-tac-toe/" aria-label="Play VoidPhantoms Tic-Tac-Toe">Play Tic-Tac-Toe <span aria-hidden="true">↗</span></a>
     </div>
     <div class="identity-line">
       <img id="profile-avatar" src="https://avatars.githubusercontent.com/u/336447101?v=4" alt="" width="42" height="42">
@@ -216,7 +217,7 @@
 <section class="prime-games section-wrap prime-reveal" id="games" aria-labelledby="prime-games-title">
   <div class="prime-heading">
     <div><p class="prime-eyebrow">VOIDPHANTOMS / MINI ARCADE</p><h2 id="prime-games-title">A little strategy goes a long way.</h2></div>
-    <p>A clean, quick round of Tic-Tac-Toe. Play locally with another person or challenge the computer. Your scores stay in this page session.</p>
+    <div class="prime-arcade-heading-copy"><p>A clean, quick round of Tic-Tac-Toe. Play locally with another person or challenge the computer. Your scores stay in this page session.</p><a class="prime-arcade-launch" href="games/tic-tac-toe/" aria-label="Open the full standalone Tic-Tac-Toe game">Open full game <span aria-hidden="true">↗</span></a></div>
   </div>
   <div class="prime-game-layout">
     <aside class="prime-game-intro">
@@ -481,7 +482,7 @@
       <button class="command-option" type="button" role="listitem" data-command-target="#systems" data-search="Systems dashboard">Systems dashboard <span>02 / LIVE DATA</span></button>
       <button class="command-option" type="button" role="listitem" data-command-target="#builds" data-search="Interactive builds 3d">Interactive builds <span>03 / 3D LAB</span></button>
       <button class="command-option" type="button" role="listitem" data-command-target="#signal" data-search="Signal intelligence repository activity data">Signal intelligence <span>04 / SIGNALS</span></button>
-      <button class="command-option" type="button" role="listitem" data-command-target="#games" data-search="Arcade Tic Tac Toe game">Tic-Tac-Toe <span>05 / ARCADE</span></button>
+      <button class="command-option" type="button" role="listitem" data-command-action="tic-tac-toe" data-search="Arcade Tic Tac Toe game">Tic-Tac-Toe <span>05 / PLAY</span></button>
       <button class="command-option" type="button" role="listitem" data-command-target="#decisions" data-search="Engineering decisions control queue workflow">Decision centre <span>06 / QUEUE</span></button>
       <button class="command-option" type="button" role="listitem" data-command-target="#work" data-search="Selected work projects">Selected work <span>07 / PROJECTS</span></button>
       <button class="command-option" type="button" role="listitem" data-command-target="#process" data-search="Process workflow method">Engineering process <span>08 / METHOD</span></button>
