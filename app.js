@@ -572,12 +572,13 @@ if (!reducedMotion && "IntersectionObserver" in window) {
   });
 }
 
-const observedSections = ["top","systems","builds","work","process","about","contact"].map(id => document.getElementById(id)).filter(Boolean);
+const observedSections = ["top","systems","signal","builds","decisions","work","process","about","contact"].map(id => document.getElementById(id)).filter(Boolean);
 if ("IntersectionObserver" in window) {
   const navObserver = new IntersectionObserver(entries => {
     entries.forEach(entry => {
       if (!entry.isIntersecting) return;
-      $$(".nav-link").forEach(link => link.classList.toggle("active",link.getAttribute("href") === "#" + entry.target.id));
+      const activeSection = entry.target.dataset.navSection || entry.target.id;
+      $$(".nav-link").forEach(link => link.classList.toggle("active",link.getAttribute("href") === "#" + activeSection));
     });
   }, { rootMargin:"-35% 0px -55% 0px" });
   observedSections.forEach(section => navObserver.observe(section));
