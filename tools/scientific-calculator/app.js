@@ -458,6 +458,7 @@ $("equation-input").addEventListener("keydown",e=>{if(e.key==="Enter"){e.prevent
 $("statistics-run").addEventListener("click",runStatistics);$("regression-run").addEventListener("click",runRegression);
 $("statistics-add-value").addEventListener("click",()=>{if(statisticValues.length<10000){statisticValues.push(0);renderStatisticsTable();const inputs=all("[data-stat-value]");inputs[inputs.length-1].focus();}});
 $("statistics-reset-sample").addEventListener("click",()=>{statisticValues=[4,7,7,9,12,15,18,20];renderStatisticsTable();$("statistics-result").replaceChildren();});
+$("statistics-import-values").addEventListener("click",()=>{try{const values=M.parseNumbers($("statistics-bulk").value);statisticValues=values;renderStatisticsTable();runStatistics();toast(values.length+" values loaded.");}catch(err){toast(err.message);}});
 $("statistics-entry-body").addEventListener("input",event=>{const input=event.target.closest("[data-stat-value]");if(input)statisticValues[Number(input.dataset.statValue)]=input.value===""?0:Number(input.value);});
 $("statistics-entry-body").addEventListener("click",event=>{const button=event.target.closest("[data-stat-remove]");if(button){statisticValues.splice(Number(button.dataset.statRemove),1);renderStatisticsTable();}});
 $("probability-run").addEventListener("click",runProbability);

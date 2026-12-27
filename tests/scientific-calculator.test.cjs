@@ -63,7 +63,9 @@ test("scientific functions and angle modes",()=>{
 
 test("logarithms, powers, roots and combinatorics",()=>{
  approx(Engine.evaluate("log10(1000)"),3);assert.equal(Engine.evaluate("log2(8)"),3);
- approx(Engine.evaluate("log(1000,10)"),3);assert.equal(Engine.evaluate("10^3"),1000);
+ approx(Engine.evaluate("log(1000,10)"),3);assert.equal(Engine.evaluate("atan2(1,1)"),45);
+ assert.equal(Engine.evaluate("ncr(5,2)"),10);assert.equal(Engine.evaluate("gcd(-24,18)"),6);
+ assert.equal(Engine.evaluate("lcm(-12,18)"),36);assert.equal(Engine.evaluate("10^3"),1000);
  assert.equal(Engine.evaluate("exp10(3)"),1000);assert.equal(Engine.evaluate("exp2(5)"),32);
  assert.equal(Engine.evaluate("sqrt(144)"),12);assert.equal(Engine.evaluate("cbrt(27)"),3);
  assert.equal(Engine.evaluate("root(-27,3)"),-3);assert.equal(Engine.evaluate("5!"),120);
@@ -139,6 +141,7 @@ test("complex arithmetic supports addition, division, powers and square roots",(
  const d=Modules.complexOperation(1,2,1,-1,"divide").value;approx(d.re,-.5);approx(d.im,1.5);
  const sq=Modules.complexOperation(-4,0,0,0,"sqrt").value;approx(sq.re,0,1e-10);approx(Math.abs(sq.im),2);
  assert.throws(()=>Modules.complexOperation(1,2,0,0,"divide"),/zero/i);
+ const arg=Modules.complexOperation(0,1,0,0,"argument","DEG");approx(arg.value.re,90);
 });
 
 test("matrix operations respect dimensions, singularity and rank",()=>{
@@ -166,6 +169,8 @@ test("programmer operations retain exact 64-bit values and bound shift counts",(
  assert.equal(Modules.programmer("0","0",10,8,"not").decimal,"255");
  assert.equal(Modules.programmer("1","999999999999999999",10,64,"left").decimal,"0");
  assert.equal(Modules.programmer("42","15",10,8,"and").decimal,"10");
+ assert.equal(Modules.programmer("FF","",16,8,"value").decimal,"255");
+ assert.throws(()=>Modules.programmer("1","-1",10,8,"left"),/negative/i);
 });
 
 test("advanced numerical calculus and fraction conversion",()=>{
@@ -182,6 +187,9 @@ test("application scripts parse, have a restrictive CSP and avoid dynamic code e
  assert.doesNotMatch(fs.readFileSync(path.join(root,"engine.js"),"utf8"),/\beval\s*\(|\bnew\s+Function\s*\(/);
  assert.match(html,/Content-Security-Policy/);assert.match(html,/script-src 'self'/);
  assert.match(app,/navigator\.serviceWorker\.register/);
+ assert.match(html,/inputmode="none"/);assert.match(html,/id="backspace-entry"/);
+ assert.match(html,/id="statistics-entry-table"/);assert.match(html,/id="probability-run"/);
+ assert.match(sw,/CACHE_PREFIX\+"v2"/);assert.match(sw,/await fetch\(request\)/);
  assert.equal(manifest.scope,"./");assert.equal(manifest.display,"standalone");
 });
 
