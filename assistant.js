@@ -68,12 +68,12 @@
     window.setTimeout(() => input.focus(), 180);
   }
 
-  function closePanel() {
+  function closePanel(restoreFocus = false) {
     panel.classList.remove("is-open");
     toggle.setAttribute("aria-expanded", "false");
     const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 230;
     window.setTimeout(() => { panel.hidden = true; }, delay);
-    toggle.focus();
+    if (restoreFocus) toggle.focus();
   }
 
   async function checkHealth() {
@@ -141,8 +141,8 @@
     }
   }
 
-  toggle.addEventListener("click", () => panel.hidden ? openPanel() : closePanel());
-  closeButton.addEventListener("click", closePanel);
+  toggle.addEventListener("click", () => panel.hidden ? openPanel() : closePanel(true));
+  closeButton.addEventListener("click", () => closePanel(true));
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     sendMessage(input.value);
@@ -154,7 +154,7 @@
     });
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !panel.hidden) closePanel();
+    if (event.key === "Escape" && !panel.hidden) closePanel(true);
   });
   document.addEventListener("pointerdown", (event) => {
     if (!panel.hidden && !shell.contains(event.target)) closePanel();
