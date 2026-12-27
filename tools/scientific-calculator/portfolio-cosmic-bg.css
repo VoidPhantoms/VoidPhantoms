@@ -1,0 +1,17 @@
+/* VOIDPHANTOMS / ECLIPSE COSMIC DRIFT */
+#cosmic-background{
+  position:fixed;inset:0;z-index:0;display:block;
+  width:100%;height:100%;pointer-events:none;contain:strict;
+  background:#090811;
+}
+html.cosmic-unavailable #cosmic-background{display:none}
+#main{position:relative;z-index:2}
+.site-footer{position:relative;z-index:2}
+.topbar{z-index:30}
+body>.page-noise{z-index:1;opacity:.026}
+body>.ambient{z-index:1;opacity:.62}
+@media(max-width:760px){
+  #cosmic-background{opacity:.94}
+  body>.ambient{opacity:.42}
+}
+@media(prefers-reduced-motion:reduce){#cosmic-background{opacity:.84}}
