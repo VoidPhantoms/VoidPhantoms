@@ -689,7 +689,7 @@ body{margin:0;position:relative}
 .prime-game-top .prime-game-kicker{margin:0 0 .35rem}
 .prime-game-top h3{margin:0;color:#f8f0ff;font:600 18px var(--vp-display);letter-spacing:-.04em}
 .prime-game-live{display:inline-flex;align-items:center;gap:.45rem;color:#a9ddca;font:7px var(--vp-mono);letter-spacing:.12em}
-.prime-game-live i{width:6px;height:6px;border-radius:50%;background:#87dfbd;box-shadow:0 0 10px rgba(135,223,189,.6)}
+.prime-game-live:before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:#87dfbd;box-shadow:0 0 10px rgba(135,223,189,.6)}
 .prime-game-options{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:1.25rem 0 1rem}
 .prime-game-control{display:grid;gap:.42rem}
 .prime-game-control>span{color:#9e90b2;font:7px var(--vp-mono);letter-spacing:.12em}
