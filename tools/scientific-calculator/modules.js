@@ -48,7 +48,7 @@ function statistics(text){
   values.forEach(x=>freq.set(x,(freq.get(x)||0)+1));
   const maxFreq=Math.max(...freq.values()),modes=maxFreq===1?[]:[...freq].filter(x=>x[1]===maxFreq).map(x=>x[0]);
   const variance=values.reduce((s,x)=>s+(x-mean)**2,0)/n,sample=n>1?variance*n/(n-1):null;
-  const q1=median(sorted.slice(0,Math.floor(n/2))||[med]),q3=median(sorted.slice(Math.ceil(n/2))||[med]);
+  const lower=sorted.slice(0,Math.floor(n/2)),upper=sorted.slice(Math.ceil(n/2));const q1=lower.length?median(lower):med,q3=upper.length?median(upper):med;
   const regressionRows=Array.from(freq).sort((a,b)=>a[0]-b[0]).map(([value,count])=>({value,count}));
   return {count:n,mean,median:med,modes,min:sorted[0],max:sorted[n-1],range:sorted[n-1]-sorted[0],q1,q3,iqr:q3-q1,
     populationVariance:variance,populationSD:Math.sqrt(variance),sampleVariance:sample,sampleSD:sample===null?null:Math.sqrt(sample),frequency:regressionRows};
@@ -150,7 +150,7 @@ function programmer(aText,bText,base,bits,op){
   const mod=1n<<BigInt(bits),mask=mod-1n,a=parseBigInt(aText,base),b=parseBigInt(bText,base);
   const x=((a%mod)+mod)%mod&mask,y=((b%mod)+mod)%mod&mask;let z;
   if(op==="and")z=x&y;else if(op==="or")z=x|y;else if(op==="xor")z=x^y;
-  else if(op==="not")z=(~x)&mask;else if(op==="left")z=(x<<y)&mask;else if(op==="right")z=x>>y;else z=x;
+  else if(op==="not")z=(~x)&mask;else if(op==="left")z=y>=BigInt(bits)?0n:(x<<y)&mask;else if(op==="right")z=y>=BigInt(bits)?0n:x>>y;else z=x;
   return {value:z,binary:"0b"+z.toString(2).padStart(bits,"0"),octal:"0o"+z.toString(8),decimal:z.toString(10),hex:"0x"+z.toString(16).toUpperCase(),bits};
 }
 function differentiate(source,x,h,angleMode){
