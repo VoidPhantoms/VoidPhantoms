@@ -47,12 +47,12 @@
     <p class="hero-lede">I explore the space between ambitious ideas and working software: agentic workflows, immersive 3D, native tools and thoughtful web experiences.</p>
     <div class="hero-actions">
       <a class="button button-primary" href="#work">Explore selected work <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></a>
-      <button class="button button-quiet" id="copy-handle" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><span id="copy-label">Copy GitHub handle</span></button>
+      <a class="button button-quiet" href="https://github.com/VoidPhantoms" target="_blank" rel="noreferrer">View GitHub <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
     </div>
     <div class="identity-line">
       <img id="profile-avatar" src="https://avatars.githubusercontent.com/u/336447101?v=4" alt="" width="42" height="42">
       <div><strong>VoidPhantoms</strong><span>Building, learning, shipping.</span></div>
-      <span class="identity-divider" aria-hidden="true"></span><span class="identity-location">github.com/VoidPhantoms</span>
+      <span class="identity-divider" aria-hidden="true"></span><span class="identity-location">github.com/VoidPhantoms</span><button class="icon-button" id="copy-handle" type="button" aria-label="Copy GitHub handle"><span id="copy-label">Copy handle</span></button>
     </div>
   </div>
 
@@ -205,7 +205,7 @@
 </section>
 
 
-<section class="prime-signal section-wrap prime-reveal" id="signal" aria-labelledby="prime-signal-title">
+<section class="prime-signal section-wrap prime-reveal" id="signal" data-nav-section="systems" aria-labelledby="prime-signal-title">
   <div class="prime-heading">
     <div><p class="prime-eyebrow">SIGNAL INTELLIGENCE / PUBLIC REPOSITORY DATA</p><h2 id="prime-signal-title">Turn complexity into clarity.</h2></div>
     <p>Read the shape of the public workspace through repository timestamps and language metadata. The chart is a snapshot of GitHub's response, not a live production monitor.</p>
@@ -241,7 +241,7 @@
   </div>
 </section>
 
-<section class="prime-decision section-wrap prime-reveal" id="decisions" aria-labelledby="prime-decision-title">
+<section class="prime-decision section-wrap prime-reveal" id="decisions" data-nav-section="process" aria-labelledby="prime-decision-title">
   <div class="prime-section-heading">
     <div><p class="prime-eyebrow">ENGINEERING DECISION SYSTEM / CONTROL QUEUE</p><h2 id="prime-decision-title">Every decision moves the system forward.</h2></div>
     <p>A small, transparent demonstration of how work is reviewed and progressed. Queue actions update this page only; they do not run external jobs or alter repositories.</p>
