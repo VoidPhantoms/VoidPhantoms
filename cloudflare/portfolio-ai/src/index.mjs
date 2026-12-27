@@ -157,9 +157,17 @@ export default {
         messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages],
         max_completion_tokens: 360,
         temperature: 0.45,
-        top_p: 0.9
+        top_p: 0.9,
+        chat_template_kwargs: { enable_thinking: false }
       });
-      const answer = typeof result?.response === "string" ? result.response.trim() : "";
+      // Gemma 4 returns an OpenAI-compatible chat-completion object.
+      // Keep the legacy response field as a fallback for compatible model adapters.
+      const completionContent = result?.choices?.[0]?.message?.content;
+      const answer = (
+        typeof completionContent === "string" ? completionContent :
+        typeof result?.response === "string" ? result.response :
+        ""
+      ).trim();
       if (!answer) {
         return jsonResponse({ error: "The AI returned an empty response. Please try again." }, 502, origin);
       }
