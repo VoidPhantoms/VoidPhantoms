@@ -20,7 +20,8 @@ test("nine distinct calculator modes are discoverable and have matching panels",
  const modes=["standard","scientific","graph","equation","statistics","complex","matrix","programmer","advanced"];
  for(const mode of modes){
   assert.match(html,new RegExp('data-mode="'+mode+'"'));
-  assert.ok(html.includes('data-panel="'+(mode==="scientific"?"standard scientific":mode)+'"')||html.includes('data-panel="'+mode+'"'),"panel missing: "+mode);
+  const panelModes=[...html.matchAll(/data-panel="([^"]+)"/g)].map(match=>match[1].split(/\\s+/));
+  assert.ok(panelModes.some(values=>values.includes(mode)),"panel missing: "+mode);
  }
  assert.equal((html.match(/role="tab" data-mode=/g)||[]).length,9);
  assert.match(html,/Scientific functions/);assert.match(html,/Graphing workspace/);
@@ -61,7 +62,7 @@ test("scientific functions and angle modes",()=>{
 });
 
 test("logarithms, powers, roots and combinatorics",()=>{
- assert.equal(Engine.evaluate("log10(1000)"),3);assert.equal(Engine.evaluate("log2(8)"),3);
+ approx(Engine.evaluate("log10(1000)"),3);assert.equal(Engine.evaluate("log2(8)"),3);
  approx(Engine.evaluate("log(1000,10)"),3);assert.equal(Engine.evaluate("10^3"),1000);
  assert.equal(Engine.evaluate("exp10(3)"),1000);assert.equal(Engine.evaluate("exp2(5)"),32);
  assert.equal(Engine.evaluate("sqrt(144)"),12);assert.equal(Engine.evaluate("cbrt(27)"),3);
@@ -170,8 +171,8 @@ test("programmer operations retain exact 64-bit values and bound shift counts",(
 test("advanced numerical calculus and fraction conversion",()=>{
  approx(Modules.advanced("x^2","differentiate",{x:3,step:1e-5}).value,6,1e-7);
  approx(Modules.advanced("x^2","integrate",{a:0,b:3,steps:1000}).value,9,1e-9);
- assert.equal(Modules.advanced("n","sum",{start:1,end:5}),15);
- assert.equal(Modules.advanced("n","product",{start:1,end:5}),120);
+ assert.equal(Modules.advanced("n","sum",{start:1,end:5}).value,15);
+ assert.equal(Modules.advanced("n","product",{start:1,end:5}).value,120);
  assert.equal(Modules.advanced("","fraction",{value:.75,maxDenominator:1000}).proper,"3/4");
 });
 

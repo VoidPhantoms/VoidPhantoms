@@ -373,7 +373,6 @@ all("[data-mode]").forEach((button,index)=>{
  button.addEventListener("click",()=>setMode(button.dataset.mode));
  button.addEventListener("keydown",event=>{if(event.key!=="ArrowRight"&&event.key!=="ArrowLeft"&&event.key!=="Home"&&event.key!=="End")return;event.preventDefault();const tabs=all("[data-mode]");let next=index;if(event.key==="ArrowRight")next=(index+1)%tabs.length;else if(event.key==="ArrowLeft")next=(index+tabs.length-1)%tabs.length;else if(event.key==="Home")next=0;else next=tabs.length-1;setMode(tabs[next].dataset.mode);tabs[next].focus();});
 });
-$("mode-standard"); // keeps initial mode identifiers discoverable to accessibility tooling
 $("expression").addEventListener("input",()=>currentValue(false));
 $("keypad").addEventListener("click",event=>{const b=event.target.closest("button");if(b){runBasicAction(b);}});
 $("function-groups").addEventListener("click",event=>{const b=event.target.closest("[data-insert]");if(b){insertAtCursor(b.dataset.insert);buzz();}});
