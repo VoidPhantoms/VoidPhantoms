@@ -12,6 +12,9 @@ test.after(async()=>{if(browser)await browser.close();});
 async function openPage(viewport){
  const context=await browser.newContext({viewport:viewport||{width:1365,height:900},serviceWorkers:"allow"});
  const page=await context.newPage();
+ // Visual dependencies are optional. Keep the calculation suite deterministic and prove
+ // that the app remains usable when the CDN/font network is unavailable.
+ await page.route(/^https:\/\/(?:cdn\\.jsdelivr\\.net|fonts\\.googleapis\\.com|fonts\\.gstatic\\.com)\//,route=>route.abort());
  const errors=[];
  page.on("pageerror",error=>errors.push(error.message));
  page.on("console",message=>{if(message.type()==="error")errors.push(message.text());});
