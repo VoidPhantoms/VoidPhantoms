@@ -46,6 +46,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
   let frameRequest = 0;
   let settleRequest = 0;
   let previousFrame = 0;
+  let lastRenderedAt = 0;
   let accumulator = 0;
   let elapsed = 0;
   let ambientTimer = 0;
@@ -146,9 +147,9 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
     clearTarget(waveState.read);
     clearTarget(waveState.write);
     pendingImpulses.length = 0;
-    applyImpulse({ x:.18, y:.25, strength:11, radius:17 });
-    applyImpulse({ x:.78, y:.68, strength:-9, radius:21 });
-    applyImpulse({ x:.53, y:.52, strength:7, radius:14 });
+    applyImpulse({ x:.18, y:.25, strength:3.8, radius:17 });
+    applyImpulse({ x:.78, y:.68, strength:-3.1, radius:21 });
+    applyImpulse({ x:.53, y:.52, strength:2.6, radius:14 });
     for (let i=0;i<24;i++) simulateStep();
   }
 
@@ -380,12 +381,19 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
     if (frameRequest) cancelAnimationFrame(frameRequest);
     frameRequest = 0;
     previousFrame = 0;
+    lastRenderedAt = 0;
     accumulator = 0;
   }
 
   function animate(now) {
     frameRequest = 0;
     if (!contextAvailable || !pageVisible || !running) return;
+    const frameInterval = lowPower ? 1000/30 : 1000/48;
+    if (lastRenderedAt && now-lastRenderedAt < frameInterval) {
+      frameRequest = requestAnimationFrame(animate);
+      return;
+    }
+    lastRenderedAt = now;
     if (!previousFrame) previousFrame = now;
     const frameDelta = Math.min((now-previousFrame)/1000,.05);
     previousFrame = now;
