@@ -560,3 +560,11 @@ body[data-theme=light] .privacy-note{
 }
 body[data-theme=light] .privacy-note strong{color:#f7f1ff}
 body[data-theme=light] .privacy-note p{color:#d4cbe3}
+
+/* Utility keys retain a high-contrast accent surface in both appearance modes. */
+body[data-theme=dark] .key.utility,
+body[data-theme=light] .key.utility{
+  color:#f1eaff;
+  background:linear-gradient(145deg,#3a2a54,#271d3b);
+  border-color:rgba(192,165,255,.34);
+}
