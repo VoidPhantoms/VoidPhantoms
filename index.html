@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07090d">
 <meta name="description" content="VoidPhantoms — independent software experiments across agentic systems, interactive 3D, web experiences and native applications.">
+<link rel="canonical" href="https://voidphantoms.github.io/VoidPhantoms/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="VoidPhantoms — Interactive Engineering Portfolio">
+<meta name="twitter:description" content="Agentic systems. Interactive 3D. Thoughtful software.">
 <meta property="og:title" content="VoidPhantoms — Interactive Engineering Portfolio">
 <meta property="og:description" content="Agentic systems. Interactive 3D. Thoughtful software.">
 <meta property="og:type" content="website">
@@ -24,14 +28,14 @@
 <div class="page-noise" aria-hidden="true"></div><div class="ambient ambient-a" aria-hidden="true"></div><div class="ambient ambient-b" aria-hidden="true"></div>
 <header class="topbar">
   <a class="brand" href="#top" aria-label="VoidPhantoms home"><span class="brand-mark"><img class="brand-logo" src="assets/voidphantoms-original-logo.svg" alt=""></span><span class="brand-name">VoidPhantoms</span></a>
-  <nav class="main-nav" aria-label="Main navigation"><a class="nav-link active" href="#top">Overview</a><a class="nav-link" href="#systems">Systems</a><a class="nav-link" href="#work">Selected work</a><a class="nav-link" href="#process">Process</a><a class="nav-link" href="#about">About</a></nav>
+  <nav class="main-nav" aria-label="Main navigation"><a class="nav-link active" href="#top">Overview</a><a class="nav-link" href="#systems">Systems</a><a class="nav-link" href="#builds">Builds</a><a class="nav-link" href="#work">Projects</a><a class="nav-link" href="#process">Process</a><a class="nav-link" href="#about">About</a></nav>
   <div class="top-actions">
     <button class="command-trigger" id="command-open" type="button" aria-haspopup="dialog" aria-controls="command-dialog" aria-label="Open command palette"><span>⌘</span><kbd>CTRL K</kbd></button>
     <button class="icon-button motion-toggle" id="motion-toggle" type="button" aria-pressed="false" title="Pause 3D motion"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><span>Motion on</span></button>
     <a class="button button-small button-primary" href="https://github.com/VoidPhantoms" target="_blank" rel="noreferrer">GitHub profile <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
     <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Open navigation"><span></span><span></span></button>
   </div>
-  <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden><a href="#top">Overview</a><a href="#systems">Systems</a><a href="#work">Selected work</a><a href="#process">Process</a><a href="#about">About</a><a href="https://github.com/VoidPhantoms" target="_blank" rel="noreferrer">GitHub profile</a></nav>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden><a href="#top">Overview</a><a href="#systems">Systems</a><a href="#builds">Builds</a><a href="#work">Projects</a><a href="#process">Process</a><a href="#about">About</a><a href="https://github.com/VoidPhantoms" target="_blank" rel="noreferrer">GitHub profile</a></nav>
 </header>
 
 <main id="main">
@@ -200,6 +204,92 @@
   </div>
 </section>
 
+
+<section class="prime-signal section-wrap prime-reveal" id="signal" aria-labelledby="prime-signal-title">
+  <div class="prime-heading">
+    <div><p class="prime-eyebrow">SIGNAL INTELLIGENCE / PUBLIC REPOSITORY DATA</p><h2 id="prime-signal-title">Turn complexity into clarity.</h2></div>
+    <p>Read the shape of the public workspace through repository timestamps and language metadata. The chart is a snapshot of GitHub's response, not a live production monitor.</p>
+  </div>
+  <div class="prime-signal-layout">
+    <div class="prime-signal-copy">
+      <p class="prime-signal-lede">Useful signals emerge when data is placed in context.</p>
+      <p>Repository activity, technology choices and delivery history become easier to understand when the source and measurement stay visible. This view uses public repository metadata only.</p>
+      <div class="prime-signal-stats">
+        <div><span>PUBLIC REPOSITORIES</span><strong id="prime-signal-repo-count">—</strong></div>
+        <div><span>LANGUAGES DETECTED</span><strong id="prime-signal-language-count">—</strong></div>
+        <div><span>TOP STACK LANGUAGE</span><strong id="prime-signal-top-language">—</strong></div>
+      </div>
+      <p class="prime-signal-source">SOURCE / GITHUB PUBLIC API · REFRESHED ON PAGE LOAD</p>
+    </div>
+    <div class="prime-signal-panel">
+      <div class="prime-signal-panel-head">
+        <div><p class="prime-eyebrow">OSCILLATION / REPOSITORY PULSE</p><h3>Public activity signal</h3></div>
+        <div class="prime-switch" role="group" aria-label="Choose signal chart view">
+          <button type="button" data-signal-mode="snapshot" aria-pressed="true">Snapshot</button>
+          <button type="button" data-signal-mode="history" aria-pressed="false">History</button>
+        </div>
+      </div>
+      <div class="prime-signal-chart-meta"><span id="prime-signal-chart-caption">Repository push recency</span><strong id="prime-signal-chart-range">LATEST SNAPSHOT</strong></div>
+      <div class="prime-signal-chart-wrap">
+        <canvas id="prime-signal-chart" role="img" aria-label="Public repository push recency chart with an interactive crosshair"></canvas>
+        <div class="prime-signal-tooltip" id="prime-signal-tooltip" role="status" aria-live="polite"></div>
+        <div class="prime-signal-crosshair" id="prime-signal-crosshair" aria-hidden="true"></div>
+      </div>
+      <div class="prime-signal-legend"><span><i class="signal-cyan"></i><b id="prime-signal-legend-a">DAYS SINCE LAST PUSH</b></span><span><i class="signal-violet"></i><b id="prime-signal-legend-b">PUBLIC REPOSITORIES</b></span></div>
+      <div class="prime-signal-foot"><span id="prime-signal-chart-note">Each point represents one public repository.</span><span id="prime-signal-last-push">LATEST PUSH / WAITING</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="prime-decision section-wrap prime-reveal" id="decisions" aria-labelledby="prime-decision-title">
+  <div class="prime-section-heading">
+    <div><p class="prime-eyebrow">ENGINEERING DECISION SYSTEM / CONTROL QUEUE</p><h2 id="prime-decision-title">Every decision moves the system forward.</h2></div>
+    <p>A small, transparent demonstration of how work is reviewed and progressed. Queue actions update this page only; they do not run external jobs or alter repositories.</p>
+  </div>
+  <div class="prime-decision-layout">
+    <div class="prime-decision-schematic">
+      <div class="prime-schematic-head"><span>DECISION FLOW / 0xVP-04</span><span class="prime-demo-pill">SCHEMATIC</span></div>
+      <div class="prime-flow-track" aria-label="Engineering stages: planning, architecture, implementation, evaluation and release readiness">
+        <div class="prime-flow-node is-complete"><span>01</span><b>PLAN</b><small>Scope defined</small></div><i aria-hidden="true"></i>
+        <div class="prime-flow-node is-complete"><span>02</span><b>ARCHITECT</b><small>Structure chosen</small></div><i aria-hidden="true"></i>
+        <div class="prime-flow-node is-current"><span>03</span><b>BUILD</b><small>Implementation</small></div><i aria-hidden="true"></i>
+        <div class="prime-flow-node"><span>04</span><b>EVALUATE</b><small>Evidence required</small></div>
+      </div>
+      <div class="prime-schematic-bottom">
+        <div class="prime-schematic-card"><span>DELIVERY MODEL</span><strong>Understand → Plan → Build → Verify</strong><small>THE VOIDPHANTOMS METHOD</small></div>
+        <div class="prime-schematic-card"><span>PUBLIC WORKSPACE</span><strong id="prime-decision-repo-count">—</strong><small>PUBLIC REPOSITORIES FROM GITHUB</small></div>
+        <div class="prime-schematic-card"><span>INTERACTIVE STUDIES</span><strong>03</strong><small>ARCHITECTURE / GRAPH / FIELD</small></div>
+      </div>
+      <div class="prime-schematic-disclaimer">Illustrative workflow diagram. Stage labels describe the portfolio's engineering method, not the state of an external delivery pipeline.</div>
+    </div>
+    <aside class="prime-queue-panel" aria-label="Local demonstration control queue">
+      <div class="prime-queue-head">
+        <div><p class="prime-eyebrow">CONTROL QUEUE / LOCAL DEMO</p><h3>Review the next decisions.</h3></div>
+        <span class="prime-queue-state"><i></i> INTERACTIVE</span>
+      </div>
+      <div class="prime-queue-list">
+        <article class="prime-queue-item" data-queue-id="portfolio">
+          <div class="prime-queue-item-top"><span>QUEUE / 001</span><strong data-queue-status>READY FOR REVIEW</strong></div>
+          <h4>Portfolio release review</h4><p>Check navigation, content, responsive behaviour and deployment evidence.</p>
+          <div class="prime-queue-actions"><button type="button" data-queue-action="review" data-queue-id="portfolio">Review</button><button type="button" data-queue-action="execute" data-queue-id="portfolio">Execute</button></div>
+        </article>
+        <article class="prime-queue-item" data-queue-id="render">
+          <div class="prime-queue-item-top"><span>QUEUE / 002</span><strong data-queue-status>READY FOR REVIEW</strong></div>
+          <h4>3D rendering budget</h4><p>Evaluate scene complexity, pixel ratio and visibility-aware animation.</p>
+          <div class="prime-queue-actions"><button type="button" data-queue-action="review" data-queue-id="render">Review</button><button type="button" data-queue-action="execute" data-queue-id="render">Execute</button></div>
+        </article>
+        <article class="prime-queue-item" data-queue-id="accessibility">
+          <div class="prime-queue-item-top"><span>QUEUE / 003</span><strong data-queue-status>READY FOR REVIEW</strong></div>
+          <h4>Accessibility audit</h4><p>Inspect focus order, labels, contrast and reduced-motion behaviour.</p>
+          <div class="prime-queue-actions"><button type="button" data-queue-action="review" data-queue-id="accessibility">Review</button><button type="button" data-queue-action="execute" data-queue-id="accessibility">Execute</button></div>
+        </article>
+      </div>
+      <p class="prime-queue-disclaimer">LOCAL DEMONSTRATION ONLY · BUTTONS CHANGE THIS INTERFACE, NOT EXTERNAL SYSTEMS.</p>
+      <p class="prime-queue-feedback" id="prime-queue-feedback" role="status" aria-live="polite">Select Review or Execute to inspect the local interaction states.</p>
+    </aside>
+  </div>
+</section>
+
 <section class="prime-process section-wrap prime-reveal" id="process" aria-labelledby="prime-process-title">
   <div class="prime-section-heading">
     <div><p class="prime-eyebrow">THE VOIDPHANTOMS METHOD</p><h2 id="prime-process-title">Clarity before complexity.</h2></div>
@@ -280,10 +370,12 @@
     <p class="about-lede">The common thread is turning complicated ideas into something people can actually use.</p>
     <p>That means thinking through the system before building it, keeping the interface intentional, respecting data and permissions, and checking the result rather than trusting the first draft.</p>
     <div class="discipline-list">
-      <div><span class="discipline-number">01</span><strong>Agentic systems</strong><span>Reusable workflows, tools and evaluations</span></div>
+      <div><span class="discipline-number">01</span><strong>Agentic engineering</strong><span>Reusable workflows, tools and evaluations</span></div>
       <div><span class="discipline-number">02</span><strong>Interactive 3D</strong><span>Three.js, procedural geometry and motion</span></div>
-      <div><span class="discipline-number">03</span><strong>Native software</strong><span>Android, desktop and offline-first systems</span></div>
-      <div><span class="discipline-number">04</span><strong>Quality engineering</strong><span>Testing, privacy and careful verification</span></div>
+      <div><span class="discipline-number">03</span><strong>Native applications</strong><span>Android, desktop and offline-first systems</span></div>
+      <div><span class="discipline-number">04</span><strong>Web development</strong><span>Responsive interfaces and immersive experiences</span></div>
+      <div><span class="discipline-number">05</span><strong>Architecture &amp; security</strong><span>System design, permissions and data protection</span></div>
+      <div><span class="discipline-number">06</span><strong>Quality engineering</strong><span>Testing, accessibility and verification</span></div>
     </div>
     <a class="button button-primary about-cta" href="https://github.com/VoidPhantoms" target="_blank" rel="noreferrer">Find me on GitHub <span aria-hidden="true">↗</span></a>
   </div>
@@ -310,10 +402,12 @@
       <button class="command-option" type="button" role="listitem" data-command-target="#top" data-search="Overview">Overview <span>01 / HOME</span></button>
       <button class="command-option" type="button" role="listitem" data-command-target="#systems" data-search="Systems dashboard">Systems dashboard <span>02 / LIVE DATA</span></button>
       <button class="command-option" type="button" role="listitem" data-command-target="#builds" data-search="Interactive builds 3d">Interactive builds <span>03 / 3D LAB</span></button>
-      <button class="command-option" type="button" role="listitem" data-command-target="#work" data-search="Selected work projects">Selected work <span>04 / PROJECTS</span></button>
-      <button class="command-option" type="button" role="listitem" data-command-target="#process" data-search="Process workflow method">Engineering process <span>05 / METHOD</span></button>
-      <button class="command-option" type="button" role="listitem" data-command-target="#about" data-search="About disciplines">About <span>06 / PROFILE</span></button>
-      <button class="command-option" type="button" role="listitem" data-command-target="#contact" data-search="Contact connect">Connect <span>07 / NEXT BUILD</span></button>
+      <button class="command-option" type="button" role="listitem" data-command-target="#signal" data-search="Signal intelligence repository activity data">Signal intelligence <span>04 / SIGNALS</span></button>
+      <button class="command-option" type="button" role="listitem" data-command-target="#decisions" data-search="Engineering decisions control queue workflow">Decision centre <span>05 / QUEUE</span></button>
+      <button class="command-option" type="button" role="listitem" data-command-target="#work" data-search="Selected work projects">Selected work <span>06 / PROJECTS</span></button>
+      <button class="command-option" type="button" role="listitem" data-command-target="#process" data-search="Process workflow method">Engineering process <span>07 / METHOD</span></button>
+      <button class="command-option" type="button" role="listitem" data-command-target="#about" data-search="About disciplines">About <span>08 / PROFILE</span></button>
+      <button class="command-option" type="button" role="listitem" data-command-target="#contact" data-search="Contact connect">Connect <span>09 / NEXT BUILD</span></button>
       <button class="command-option" type="button" role="listitem" data-command-action="github" data-search="GitHub source code repositories">Open GitHub profile <span>↗ / EXTERNAL</span></button>
       <p class="command-no-results" id="command-no-results" hidden>No matching destination. Try another search.</p>
     </div>
