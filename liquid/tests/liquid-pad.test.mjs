@@ -28,8 +28,8 @@ test("Liquid page uses the shared root-level VoidPhantoms favicon formats",()=>{
 });
 
 test("liquid page refreshes the drawing-pad CSS, app and physics module caches",()=>{
-  assert.match(html,/liquid\.css\?v=20261227-paint-canvas-v2/);
-  assert.match(html,/main\.js\?v=20261227-paint-canvas-v2/);
+  assert.match(html,/liquid\.css\?v=20261227-fullscreen-v1/);
+  assert.match(html,/main\.js\?v=20261227-fullscreen-v1/);
   assert.match(main,/physics\.js\?v=20261227-paint-canvas-v2/);
 });
 
