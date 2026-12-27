@@ -572,7 +572,7 @@ if (!reducedMotion && "IntersectionObserver" in window) {
   });
 }
 
-const observedSections = ["top","systems","work","process","about","contact"].map(id => document.getElementById(id)).filter(Boolean);
+const observedSections = ["top","systems","builds","work","process","about","contact"].map(id => document.getElementById(id)).filter(Boolean);
 if ("IntersectionObserver" in window) {
   const navObserver = new IntersectionObserver(entries => {
     entries.forEach(entry => {
