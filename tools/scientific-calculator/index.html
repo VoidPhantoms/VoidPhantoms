@@ -135,6 +135,13 @@
             <div class="graph-toolbar-group"><button class="small-button" id="graph-zoom-in" type="button" aria-label="Zoom in">＋</button><button class="small-button" id="graph-zoom-out" type="button" aria-label="Zoom out">−</button><button class="small-button" id="graph-reset" type="button">Reset view</button></div>
             <div class="graph-toolbar-group"><button class="small-button" id="graph-trace-toggle" type="button" aria-pressed="false">Trace mode</button><button class="small-button" id="graph-analyze" type="button">Analyze</button></div>
           </div>
+          <div class="graph-ranges" aria-label="Graph range settings">
+            <label><span>X min</span><input class="text-field" id="graph-xmin" type="number" value="-10" step="any"></label>
+            <label><span>X max</span><input class="text-field" id="graph-xmax" type="number" value="10" step="any"></label>
+            <label><span>Y min</span><input class="text-field" id="graph-ymin" type="number" value="-6" step="any"></label>
+            <label><span>Y max</span><input class="text-field" id="graph-ymax" type="number" value="6" step="any"></label>
+            <button class="small-button" id="graph-apply-ranges" type="button">Apply range</button>
+          </div>
           <div class="graph-frame"><canvas id="graph-canvas" aria-label="Cartesian graph. Use pointer or touch to pan. Scroll or pinch to zoom." role="img"></canvas></div>
           <div class="graph-readout" id="graph-trace-readout" aria-live="polite">Move over the graph to inspect a coordinate.</div>
           <div class="analysis-result" id="graph-analysis">Root, extremum and intersection scans are numerical estimates across the visible x-range.</div>
