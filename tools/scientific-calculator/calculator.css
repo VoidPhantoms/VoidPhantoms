@@ -568,3 +568,12 @@ body[data-theme=light] .key.utility{
   background:linear-gradient(145deg,#3a2a54,#271d3b);
   border-color:rgba(192,165,255,.34);
 }
+
+/* High-contrast portfolio-canvas foregrounds; settings affect instrument panels, not the site backdrop. */
+body[data-theme=light] .hero .eyebrow{color:#c0a5ff!important}
+body[data-theme=light] .hero h1{color:#f7f1ff!important}
+body[data-theme=light] .hero-copy{color:#e0d8ec!important}
+body[data-theme=light] .mode-nav .mode-tab:not([aria-selected=true]),
+body[data-theme=light] .mode-nav .mode-tab:not([aria-selected=true]) span{color:#e8e0f4!important}
+body[data-theme=light] .footer{color:#b5acc7!important}
+body[data-theme=light] .footer a{color:#d5c8ef!important}
