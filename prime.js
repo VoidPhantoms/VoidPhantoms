@@ -433,7 +433,7 @@
         const last = points[points.length - 1], first = points[0];
         ctx.lineTo(last.x, top + plotH); ctx.lineTo(first.x, top + plotH); ctx.closePath();
         const grad = ctx.createLinearGradient(0, top, 0, top + plotH);
-        grad.addColorStop(0, fillColor); grad.addColorStop(1, "rgba(75,217,233,0)");
+        grad.addColorStop(0, fillColor); grad.addColorStop(1, "rgba(192,165,255,0)");
         ctx.fillStyle = grad; ctx.fill();
       }
       points.forEach(point => {
@@ -441,10 +441,10 @@
         ctx.fillStyle = color; ctx.fill();
       });
     };
-    if (signalMode === "snapshot") drawLine("value", "#4bd9e9", "rgba(75,217,233,.19)");
+    if (signalMode === "snapshot") drawLine("value", "#c0a5ff", "rgba(192,165,255,.19)");
     else {
-      drawLine("value", "#4bd9e9", "rgba(75,217,233,.10)");
-      drawLine("secondary", "#9292ff", null);
+      drawLine("value", "#c0a5ff", "rgba(192,165,255,.10)");
+      drawLine("secondary", "#e4b4ff", null);
     }
     ctx.fillStyle = "rgba(141,160,184,.72)";
     ctx.font = "8px JetBrains Mono, monospace";
