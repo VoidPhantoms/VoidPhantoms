@@ -93,7 +93,7 @@ function insertFunction(button){
 function insertArgumentSeparator(){
  const input=$("expression"),start=input.selectionStart??input.value.length,end=input.selectionEnd??start;
  if(start===end){
-  const existing=input.value.slice(end).match(/^,\\s*/);
+  const existing=input.value.slice(end).match(/^,\s*/);
   if(existing){const position=end+existing[0].length;input.focus();input.setSelectionRange(position,position);currentValue(false);return;}
  }
  insertAtCursor(", ");
