@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#07090d">
+<meta name="theme-color" content="#090811">
 <meta name="description" content="VoidPhantoms — independent software experiments across agentic systems, interactive 3D, web experiences and native applications.">
 <link rel="canonical" href="https://voidphantoms.github.io/VoidPhantoms/">
 <meta name="twitter:card" content="summary_large_image">
@@ -109,19 +109,27 @@
     </aside>
     <div class="prime-main">
       <div class="prime-card-head">
-        <div><p>REPOSITORY PULSE / 12-WEEK VIEW</p><h3>Public workspace activity</h3></div>
-        <div class="prime-switch" role="group" aria-label="Choose repository chart data">
-          <button type="button" data-chart-mode="push" aria-pressed="true">Pushes</button>
+        <div><p>COMMIT HISTORY / 12-WEEK VIEW</p><h3>Public commit activity</h3></div>
+        <div class="prime-switch" role="group" aria-label="Choose graph data">
+          <button type="button" data-chart-mode="commits" aria-pressed="true">Commits</button>
           <button type="button" data-chart-mode="languages" aria-pressed="false">Languages</button>
         </div>
       </div>
-      <div class="prime-chart-meta"><span id="prime-chart-summary">Waiting for GitHub data</span><strong id="prime-chart-range">12-WEEK WINDOW</strong></div>
+      <div class="prime-commit-summary" aria-live="polite">
+        <div class="prime-commit-count">
+          <span>ALL-TIME PUBLIC COMMITS</span>
+          <strong id="prime-commit-total">—</strong>
+          <small id="prime-commit-total-note">Loading GitHub author attribution…</small>
+        </div>
+        <span class="prime-commit-mark" aria-hidden="true">Σ</span>
+      </div>
+      <div class="prime-chart-meta"><span id="prime-chart-summary">Waiting for GitHub commit data</span><strong id="prime-chart-range">LAST 12 WEEKS</strong></div>
       <div class="prime-chart-wrap">
-        <canvas id="prime-chart" role="img" aria-label="Chart of public repository push recency or programming language mix"></canvas>
+        <canvas id="prime-chart" role="img" aria-label="Graph of weekly public commits attributed to VoidPhantoms, with a language distribution option"></canvas>
         <div class="prime-chart-tooltip" id="prime-chart-tooltip" role="status" aria-live="polite"></div>
       </div>
-      <p class="prime-chart-empty" id="prime-chart-empty">The chart appears when GitHub returns public repository data. Push bars count repositories by their latest push week, not individual commits.</p>
-      <div class="prime-chart-legend"><span><i aria-hidden="true"></i> PUBLIC REPOSITORY DATA</span><span><i aria-hidden="true"></i> SOURCE-ATTRIBUTED</span></div>
+      <p class="prime-chart-empty" id="prime-chart-empty">The line shows weekly commits from the latest GitHub search records. The all-time figure is GitHub's public author-search total.</p>
+      <div class="prime-chart-legend"><span><i aria-hidden="true"></i> WEEKLY COMMITS</span><span><i aria-hidden="true"></i> GITHUB PUBLIC SEARCH</span></div>
     </div>
     <aside class="prime-rail prime-rail-right" aria-label="Public data status and recently pushed repositories">
       <div>
