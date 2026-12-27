@@ -60,8 +60,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
   const segmentsY = lowPower ? 96 : 176;
   const pixelRatio = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.35);
 
-  const simulationVertex = `#version 300 es
-  in vec3 position;
+  const simulationVertex = `  in vec3 position;
   in vec2 uv;
   out vec2 vUv;
   void main(){
@@ -69,8 +68,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
     gl_Position=vec4(position.xy,0.0,1.0);
   }`;
 
-  const waveFragment = `#version 300 es
-  precision highp float;
+  const waveFragment = `  precision highp float;
   in vec2 vUv;
   out vec4 outState;
   uniform sampler2D uState;
@@ -91,8 +89,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
     outState=vec4(clamp(height,-1.2,1.2),clamp(velocity,-90.0,90.0),0.0,1.0);
   }`;
 
-  const impulseFragment = `#version 300 es
-  precision highp float;
+  const impulseFragment = `  precision highp float;
   in vec2 vUv;
   out vec4 outState;
   uniform sampler2D uState;
@@ -494,6 +491,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
     if (!renderer.capabilities.isWebGL2 || !renderer.extensions.has("EXT_color_buffer_float")) {
       throw new Error("WebGL2 floating-point render targets are required for 3D wave physics.");
     }
+    contextAvailable = true;
 
     scene = new THREE.Scene();
     scene.background = new THREE.Color("#090811");
