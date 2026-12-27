@@ -212,6 +212,213 @@
     });
   }
 
+
+  // Signal Intelligence is rendered exclusively from the same public GitHub response.
+  let signalMode = "snapshot";
+  let signalDataUnavailable = false;
+  const signalCanvas = $("#prime-signal-chart");
+  const signalCanvasWrap = $(".prime-signal-chart-wrap");
+  const signalTooltip = $("#prime-signal-tooltip");
+  const signalCrosshair = $("#prime-signal-crosshair");
+
+  function buildSignalData() {
+    const repos = state.repositories.filter(repo => repo && repo.pushed_at && Number.isFinite(Date.parse(repo.pushed_at)));
+    if (signalMode === "snapshot") {
+      return [...repos].sort((a, b) => Date.parse(a.pushed_at) - Date.parse(b.pushed_at)).slice(-12).map(repo => ({
+        label: repo.name || "Public repository",
+        value: Math.max(0, (Date.now() - Date.parse(repo.pushed_at)) / 86400000),
+        detail: "Last public push " + relativeTime(repo.pushed_at) + " · " + formatCount(repo.stargazers_count) + " stars"
+      }));
+    }
+    const week = 7 * 86400000;
+    const buckets = Array.from({ length: 12 }, (_, index) => {
+      const end = Date.now() - (11 - index) * week;
+      const start = end - week;
+      return { label: new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(new Date(start)), value: 0, secondary: 0, detail: "" };
+    });
+    state.repositories.forEach(repo => {
+      const pushed = Date.parse(repo.pushed_at || "");
+      const created = Date.parse(repo.created_at || "");
+      if (Number.isFinite(pushed)) {
+        const age = Math.floor((Date.now() - pushed) / week);
+        if (age >= 0 && age < 12) buckets[11 - age].value += 1;
+      }
+      if (Number.isFinite(created)) {
+        const age = Math.floor((Date.now() - created) / week);
+        if (age >= 0 && age < 12) buckets[11 - age].secondary += 1;
+      }
+    });
+    buckets.forEach(bucket => { bucket.detail = bucket.value + " repositories with a latest push · " + bucket.secondary + " repositories created"; });
+    return buckets;
+  }
+
+  function drawSignalChart() {
+    if (!signalCanvas) return;
+    const rect = signalCanvas.getBoundingClientRect();
+    if (rect.width < 2) return;
+    const width = rect.width, height = rect.height || 205;
+    const dpr = Math.min(window.devicePixelRatio || 1, compactDevice ? 1.25 : 1.6);
+    signalCanvas.width = Math.round(width * dpr);
+    signalCanvas.height = Math.round(height * dpr);
+    const ctx = signalCanvas.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    const data = buildSignalData();
+    const left = 28, right = 14, top = 14, bottom = 27;
+    const plotW = width - left - right, plotH = height - top - bottom;
+    ctx.strokeStyle = "rgba(151,174,205,.13)";
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 4; i++) {
+      const y = top + (plotH / 3) * i;
+      ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(width - right, y); ctx.stroke();
+    }
+    if (signalDataUnavailable || !state.repositories.length || !data.length) {
+      ctx.fillStyle = "rgba(164,183,207,.76)";
+      ctx.font = "10px JetBrains Mono, monospace";
+      ctx.fillText(signalDataUnavailable ? "Public GitHub data unavailable" : "Waiting for public repository data", left + 4, top + plotH / 2);
+      return;
+    }
+    const maxVal = Math.max(1, ...data.map(item => Math.max(item.value, item.secondary || 0)));
+    const xFor = index => left + (data.length < 2 ? plotW / 2 : (index / (data.length - 1)) * plotW);
+    const yFor = value => top + plotH - (value / maxVal) * (plotH - 7);
+    const drawLine = (key, color, fillColor) => {
+      const points = data.map((item, index) => ({ x: xFor(index), y: yFor(item[key] || 0) }));
+      if (points.length === 1) {
+        ctx.beginPath(); ctx.arc(points[0].x, points[0].y, 3, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill(); return;
+      }
+      ctx.beginPath();
+      points.forEach((point, index) => {
+        if (index === 0) ctx.moveTo(point.x, point.y);
+        else {
+          const previous = points[index - 1];
+          const midX = (previous.x + point.x) / 2;
+          ctx.quadraticCurveTo(midX, previous.y, midX, (previous.y + point.y) / 2);
+          if (index === points.length - 1) ctx.quadraticCurveTo(midX, (previous.y + point.y) / 2, point.x, point.y);
+        }
+      });
+      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+      if (fillColor) {
+        const last = points[points.length - 1], first = points[0];
+        ctx.lineTo(last.x, top + plotH); ctx.lineTo(first.x, top + plotH); ctx.closePath();
+        const grad = ctx.createLinearGradient(0, top, 0, top + plotH);
+        grad.addColorStop(0, fillColor); grad.addColorStop(1, "rgba(75,217,233,0)");
+        ctx.fillStyle = grad; ctx.fill();
+      }
+      points.forEach(point => {
+        ctx.beginPath(); ctx.arc(point.x, point.y, 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = color; ctx.fill();
+      });
+    };
+    if (signalMode === "snapshot") drawLine("value", "#4bd9e9", "rgba(75,217,233,.19)");
+    else {
+      drawLine("value", "#4bd9e9", "rgba(75,217,233,.10)");
+      drawLine("secondary", "#9292ff", null);
+    }
+    ctx.fillStyle = "rgba(141,160,184,.72)";
+    ctx.font = "8px JetBrains Mono, monospace";
+    ctx.textAlign = "left";
+    ctx.fillText(signalMode === "snapshot" ? "OLDER" : "12 WEEKS AGO", left, height - 8);
+    ctx.textAlign = "right";
+    ctx.fillText(signalMode === "snapshot" ? "NEWEST" : "CURRENT WEEK", width - right, height - 8);
+  }
+
+  function updateSignalSummary() {
+    const repos = state.repositories;
+    const languages = new Map();
+    repos.forEach(repo => {
+      const name = repo.language || "Not specified";
+      languages.set(name, (languages.get(name) || 0) + 1);
+    });
+    const topLanguage = [...languages.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || "—";
+    const latest = repos.map(repo => Date.parse(repo.pushed_at || "")).filter(Number.isFinite).sort((a, b) => b - a)[0];
+    const set = (selector, value) => { const node = $(selector); if (node) node.textContent = value; };
+    set("#prime-signal-repo-count", formatCount(repos.length));
+    set("#prime-signal-language-count", formatCount(languages.size));
+    set("#prime-signal-top-language", topLanguage);
+    set("#prime-signal-last-push", latest ? "LATEST PUSH / " + relativeTime(new Date(latest).toISOString()) : "LATEST PUSH / NOT RETURNED");
+    set("#prime-decision-repo-count", formatCount(repos.length));
+  }
+
+  function showSignalTooltip(event) {
+    if (!signalCanvas || !signalTooltip || !signalCanvasWrap) return;
+    const rect = signalCanvas.getBoundingClientRect();
+    const x = Math.max(0, Math.min(rect.width, event.clientX - rect.left));
+    const data = buildSignalData();
+    if (!data.length) return;
+    const index = Math.max(0, Math.min(data.length - 1, Math.round((x / rect.width) * (data.length - 1))));
+    const item = data[index];
+    const repo = state.repositories.find(entry => entry.name === item.label);
+    signalTooltip.textContent = item.label + " / " + (signalMode === "snapshot"
+      ? item.value.toFixed(1) + " days since push · " + formatCount(repo?.stargazers_count || 0) + " stars"
+      : item.detail);
+    signalTooltip.style.display = "block";
+    const tipWidth = signalTooltip.offsetWidth || 170;
+    signalTooltip.style.left = Math.min(Math.max(8, x + 10), Math.max(8, rect.width - tipWidth - 8)) + "px";
+    if (signalCrosshair) {
+      signalCrosshair.style.display = "block";
+      signalCrosshair.style.left = x + "px";
+    }
+  }
+
+  if (signalCanvas) {
+    signalCanvas.addEventListener("pointermove", showSignalTooltip, { passive: true });
+    signalCanvas.addEventListener("pointerleave", () => {
+      if (signalTooltip) signalTooltip.style.display = "none";
+      if (signalCrosshair) signalCrosshair.style.display = "none";
+    }, { passive: true });
+    const signalResize = typeof ResizeObserver !== "undefined" ? new ResizeObserver(drawSignalChart) : null;
+    signalResize?.observe(signalCanvasWrap || signalCanvas);
+    window.addEventListener("resize", drawSignalChart, { passive: true });
+    drawSignalChart();
+  }
+
+  $$("[data-signal-mode]").forEach(button => {
+    button.addEventListener("click", () => {
+      signalMode = button.dataset.signalMode === "history" ? "history" : "snapshot";
+      $$("[data-signal-mode]").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+      const caption = $("#prime-signal-chart-caption");
+      const range = $("#prime-signal-chart-range");
+      const legendA = $("#prime-signal-legend-a");
+      const legendB = $("#prime-signal-legend-b");
+      const note = $("#prime-signal-chart-note");
+      if (signalMode === "snapshot") {
+        if (caption) caption.textContent = "Repository push recency";
+        if (range) range.textContent = "LATEST SNAPSHOT";
+        if (legendA) legendA.textContent = "DAYS SINCE LAST PUSH";
+        if (legendB) legendB.textContent = "PUBLIC REPOSITORIES";
+        if (note) note.textContent = "Each point represents one of the latest 12 repositories with a public push timestamp.";
+      } else {
+        if (caption) caption.textContent = "Weekly repository events";
+        if (range) range.textContent = "12-WEEK HISTORY";
+        if (legendA) legendA.textContent = "REPOSITORIES WITH A PUSH";
+        if (legendB) legendB.textContent = "REPOSITORIES CREATED";
+        if (note) note.textContent = "Counts are based on repository timestamps; they are not individual commit totals.";
+      }
+      if (signalTooltip) signalTooltip.style.display = "none";
+      drawSignalChart();
+    });
+  });
+
+  $$("[data-queue-action]").forEach(button => {
+    button.addEventListener("click", () => {
+      const queueId = button.dataset.queueId;
+      const action = button.dataset.queueAction;
+      const item = $('.prime-queue-item[data-queue-id="' + queueId + '"]');
+      if (!item || !["review", "execute"].includes(action)) return;
+      const status = $("[data-queue-status]", item);
+      const title = $("h4", item)?.textContent || "Queue item";
+      const feedback = $("#prime-queue-feedback");
+      const nextStatus = action === "review" ? "REVIEW OPEN" : "DEMO EXECUTED";
+      if (status) status.textContent = nextStatus;
+      item.dataset.queueState = action;
+      if (feedback) feedback.textContent = action === "review"
+        ? title + " selected for local review."
+        : title + " marked complete in this local demonstration. No external task was executed.";
+      notify(action === "review" ? "Local demo: review opened." : "Local demo: item marked complete.");
+    });
+  });
+
   function applyGithubData(detail) {
     if (!detail || !Array.isArray(detail.repositories)) return;
     state.profile = detail.profile || null;
@@ -239,11 +446,16 @@
     const sync = $("#prime-last-sync");
     if (sync) sync.textContent = "LAST SYNC / " + new Date().toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" });
     renderLatest(state.repositories);
+    signalDataUnavailable = false;
+    updateSignalSummary();
+    drawSignalChart();
     drawChart();
   }
 
   window.addEventListener("vp:github-data", event => applyGithubData(event.detail));
   window.addEventListener("vp:github-data-error", () => {
+    signalDataUnavailable = true;
+    drawSignalChart();
     if (signalState) {
       signalState.textContent = "UNAVAILABLE";
       signalState.className = "neutral";
