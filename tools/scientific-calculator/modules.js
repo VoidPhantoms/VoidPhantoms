@@ -74,7 +74,7 @@ function complexOperation(ar,ai,br,bi,op,angleMode){
   const a=C(ar,ai),b=C(br,bi);let z;
   if(op==="add")z=cAdd(a,b);else if(op==="subtract")z=cSub(a,b);else if(op==="multiply")z=cMul(a,b);
   else if(op==="divide")z=cDiv(a,b);else if(op==="power")z=cPow(a,b);
-  else if(op==="sqrt"){const m=Math.sqrt(cAbs(a)),p=cArg(a)/2;z=C(m*Math.cos(p),m*Math.sin(p));}
+  else if(op==="sqrt"){const magnitude=cAbs(a),m=Math.sqrt(magnitude),p=magnitude===0?0:cArg(a)/2;z=C(m*Math.cos(p),m*Math.sin(p));}
   else if(op==="conjugate")z=C(a.re,-a.im);
   else if(op==="modulus")z=C(cAbs(a),0);
   else if(op==="argument"){const arg=cArg(a);z=C(angleMode==="DEG"?arg*180/Math.PI:angleMode==="GRAD"?arg*200/Math.PI:arg,0);}
@@ -92,29 +92,66 @@ function parseMatrix(text){
   const w=rows[0].length;if(rows.some(r=>r.length!==w||r.some(v=>!Number.isFinite(v))))throw new Error("Matrix rows need equal length and finite values.");return rows;
 }
 const clone=a=>a.map(r=>r.slice());
+function matrixScale(a){
+  let scale=0;for(const row of a)for(const value of row)scale=Math.max(scale,Math.abs(value));
+  return scale;
+}
+function matrixTolerance(a){
+  const scale=matrixScale(a);
+  return scale===0?0:Number.EPSILON*Math.max(a.length,a[0].length)*scale*32;
+}
 function determinant(a){
   if(a.length!==a[0].length)throw new Error("Determinant requires a square matrix.");
-  const m=clone(a),n=m.length;let d=1;
-  for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(m[r][i])>Math.abs(m[p][i]))p=r;
-    if(Math.abs(m[p][i])<1e-12)return 0;if(p!==i){[m[i],m[p]]=[m[p],m[i]];d=-d;}
-    const v=m[i][i];d*=v;for(let r=i+1;r<n;r++){const f=m[r][i]/v;for(let c=i+1;c<n;c++)m[r][c]-=f*m[i][c];}}
-  return d;
+  const m=clone(a),n=m.length,tolerance=matrixTolerance(m);let det=1;
+  for(let i=0;i<n;i++){
+    let p=i;for(let r=i+1;r<n;r++)if(Math.abs(m[r][i])>Math.abs(m[p][i]))p=r;
+    if(Math.abs(m[p][i])<=tolerance)return 0;
+    if(p!==i){[m[i],m[p]]=[m[p],m[i]];det=-det;}
+    const pivot=m[i][i];det*=pivot;
+    for(let r=i+1;r<n;r++){const factor=m[r][i]/pivot;for(let c=i+1;c<n;c++)m[r][c]-=factor*m[i][c];}
+  }
+  if(!Number.isFinite(det))throw new Error("Determinant exceeds the supported numeric range.");
+  return det;
 }
 function rref(a){
   const m=clone(a),rows=m.length,cols=m[0].length,pivots=[];let r=0;
-  for(let c=0;c<cols&&r<rows;c++){let p=r;for(let i=r+1;i<rows;i++)if(Math.abs(m[i][c])>Math.abs(m[p][c]))p=i;if(Math.abs(m[p][c])<1e-12)continue;
-    [m[p],m[r]]=[m[r],m[p]];const d=m[r][c];for(let j=0;j<cols;j++)m[r][j]/=d;
-    for(let i=0;i<rows;i++)if(i!==r){const f=m[i][c];for(let j=0;j<cols;j++)m[i][j]-=f*m[r][j];}
-    pivots.push(c);r++;}
+  const tolerance=matrixTolerance(m);
+  for(let c=0;c<cols&&r<rows;c++){
+    let p=r;for(let i=r+1;i<rows;i++)if(Math.abs(m[i][c])>Math.abs(m[p][c]))p=i;
+    if(Math.abs(m[p][c])<=tolerance)continue;
+    [m[p],m[r]]=[m[r],m[p]];const pivot=m[r][c];for(let j=0;j<cols;j++)m[r][j]/=pivot;
+    for(let i=0;i<rows;i++)if(i!==r){const factor=m[i][c];for(let j=0;j<cols;j++)m[i][j]-=factor*m[r][j];}
+    pivots.push(c);r++;
+  }
   return {matrix:m,rank:pivots.length,pivots};
 }
 function inverse(a){
   if(a.length!==a[0].length)throw new Error("Inverse requires a square matrix.");
-  const n=a.length,m=a.map((r,i)=>r.concat(r.map((_,j)=>i===j?1:0)));
-  for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(m[r][i])>Math.abs(m[p][i]))p=r;if(Math.abs(m[p][i])<1e-12)throw new Error("Matrix is singular and has no inverse.");
-    [m[i],m[p]]=[m[p],m[i]];const d=m[i][i];for(let j=0;j<2*n;j++)m[i][j]/=d;
-    for(let r=0;r<n;r++)if(r!==i){const f=m[r][i];for(let j=0;j<2*n;j++)m[r][j]-=f*m[i][j];}}
-  return m.map(r=>r.slice(n));
+  const n=a.length,m=a.map((r,i)=>r.concat(r.map((_,j)=>i===j?1:0))),tolerance=matrixTolerance(a);
+  for(let i=0;i<n;i++){
+    let p=i;for(let r=i+1;r<n;r++)if(Math.abs(m[r][i])>Math.abs(m[p][i]))p=r;
+    if(Math.abs(m[p][i])<=tolerance)throw new Error("Matrix is singular at the working precision and has no inverse.");
+    [m[i],m[p]]=[m[p],m[i]];const pivot=m[i][i];for(let j=0;j<2*n;j++)m[i][j]/=pivot;
+    for(let r=0;r<n;r++)if(r!==i){const factor=m[r][i];for(let j=0;j<2*n;j++)m[r][j]-=factor*m[i][j];}
+  }
+  const result=m.map(r=>r.slice(n));
+  if(result.some(row=>row.some(value=>!Number.isFinite(value))))throw new Error("Matrix inverse exceeds the supported numeric range.");
+  return result;
+}
+function solveLinear(a,vector){
+  if(a.length!==a[0].length)throw new Error("Solve requires a square coefficient matrix.");
+  if(!vector||vector.length!==a.length||vector.some(v=>!Number.isFinite(v)))throw new Error("Right-hand vector dimension must match the matrix.");
+  const n=a.length,m=a.map((row,i)=>row.concat(vector[i])),tolerance=matrixTolerance(a);
+  for(let col=0;col<n;col++){
+    let p=col;for(let r=col+1;r<n;r++)if(Math.abs(m[r][col])>Math.abs(m[p][col]))p=r;
+    if(Math.abs(m[p][col])<=tolerance)throw new Error("The system has no unique solution (singular coefficient matrix).");
+    [m[col],m[p]]=[m[p],m[col]];
+    for(let r=col+1;r<n;r++){const factor=m[r][col]/m[col][col];m[r][col]=0;for(let j=col+1;j<=n;j++)m[r][j]-=factor*m[col][j];}
+  }
+  const solution=Array(n).fill(0);
+  for(let i=n-1;i>=0;i--){let rhs=m[i][n];for(let j=i+1;j<n;j++)rhs-=m[i][j]*solution[j];solution[i]=rhs/m[i][i];}
+  if(solution.some(v=>!Number.isFinite(v)))throw new Error("Linear-system solution exceeds the supported numeric range.");
+  return solution;
 }
 function matrixOperation(a,b,op,vector){
   if(op==="transpose")return a[0].map((_,c)=>a.map(r=>r[c]));
@@ -122,7 +159,7 @@ function matrixOperation(a,b,op,vector){
   if(op==="inverse")return inverse(a);
   if(op==="rank")return [[rref(a).rank]];
   if(op==="rref")return rref(a).matrix;
-  if(op==="solve"){if(a.length!==a[0].length)throw new Error("Solve requires a square coefficient matrix.");if(!vector||vector.length!==a.length||vector.some(v=>!Number.isFinite(v)))throw new Error("Right-hand vector dimension must match the matrix.");const inv=inverse(a);return inv.map(row=>[row.reduce((s,v,i)=>s+v*vector[i],0)]);}
+  if(op==="solve")return solveLinear(a,vector).map(value=>[value]);
   if(!b)throw new Error("Second matrix is required.");
   if(op==="add"||op==="subtract"){if(a.length!==b.length||a[0].length!==b[0].length)throw new Error("Addition/subtraction require matching dimensions.");return a.map((r,i)=>r.map((v,j)=>op==="add"?v+b[i][j]:v-b[i][j]));}
   if(op==="multiply"){if(a[0].length!==b.length)throw new Error("Columns in A must match rows in B.");return a.map(r=>b[0].map((_,j)=>r.reduce((s,v,k)=>s+v*b[k][j],0)));}

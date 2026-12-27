@@ -279,6 +279,29 @@ function solveEquation(){
   addHistory("Solve "+$("equation-input").value,sol.solutions[0],"equation");toast("Equation solved.");
  }catch(err){setOutput(out,err.message);}
 }
+let statisticValues=[4,7,7,9,12,15,18,20];
+function renderStatisticsTable(){
+ const body=$("statistics-entry-body");body.replaceChildren();
+ statisticValues.forEach((value,index)=>{
+  const row=document.createElement("tr");
+  const number=document.createElement("th");number.scope="row";number.textContent=String(index+1);
+  const cell=document.createElement("td");
+  const input=document.createElement("input");input.type="number";input.step="any";input.className="stat-value-input";input.value=String(value);
+  input.dataset.statValue=String(index);input.setAttribute("aria-label","Observation "+(index+1));cell.append(input);
+  const action=document.createElement("td");
+  const remove=document.createElement("button");remove.type="button";remove.className="history-mini";remove.textContent="×";
+  remove.dataset.statRemove=String(index);remove.setAttribute("aria-label","Remove observation "+(index+1));action.append(remove);
+  row.append(number,cell,action);body.append(row);
+ });
+ $("statistics-add-value").disabled=statisticValues.length>=10000;
+}
+function readStatisticsTable(){
+ if(!statisticValues.length)return [];
+ if(statisticValues.length>10000)throw new Error("Use at most 10,000 observations.");
+ const values=statisticValues.map(value=>Number(value));
+ if(values.some(value=>!Number.isFinite(value)))throw new Error("Every observation must be a finite number.");
+ return values;
+}
 function runStatistics(){
  const out=$("statistics-result");out.replaceChildren();
  try{
@@ -294,6 +317,18 @@ function runStatistics(){
   addHistory("Statistics · "+s.count+" data points",s.mean,"statistics");
  }catch(err){setOutput(out,err.message);}
 }
+function runProbability(){
+ const out=$("probability-result");out.replaceChildren();
+ try{
+  const favourable=Number($("probability-favourable").value),total=Number($("probability-total").value);
+  const n=Number($("probability-n").value),r=Number($("probability-r").value);
+  if(!Number.isSafeInteger(favourable)||!Number.isSafeInteger(total)||total<=0||favourable<0||favourable>total)throw new Error("Use integer counts with 0 ≤ favourable ≤ total and total greater than zero.");
+  if(!Number.isSafeInteger(n)||!Number.isSafeInteger(r)||n<0||r<0||r>n||n>170)throw new Error("Use integer n and r with 0 ≤ r ≤ n ≤ 170.");
+  const probability=favourable/total,permutations=E.evaluate("npr("+n+","+r+")"),combinations=E.evaluate("ncr("+n+","+r+")");
+  [["Probability",format(probability)],["Percentage",format(probability*100)+"%"],["nPr",format(permutations)],["nCr",format(combinations)]].forEach(([label,value])=>metric(out,label,value));
+  addHistory("Probability "+favourable+"/"+total,probability,"statistics");
+ }catch(err){setOutput(out,err.message);}
+}
 function runRegression(){
  const out=$("regression-result");out.replaceChildren();
  try{const r=M.regression($("regression-data").value);
@@ -305,8 +340,11 @@ function runComplex(){
  const out=$("complex-result");out.replaceChildren();
  try{
   const r=M.complexOperation(Number($("complex-a").value),Number($("complex-b").value),Number($("complex-c").value),Number($("complex-d").value),$("complex-operation").value,state.settings.angleMode);
-  [["Rectangular",M.complexFormat(r.value,state.settings)],["Modulus",format(r.modulus)],["Argument ("+state.settings.angleMode+")",format(r.argument*180/Math.PI*(state.settings.angleMode==="DEG"?1:state.settings.angleMode==="GRAD"?10/9:Math.PI/180))],["Conjugate",M.complexFormat(r.conjugate,state.settings)]].forEach(([k,v])=>metric(out,k,v));
-  const polar=document.createElement("p");polar.className="tool-result-note";polar.textContent="Principal polar form: "+format(r.modulus)+" ∠ "+format(state.settings.angleMode==="RAD"?r.argument:state.settings.angleMode==="GRAD"?r.argument*200/Math.PI:r.argument*180/Math.PI)+" "+state.settings.angleMode;out.append(polar);
+  const angle=r.argument===null?"Undefined":format(r.argument*(state.settings.angleMode==="DEG"?180/Math.PI:state.settings.angleMode==="GRAD"?200/Math.PI:1));
+  [["Rectangular",M.complexFormat(r.value,state.settings)],["Modulus",format(r.modulus)],["Argument ("+state.settings.angleMode+")",angle],["Conjugate",M.complexFormat(r.conjugate,state.settings)]].forEach(([k,v])=>metric(out,k,v));
+  const polar=document.createElement("p");polar.className="tool-result-note";
+  polar.textContent=r.argument===null?"Polar argument is undefined for zero.":"Principal polar form: "+format(r.modulus)+" ∠ "+angle+" "+state.settings.angleMode;
+  out.append(polar);
   addHistory("Complex "+$("complex-operation").value,M.complexFormat(r.value,state.settings),"complex");
  }catch(err){setOutput(out,err.message);}
 }
