@@ -530,3 +530,7 @@ body>.ambient-b{width:22rem;height:22rem;top:54rem;left:-16rem;border:1px solid 
 @media(prefers-reduced-motion:reduce){
   .mode-tab,.key,.function-grid button,.menu-toggle span{transition:none}
 }
+
+@media(max-width:620px){
+  #workspace{width:calc(100% - 32px)}
+}
