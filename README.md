@@ -7,10 +7,13 @@
   </a>
   <p><sub>Click the liquid field to open the live simulation · drag or touch to stir</sub></p>
 
-  <a href="https://voidphantoms.github.io/VoidPhantoms/games/tic-tac-toe/">
+  <h2>PLAY TIC-TAC-TOE</h2>
+  <p><strong>The game, right below the Liquid Field.</strong> Select single-player to challenge the CPU or switch to local two-player mode.</p>
 
-    <img src="https://raw.githubusercontent.com/VoidPhantoms/VoidPhantoms/main/assets/tic-tac-toe-feature.svg?v=5" alt="Tic-Tac-Toe by VoidPhantoms. Click to play against the computer or a friend." width="100%">
+  <a href="https://voidphantoms.github.io/VoidPhantoms/games/tic-tac-toe/" title="Open the playable VoidPhantoms Tic-Tac-Toe game">
+    <img src="https://raw.githubusercontent.com/VoidPhantoms/VoidPhantoms/main/assets/tic-tac-toe-feature.svg?v=6" alt="VoidPhantoms Tic-Tac-Toe game preview showing the board. Click anywhere on the preview to play the live game." width="100%">
   </a>
+  <p><a href="https://voidphantoms.github.io/VoidPhantoms/games/tic-tac-toe/"><strong>▶ OPEN AND PLAY TIC-TAC-TOE</strong></a> · Opens the playable game on GitHub Pages.</p>
 
   <img src="https://raw.githubusercontent.com/VoidPhantoms/VoidPhantoms/main/assets/profile-divider.svg?v=5" alt="VoidPhantoms original logo between violet and cyan light bars" width="100%">
 
