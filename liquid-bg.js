@@ -18,6 +18,7 @@
   const lowPower = smallScreen || lowMemory || saveData;
 
   let gl = null;
+  let linearFiltering = false;
   let programs = {};
   let velocity = null;
   let pressure = null;
@@ -63,6 +64,11 @@
                mix(texture(source,c),texture(source,d),f.x),f.y);
   }`;
 
+  const LINEAR_SAMPLE = `
+  vec4 sampleField(sampler2D source,vec2 uv){
+    return texture(source,clamp(uv,vec2(0.0),vec2(1.0)));
+  }`;
+
   const SHADERS = {
     velocity: `#version 300 es
       precision highp float;
@@ -93,7 +99,8 @@
       uniform float uRadius;
       ${SAMPLE}
       void main(){
-        vec2 flow=sampleField(uVelocity,vUv).xy;
+        ivec2 cell=ivec2(gl_FragCoord.xy);
+        vec2 flow=texelFetch(uVelocity,cell,0).xy;
         vec2 delta=(vUv-uPoint)*uResolution;
         float weight=exp(-dot(delta,delta)/(uRadius*uRadius));
         flow+=uImpulse*weight;
@@ -107,10 +114,12 @@
       uniform vec2 uTexel;
       ${SAMPLE}
       void main(){
-        vec2 left=sampleField(uVelocity,vUv-vec2(uTexel.x,0.0)).xy;
-        vec2 right=sampleField(uVelocity,vUv+vec2(uTexel.x,0.0)).xy;
-        vec2 bottom=sampleField(uVelocity,vUv-vec2(0.0,uTexel.y)).xy;
-        vec2 top=sampleField(uVelocity,vUv+vec2(0.0,uTexel.y)).xy;
+        ivec2 cell=ivec2(gl_FragCoord.xy);
+        ivec2 hi=textureSize(uVelocity,0)-1;
+        vec2 left=texelFetch(uVelocity,clamp(cell+ivec2(-1,0),ivec2(0),hi),0).xy;
+        vec2 right=texelFetch(uVelocity,clamp(cell+ivec2(1,0),ivec2(0),hi),0).xy;
+        vec2 bottom=texelFetch(uVelocity,clamp(cell+ivec2(0,-1),ivec2(0),hi),0).xy;
+        vec2 top=texelFetch(uVelocity,clamp(cell+ivec2(0,1),ivec2(0),hi),0).xy;
         float div=.5*((right.x-left.x)+(top.y-bottom.y));
         outColor=vec4(div,0.0,0.0,1.0);
       }`,
@@ -123,11 +132,13 @@
       uniform vec2 uTexel;
       ${SAMPLE}
       void main(){
-        float l=sampleField(uPressure,vUv-vec2(uTexel.x,0.0)).r;
-        float r=sampleField(uPressure,vUv+vec2(uTexel.x,0.0)).r;
-        float b=sampleField(uPressure,vUv-vec2(0.0,uTexel.y)).r;
-        float t=sampleField(uPressure,vUv+vec2(0.0,uTexel.y)).r;
-        float div=sampleField(uDivergence,vUv).r;
+        ivec2 cell=ivec2(gl_FragCoord.xy);
+        ivec2 hi=textureSize(uPressure,0)-1;
+        float l=texelFetch(uPressure,clamp(cell+ivec2(-1,0),ivec2(0),hi),0).r;
+        float r=texelFetch(uPressure,clamp(cell+ivec2(1,0),ivec2(0),hi),0).r;
+        float b=texelFetch(uPressure,clamp(cell+ivec2(0,-1),ivec2(0),hi),0).r;
+        float t=texelFetch(uPressure,clamp(cell+ivec2(0,1),ivec2(0),hi),0).r;
+        float div=texelFetch(uDivergence,cell,0).r;
         float p=(l+r+b+t-div)*.25;
         outColor=vec4(p,0.0,0.0,1.0);
       }`,
@@ -140,11 +151,13 @@
       uniform vec2 uTexel;
       ${SAMPLE}
       void main(){
-        vec2 flow=sampleField(uVelocity,vUv).xy;
-        float l=sampleField(uPressure,vUv-vec2(uTexel.x,0.0)).r;
-        float r=sampleField(uPressure,vUv+vec2(uTexel.x,0.0)).r;
-        float b=sampleField(uPressure,vUv-vec2(0.0,uTexel.y)).r;
-        float t=sampleField(uPressure,vUv+vec2(0.0,uTexel.y)).r;
+        ivec2 cell=ivec2(gl_FragCoord.xy);
+        ivec2 hi=textureSize(uPressure,0)-1;
+        vec2 flow=texelFetch(uVelocity,cell,0).xy;
+        float l=texelFetch(uPressure,clamp(cell+ivec2(-1,0),ivec2(0),hi),0).r;
+        float r=texelFetch(uPressure,clamp(cell+ivec2(1,0),ivec2(0),hi),0).r;
+        float b=texelFetch(uPressure,clamp(cell+ivec2(0,-1),ivec2(0),hi),0).r;
+        float t=texelFetch(uPressure,clamp(cell+ivec2(0,1),ivec2(0),hi),0).r;
         flow-=.5*vec2(r-l,t-b);
         vec2 edge=min(vUv,1.0-vUv)*vec2(1.0/uTexel);
         float boundary=clamp(min(edge.x,edge.y)/3.0,0.0,1.0);
@@ -178,7 +191,8 @@
       uniform float uStrength;
       ${SAMPLE}
       void main(){
-        vec4 pigment=sampleField(uDye,vUv);
+        ivec2 cell=ivec2(gl_FragCoord.xy);
+        vec4 pigment=texelFetch(uDye,cell,0);
         vec2 delta=(vUv-uPoint)*uResolution;
         float weight=exp(-dot(delta,delta)/(uRadius*uRadius))*uStrength;
         pigment.rgb+=uColor*weight*.42;
@@ -298,8 +312,9 @@
   function createTarget(width, height) {
     const texture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    const filtering=linearFiltering?gl.LINEAR:gl.NEAREST;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filtering);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filtering);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.HALF_FLOAT, null);
@@ -367,7 +382,7 @@
     const scale = Math.min(maxWidth/width,maxHeight/height,.46);
     const nextWidth = Math.max(128,Math.round(width*scale));
     const nextHeight = Math.max(128,Math.round(height*scale));
-    const ratio = Math.min(window.devicePixelRatio||1,lowPower?.82:1.0);
+    const ratio = Math.min(window.devicePixelRatio||1,lowPower?.58:(linearFiltering?.68:.54));
     const nextOutputWidth = Math.max(1,Math.round(width*ratio));
     const nextOutputHeight = Math.max(1,Math.round(height*ratio));
     const changed = nextWidth!==simWidth || nextHeight!==simHeight;
@@ -645,8 +660,12 @@
     gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
     gl.bindVertexArray(null);
 
+    linearFiltering=Boolean(gl.getExtension("OES_texture_float_linear"));
     programs={};
-    for(const [name,source] of Object.entries(SHADERS))programs[name]=createProgram(source);
+    for(const [name,source] of Object.entries(SHADERS)){
+      const fragmentSource=linearFiltering?source.replaceAll(SAMPLE,LINEAR_SAMPLE):source;
+      programs[name]=createProgram(fragmentSource);
+    }
     vao=gl.createVertexArray();
     gl.bindVertexArray(vao);
     contextAvailable=true;
