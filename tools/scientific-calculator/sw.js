@@ -1,19 +1,28 @@
 "use strict";
 const CACHE_PREFIX="vp-prime-calculator-";
-const CACHE_NAME=CACHE_PREFIX+"v5";
+const CACHE_NAME=CACHE_PREFIX+"v6";
+const THREE_URL="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js";
 const CORE=[
   "./",
-  "./calculator.css?v=4",
+  "./calculator.css?v=5",
   "./engine.js?v=4",
   "./modules.js?v=4",
-  "./app.js?v=4",
+  "./app.js?v=5",
+  "./cosmic-background-loader.js",
   "./manifest.webmanifest",
+  "../../cosmic-bg.js",
+  "../../cosmic-bg.css",
+  "../../brand-identity.css",
   "../../assets/voidphantoms-original-logo.svg"
 ];
 self.addEventListener("install",event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE_NAME);
     await cache.addAll(CORE);
+    try{
+      const three=await fetch(THREE_URL,{mode:"cors",cache:"no-cache"});
+      if(three.ok)await cache.put(THREE_URL,three.clone());
+    }catch(_){/* The calculator remains functional without the optional 3D background. */}
     await self.skipWaiting();
   })());
 });
@@ -28,6 +37,15 @@ self.addEventListener("fetch",event=>{
   const request=event.request;
   if(request.method!=="GET")return;
   const url=new URL(request.url);
+  if(url.href===THREE_URL){
+    event.respondWith((async()=>{
+      const cache=await caches.open(CACHE_NAME),cached=await cache.match(THREE_URL);
+      if(cached)return cached;
+      try{const response=await fetch(request);if(response&&response.ok)cache.put(THREE_URL,response.clone()).catch(()=>{});return response;}
+      catch(_){return Response.error();}
+    })());
+    return;
+  }
   if(url.origin!==self.location.origin)return;
   const scope=new URL(self.registration.scope).pathname;
   if(!url.pathname.startsWith(scope))return;
