@@ -437,3 +437,109 @@ body{background-color:var(--vp-obsidian)}
 @keyframes prime-signal-sweep{0%,100%{transform:translateX(0);opacity:0}12%,74%{opacity:1}88%{transform:translateX(760%);opacity:0}}
 @media(prefers-reduced-motion:reduce){.prime-signal-chart-wrap:after{animation:none;display:none}}
 
+
+
+/* VIEWPORT FIT — tablet navigation, fluid sections and short-screen hero */
+:root{--vp-gutter:clamp(16px,3.1vw,42px)}
+html,body{width:100%;max-width:100%}
+html{scroll-padding-top:82px}
+body{overflow-x:clip}
+main,section,.section-wrap,.prime-console,.prime-builds,.prime-process,.prime-principles,.prime-signal,.prime-decision{min-width:0}
+img,canvas,video,svg{max-width:100%}
+.topbar{width:min(calc(100% - 2 * var(--vp-gutter)),1480px);gap:clamp(.55rem,1.4vw,1.5rem)}
+.main-nav{gap:clamp(.65rem,1.55vw,1.8rem)}
+.top-actions{gap:clamp(.25rem,.65vw,.7rem)}
+.section-wrap,.prime-console,.prime-builds,.prime-process,.prime-principles{width:min(calc(100% - 2 * var(--vp-gutter)),1240px)}
+.prime-signal,.prime-decision{width:min(calc(100% - 2 * var(--vp-gutter)),1240px)}
+.prime-build-card,.prime-signal-copy,.prime-signal-panel,.prime-decision-schematic,.prime-queue-panel{min-width:0}
+.prime-build-meta,.prime-build-actions,.prime-console-foot,.prime-signal-foot{flex-wrap:wrap}
+.prime-build-meta span,.prime-build-actions span{min-width:0;overflow-wrap:anywhere}
+
+/* Tablets and compact laptop widths: replace the crowded desktop header with the existing menu. */
+@media (min-width:761px) and (max-width:1000px){
+  .topbar{position:sticky;width:calc(100% - 32px);height:66px;gap:1rem}
+  .main-nav{display:none}
+  .top-actions>.motion-toggle,.top-actions>.button{display:none}
+  .command-trigger{min-height:39px;padding:0 .62rem;font-size:9px}
+  .command-trigger kbd{display:none}
+  .menu-toggle{width:42px;height:42px;display:grid;place-content:center;gap:6px;border:1px solid var(--line);border-radius:10px;background:rgba(17,27,42,.8);cursor:pointer}
+  .menu-toggle span{width:17px;height:1.5px;background:var(--ink)}
+  .mobile-nav{position:absolute;top:calc(100% - 1px);left:0;right:0;display:flex;flex-direction:column;gap:0;padding:.45rem;border:1px solid var(--line);border-radius:12px;background:rgba(9,16,27,.97);box-shadow:0 18px 35px rgba(0,0,0,.34);backdrop-filter:blur(20px)}
+  .mobile-nav[hidden]{display:none}
+  .mobile-nav a{padding:.85rem .9rem;border-radius:8px;color:var(--muted);font-size:12px}
+  .mobile-nav a:hover{background:rgba(85,223,242,.07);color:var(--ink)}
+}
+
+/* Portrait tablets: stack content before the columns become cramped. */
+@media (min-width:761px) and (max-width:880px){
+  .section-wrap,.prime-console,.prime-builds,.prime-process,.prime-principles,.prime-signal,.prime-decision{width:calc(100% - 32px)}
+  .hero{min-height:0;grid-template-columns:minmax(0,1fr);padding:clamp(34px,5vh,52px) 0 40px;row-gap:1.8rem}
+  .hero-copy{padding:0}
+  .hero h1{font-size:clamp(3.1rem,8.5vw,4.8rem)}
+  .hero-lede{max-width:620px;margin:1.2rem 0 1.5rem}
+  .identity-line{margin-top:1.8rem;flex-wrap:wrap}
+  .hero-visual{width:100%;max-width:760px;margin-inline:auto}
+  .scene-frame{height:clamp(320px,48vw,430px);min-height:320px;max-height:430px}
+  .visual-note{left:10px;bottom:-16px}
+  .hero-bottomline{display:none}
+  .metrics{width:100%;grid-template-columns:repeat(2,minmax(0,1fr));padding:22px 24px;row-gap:1.25rem}
+  .metrics-intro{grid-column:1/-1}
+  .prime-heading,.prime-section-heading{display:block}
+  .prime-heading>p,.prime-section-heading>p{margin-top:1rem;max-width:620px}
+  .prime-signal-layout{grid-template-columns:minmax(0,1fr)}
+  .prime-build-grid{grid-template-columns:minmax(0,1fr)}
+  .prime-process-track{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:2rem}
+  .prime-process-track:before{display:none}
+  .prime-process-step{padding-right:14px}
+  .prime-principles{grid-template-columns:minmax(0,1fr)}
+  .prime-flow-track{grid-template-columns:minmax(0,1fr);gap:7px;margin:1.5rem 0}
+  .prime-flow-track>i{width:1px;height:13px;margin-left:19px}
+  .prime-flow-node{min-height:65px}
+  .prime-schematic-bottom{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .prime-schematic-card:first-child{grid-column:1/-1}
+  .prime-console-foot{flex-direction:column;gap:.4rem}
+}
+
+/* Landscape tablet / laptop: keep the full composition inside shorter viewports. */
+@media (min-width:1001px) and (max-height:900px){
+  .hero{min-height:0;padding:clamp(24px,4.8vh,44px) 0 42px;column-gap:clamp(1.6rem,3.6vw,3.8rem)}
+  .hero-copy{padding:0}
+  .availability{margin-bottom:clamp(.9rem,2vh,1.35rem)}
+  .hero h1{font-size:clamp(3.25rem,5.55vw,5.2rem)}
+  .hero-lede{margin:clamp(.9rem,2.1vh,1.4rem) 0 clamp(1rem,2.4vh,1.55rem);line-height:1.72}
+  .identity-line{margin-top:clamp(1.15rem,2.8vh,1.9rem)}
+  .scene-frame{height:min(54vh,470px);min-height:340px;max-height:470px}
+  .visual-note{left:-18px;bottom:-17px}
+}
+@media (min-width:1001px) and (max-height:680px){
+  .hero{padding:20px 0 34px}
+  .hero h1{font-size:clamp(2.9rem,4.9vw,4.25rem)}
+  .hero-lede{font-size:12px;line-height:1.6;margin:.8rem 0 1rem}
+  .availability{margin-bottom:.8rem;padding:.38rem .68rem}
+  .identity-line{margin-top:1rem}
+  .scene-frame{height:min(48vh,330px);min-height:290px;max-height:330px}
+}
+
+/* Narrow screens: guard long labels and let every content grid contract cleanly. */
+@media (max-width:760px){
+  :root{--vp-gutter:16px}
+  .topbar,.section-wrap,.prime-console,.prime-builds,.prime-process,.prime-principles,.prime-signal,.prime-decision{width:calc(100% - 32px)}
+  .hero{min-width:0}
+  .hero-copy,.hero-visual,.scene-frame,.prime-main{min-width:0}
+  .prime-heading h2,.prime-section-heading h2{overflow-wrap:anywhere}
+  .prime-card-head,.prime-signal-panel-head{min-width:0}
+  .prime-chart-meta,.prime-signal-chart-meta{flex-wrap:wrap;align-items:flex-start}
+  .prime-console-foot{flex-direction:column;gap:.4rem}
+  .prime-flow-node b,.prime-schematic-card strong,.prime-queue-item h4{overflow-wrap:anywhere}
+  .prime-queue-actions{flex-wrap:wrap}
+}
+@media (max-width:420px){
+  .prime-heading h2,.prime-section-heading h2{font-size:clamp(2.2rem,10vw,2.8rem)}
+  .prime-signal-stats>div{align-items:flex-start}
+  .prime-signal-stats span{max-width:58%;line-height:1.5}
+  .prime-signal-stats strong{max-width:42%}
+  .prime-signal-chart-meta,.prime-chart-meta{gap:.4rem}
+  .prime-build-meta{font-size:7px;letter-spacing:.06em}
+  .prime-build-actions{align-items:flex-start;flex-direction:column}
+  .prime-queue-actions{justify-content:flex-start}
+}
