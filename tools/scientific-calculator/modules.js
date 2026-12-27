@@ -66,16 +66,16 @@ function C(re,im){return {re:Number(re),im:Number(im)};}
 const cAdd=(a,b)=>C(a.re+b.re,a.im+b.im),cSub=(a,b)=>C(a.re-b.re,a.im-b.im);
 const cMul=(a,b)=>C(a.re*b.re-a.im*b.im,a.re*b.im+a.im*b.re);
 const cAbs=a=>Math.hypot(a.re,a.im),cArg=a=>Math.atan2(a.im,a.re);
-function cDiv(a,b){const den=b.re*b.re+b.im*b.im;if(den===0)throw new Error("Cannot divide by complex zero.");return C((a.re*b.re+a.im*b.im)/den,(a.im*b.re-a.re*b.im)/den);}
+function cDiv(a,b){const scale=Math.max(Math.abs(b.re),Math.abs(b.im));if(scale===0)throw new Error("Cannot divide by complex zero.");const cr=b.re/scale,ci=b.im/scale,den=cr*cr+ci*ci,ar=a.re/scale,ai=a.im/scale;const re=(ar*cr+ai*ci)/den,im=(ai*cr-ar*ci)/den;if(!Number.isFinite(re)||!Number.isFinite(im))throw new Error("Complex division exceeded the supported numeric range.");return C(re,im);}
 function cPow(a,b){if(cAbs(a)===0){if(b.re>0&&b.im===0)return C(0,0);throw new Error("Zero cannot be raised to this complex power.");}const r=cAbs(a),t=cArg(a),lr=Math.log(r),m=Math.exp(b.re*lr-b.im*t),p=b.im*lr+b.re*t;return C(m*Math.cos(p),m*Math.sin(p));}
-function complexOperation(ar,ai,br,bi,op){
+function complexOperation(ar,ai,br,bi,op,angleMode){
   const a=C(ar,ai),b=C(br,bi);let z;
   if(op==="add")z=cAdd(a,b);else if(op==="subtract")z=cSub(a,b);else if(op==="multiply")z=cMul(a,b);
   else if(op==="divide")z=cDiv(a,b);else if(op==="power")z=cPow(a,b);
   else if(op==="sqrt"){const m=Math.sqrt(cAbs(a)),p=cArg(a)/2;z=C(m*Math.cos(p),m*Math.sin(p));}
   else if(op==="conjugate")z=C(a.re,-a.im);
   else if(op==="modulus")z=C(cAbs(a),0);
-  else if(op==="argument")z=C(cArg(a),0);
+  else if(op==="argument"){const arg=cArg(a);z=C(angleMode==="DEG"?arg*180/Math.PI:angleMode==="GRAD"?arg*200/Math.PI:arg,0);}
   else throw new Error("Unknown complex operation.");
   return {value:z,modulus:cAbs(z),argument:cArg(z),conjugate:C(z.re,-z.im)};
 }
@@ -147,7 +147,8 @@ function parseBigInt(text,base){
 }
 function programmer(aText,bText,base,bits,op){
   if(![8,16,32,64].includes(bits))throw new Error("Select an 8, 16, 32 or 64-bit width.");
-  const mod=1n<<BigInt(bits),mask=mod-1n,a=parseBigInt(aText,base),b=parseBigInt(bText,base);
+  const mod=1n<<BigInt(bits),mask=mod-1n,a=parseBigInt(aText,base),b=(op==="value"||op==="not")?0n:parseBigInt(bText,base);
+  if((op==="left"||op==="right")&&b<0n)throw new Error("Shift count must not be negative.");
   const x=((a%mod)+mod)%mod&mask,y=((b%mod)+mod)%mod&mask;let z;
   if(op==="and")z=x&y;else if(op==="or")z=x|y;else if(op==="xor")z=x^y;
   else if(op==="not")z=(~x)&mask;else if(op==="left")z=y>=BigInt(bits)?0n:(x<<y)&mask;else if(op==="right")z=y>=BigInt(bits)?0n:x>>y;else z=x;

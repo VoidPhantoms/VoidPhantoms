@@ -67,10 +67,11 @@
                 <button type="button" data-angle="GRAD" aria-pressed="false">GRAD</button>
               </div>
             </div>
-            <input id="expression" type="text" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Enter an expression…" aria-label="Mathematical expression">
+            <input id="expression" type="text" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Enter an expression…" aria-label="Mathematical expression">
             <div class="result-line">
               <div><span class="result-label">RESULT</span><output id="result" aria-live="polite" aria-atomic="true">0</output></div>
               <div class="display-actions">
+                <button class="icon-button" id="backspace-entry" type="button" aria-label="Backspace" title="Backspace">⌫</button>
                 <button class="icon-button" id="copy-result" type="button" aria-label="Copy result" title="Copy result">⧉</button>
                 <button class="icon-button" id="use-answer" type="button" aria-label="Insert previous answer" title="Insert previous answer">Ans</button>
               </div>

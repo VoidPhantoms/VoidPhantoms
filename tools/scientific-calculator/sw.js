@@ -1,6 +1,6 @@
 "use strict";
 const CACHE_PREFIX="vp-prime-calculator-";
-const CACHE_NAME=CACHE_PREFIX+"v1";
+const CACHE_NAME=CACHE_PREFIX+"v2";
 const CORE=[
   "./",
   "./calculator.css?v=1",
@@ -50,13 +50,11 @@ self.addEventListener("fetch",event=>{
   if(["script","style","image","manifest"].includes(request.destination)){
     event.respondWith((async()=>{
       const cache=await caches.open(CACHE_NAME);
-      const hit=await cache.match(request);
-      if(hit)return hit;
       try{
         const response=await fetch(request);
         if(response&&response.ok)cache.put(request,response.clone()).catch(()=>{});
         return response;
-      }catch(_){return Response.error();}
+      }catch(_){return (await cache.match(request))||Response.error();}
     })());
   }
 });

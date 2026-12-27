@@ -301,7 +301,7 @@ function runRegression(){
 function runComplex(){
  const out=$("complex-result");out.replaceChildren();
  try{
-  const r=M.complexOperation(Number($("complex-a").value),Number($("complex-b").value),Number($("complex-c").value),Number($("complex-d").value),$("complex-operation").value);
+  const r=M.complexOperation(Number($("complex-a").value),Number($("complex-b").value),Number($("complex-c").value),Number($("complex-d").value),$("complex-operation").value,state.settings.angleMode);
   [["Rectangular",M.complexFormat(r.value,state.settings)],["Modulus",format(r.modulus)],["Argument ("+state.settings.angleMode+")",format(r.argument*180/Math.PI*(state.settings.angleMode==="DEG"?1:state.settings.angleMode==="GRAD"?10/9:Math.PI/180))],["Conjugate",M.complexFormat(r.conjugate,state.settings)]].forEach(([k,v])=>metric(out,k,v));
   const polar=document.createElement("p");polar.className="tool-result-note";polar.textContent="Principal polar form: "+format(r.modulus)+" ∠ "+format(state.settings.angleMode==="RAD"?r.argument:state.settings.angleMode==="GRAD"?r.argument*200/Math.PI:r.argument*180/Math.PI)+" "+state.settings.angleMode;out.append(polar);
   addHistory("Complex "+$("complex-operation").value,M.complexFormat(r.value,state.settings),"complex");
@@ -374,6 +374,7 @@ all("[data-mode]").forEach((button,index)=>{
  button.addEventListener("keydown",event=>{if(event.key!=="ArrowRight"&&event.key!=="ArrowLeft"&&event.key!=="Home"&&event.key!=="End")return;event.preventDefault();const tabs=all("[data-mode]");let next=index;if(event.key==="ArrowRight")next=(index+1)%tabs.length;else if(event.key==="ArrowLeft")next=(index+tabs.length-1)%tabs.length;else if(event.key==="Home")next=0;else next=tabs.length-1;setMode(tabs[next].dataset.mode);tabs[next].focus();});
 });
 $("expression").addEventListener("input",()=>currentValue(false));
+$("backspace-entry").addEventListener("click",clearEntry);
 $("keypad").addEventListener("click",event=>{const b=event.target.closest("button");if(b){runBasicAction(b);}});
 $("function-groups").addEventListener("click",event=>{const b=event.target.closest("[data-insert]");if(b){insertAtCursor(b.dataset.insert);buzz();}});
 $("function-search").addEventListener("input",event=>{
@@ -410,7 +411,7 @@ document.addEventListener("keydown",event=>{
  if(event.key==="Escape"&&dialog.open)return;
  if(event.key==="Escape"){if(document.activeElement===$("expression"))clearAll();else if(state.mode!=="standard"&&state.mode!=="scientific")setMode("standard");else clearAll();return;}
  if(event.key==="Enter"&&document.activeElement===$("expression")){event.preventDefault();calculate();}
- if(event.key==="Backspace"&&document.activeElement!==$("expression")&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){event.preventDefault();clearEntry();}
+ if((event.key==="Backspace"||event.key==="Delete")&&document.activeElement!==$("expression")&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){event.preventDefault();clearEntry();}
 });
 
 /* Graph interactions */

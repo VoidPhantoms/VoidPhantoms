@@ -141,7 +141,7 @@ var VP_MATH_ENGINE = (function (root) {
     let out=1;for(let i=2;i<=n;i++)out*=i;return out;
   }
   function gcd(a,b) {
-    let x=Math.abs(integer(a,"First GCD value")),y=Math.abs(integer(b,"Second GCD value"));
+    let x=Math.abs(integer(a,"First GCD value",-Number.MAX_SAFE_INTEGER)),y=Math.abs(integer(b,"Second GCD value",-Number.MAX_SAFE_INTEGER));
     while(y){const next=x%y;x=y;y=next;}return x;
   }
   function ncr(nValue,rValue,permutation) {
@@ -174,7 +174,7 @@ var VP_MATH_ENGINE = (function (root) {
       case "asinh":arity(1,1);out=Math.asinh(get(0));break;
       case "acosh":arity(1,1);if(get(0)<1)fail("acosh requires a value greater than or equal to 1.","HYPERBOLIC_DOMAIN");out=Math.acosh(get(0));break;
       case "atanh":arity(1,1);if(Math.abs(get(0))>=1)fail("atanh requires a value strictly between −1 and 1.","HYPERBOLIC_DOMAIN");out=Math.atanh(get(0));break;
-      case "log":case "log10":{arity(1,2);const x=get(0),b=args.length===2?get(1):10;if(x<=0||b<=0||b===1)fail("Logarithms require a positive value and a positive base other than 1.","LOG_DOMAIN");out=Math.log(x)/Math.log(b);break;}
+      case "log":case "log10":{arity(1,2);const x=get(0),b=args.length===2?get(1):10;if(x<=0||b<=0||b===1)fail("Logarithms require a positive value and a positive base other than 1.","LOG_DOMAIN");out=args.length===1?Math.log10(x):Math.log(x)/Math.log(b);break;}
       case "ln":arity(1,1);if(get(0)<=0)fail("ln is defined only for positive values.","LOG_DOMAIN");out=Math.log(get(0));break;
       case "log2":arity(1,1);if(get(0)<=0)fail("log2 is defined only for positive values.","LOG_DOMAIN");out=Math.log2(get(0));break;
       case "exp":arity(1,1);out=Math.exp(get(0));break;
@@ -194,7 +194,7 @@ var VP_MATH_ENGINE = (function (root) {
       case "npr":arity(2,2);out=ncr(get(0),get(1),true);break;
       case "ncr":arity(2,2);out=ncr(get(0),get(1),false);break;
       case "gcd":arity(2,2);out=gcd(get(0),get(1));break;
-      case "lcm":arity(2,2);{const a=integer(get(0),"First LCM value"),b=integer(get(1),"Second LCM value");out=a===0||b===0?0:Math.abs(a/gcd(a,b)*b);break;}
+      case "lcm":arity(2,2);{const a=integer(get(0),"First LCM value",-Number.MAX_SAFE_INTEGER),b=integer(get(1),"Second LCM value",-Number.MAX_SAFE_INTEGER);out=a===0||b===0?0:Math.abs(a/gcd(a,b)*b);break;}
       case "remainder":arity(2,2);if(get(1)===0)fail("Cannot calculate a remainder with a divisor of zero.","DIVISION_BY_ZERO");out=get(0)%get(1);break;
       case "sec":arity(1,1);{const c=Math.cos(rad(args[0]));if(Math.abs(c)<1e-12)fail("Secant is undefined at this angle.","TRIGONOMETRIC_DOMAIN");out=1/c;break;}
       case "csc":arity(1,1);{const s=Math.sin(rad(args[0]));if(Math.abs(s)<1e-12)fail("Cosecant is undefined at this angle.","TRIGONOMETRIC_DOMAIN");out=1/s;break;}
