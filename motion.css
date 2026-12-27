@@ -200,6 +200,7 @@ body::before {
 
 /* Pause is global and returns partially revealed content to a readable resting state. */
 .vp-motion-paused .hero-copy > *,
+.vp-motion-paused .hero-copy > h1 > span,
 .vp-motion-paused .hero-visual,
 .vp-motion-paused .hero-visual .visual-note {
   animation: none !important;
@@ -223,6 +224,7 @@ body::before {
   transition: none !important;
 }
 .vp-motion-paused .art-library .art-orbit,
+.vp-motion-paused .art-library .art-orbit-two,
 .vp-motion-paused .art-campus .campus-orbit,
 .vp-motion-paused .art-orrery .orrery-ring,
 .vp-motion-paused .metric strong.vp-metric-ping {
@@ -252,10 +254,11 @@ body::before {
   body::before { height: 2px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  body::before { transform: none; opacity: .45; }
+  body::before { box-shadow: none; }
   .vp-motion-ready .hero-copy > *,
   .vp-motion-ready .hero-visual,
   .vp-motion-ready .hero-visual .visual-note,
+  .vp-motion-ready .hero-copy > h1 > span,
   .vp-motion-ready .vp-motion-reveal,
   .vp-motion-ready .project-card,
   .vp-motion-ready .project-card::before,
