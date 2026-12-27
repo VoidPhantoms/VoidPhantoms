@@ -847,3 +847,134 @@ body{margin:0;position:relative}
   object-fit:cover;
   object-position:center;
 }
+
+
+/* St. Mary's Convent School interface preview — scoped to its existing card artwork. */
+.project-card[data-repo="stmarys-ghazipur"] .project-art.art-campus{
+  display:block;
+  min-height:0;
+  height:auto;
+  aspect-ratio:1920 / 980;
+  overflow:hidden;
+  isolation:isolate;
+  background:#07131b;
+}
+.project-card[data-repo="stmarys-ghazipur"] .project-art.art-campus::before,
+.project-card[data-repo="stmarys-ghazipur"] .project-art.art-campus::after{display:none}
+.project-card[data-repo="stmarys-ghazipur"] .stmarys-interface-preview{
+  position:absolute;inset:0;overflow:hidden;container-type:inline-size;
+  color:#f7f1e7;
+  background:
+    radial-gradient(ellipse at 88% 30%,rgba(27,74,40,.7),transparent 45%),
+    radial-gradient(ellipse at 16% 85%,rgba(28,26,59,.58),transparent 50%),
+    linear-gradient(112deg,#07131a 0%,#10221c 54%,#0c1919 100%);
+  font-family:var(--vp-display,Arial,sans-serif);
+}
+.project-card[data-repo="stmarys-ghazipur"] .stmarys-interface-preview::before{
+  content:"";position:absolute;inset:0;opacity:.22;pointer-events:none;
+  background-image:radial-gradient(rgba(255,255,255,.5) .55px,transparent .7px);
+  background-size:4px 4px;
+  mask-image:linear-gradient(90deg,#000,transparent 80%);
+}
+.project-card[data-repo="stmarys-ghazipur"] .stmarys-interface-nav{
+  position:absolute;z-index:5;top:3.2%;left:3%;right:3%;height:13%;
+  display:flex;align-items:center;gap:2%;
+  padding:0 1.7%;
+  border-radius:999px;
+  background:linear-gradient(180deg,#f7f3ea,#eae7df);
+  color:#13272b;
+  box-shadow:0 2px 12px rgba(0,0,0,.18);
+  white-space:nowrap;
+}
+.project-card[data-repo="stmarys-ghazipur"] .stmarys-interface-brand{
+  display:flex;align-items:center;gap:1cqw;flex:0 0 auto;
+  font-family:Georgia,serif;font-size:2.4cqw;letter-spacing:.1em;
+}
+.project-card[data-repo="stmarys-ghazipur"] .stmarys-interface-seal{
+  display:grid;place-items:center;width:6.5cqw;height:6.5cqw;max-width:38px;max-height:38px;
+  border:1px solid #bd9953;border-radius:50%;
+  color:#213c65;background:radial-gradient(circle,#fff 0 43%,#e8d7ab 44% 49%,#fff 50%);
+  font:bold 2.4cqw Georgia,serif;box-shadow:0 0 0 2px rgba(27,52,83,.08);
+}
+.project-card[data-repo="stmarys-ghazipur"] .stmarys-interface-links{
+  min-width:0;flex:1;display:flex;justify-content:space-evenly;align-items:center;gap:.8cqw;
+  overflow:hidden;
+  font:700 1.03cqw Arial,sans-serif;letter-spacing:.025em;
+}
+.project-card[data-repo="stmarys-ghazipur"] .stmarys-interface-contact{
+  flex:0 0 auto;padding:1.8cqw 3cqw;border-radius:999px;
+  color:#f8f2e7;background:#0a1e23;
+  font:700 1.05cqw Arial,sans-serif;letter-spacing:.02em;
+}
+.project-card[data-repo="stmarys-ghazipur"] .stmarys-interface-campus{
+  position:absolute;z-index:0;right:2%;bottom:-7%;width:73%;height:67%;
+  transform:perspective(900px) rotateY(-12deg) rotateX(3deg) skewY(-1deg);
+  transform-origin:bottom right;
+  border:1px solid rgba(202,197,176,.55);
+  background:
+    repeating-linear-gradient(90deg,transparent 0 5.2%,rgba(72,32,43,.98) 5.2% 7.5%,transparent 7.5% 13.3%),
+    repeating-linear-gradient(0deg,transparent 0 21%,rgba(78,39,48,.98) 21% 25%,transparent 25% 48%),
+    repeating-linear-gradient(90deg,#d8d1b8 0 3.9%,#36566b 3.9% 6.1%,#d8d1b8 6.1% 7.1%,#243f51 7.1% 13.3%);
+  box-shadow:0 22px 35px rgba(0,0,0,.44),inset 0 0 0 1px rgba(255,255,255,.13);
+}
+.project-card[data-repo="stmarys-ghazipur"] .stmarys-interface-campus::before{
+  content:"";position:absolute;left:4%;right:4%;top:-18%;height:20%;
+  background:linear-gradient(165deg,#687080,#303644 68%,#1a2832);
+  transform:skewX(-22deg);
+  clip-path:polygon(8% 0,100% 0,92% 100%,0 100%);
+  box-shadow:0 6px 12px rgba(0,0,0,.4);
+}
+.project-card[data-repo="stmarys-ghazipur"] .stmarys-interface-campus::after{
+  content:"";position:absolute;left:-18%;top:-3%;width:45%;height:106%;
+  border:1px solid rgba(197,191,171,.4);
+  background:repeating-linear-gradient(0deg,transparent 0 22%,rgba(62,34,46,.9) 22% 25%,transparent 25% 49%),
+    repeating-linear-gradient(90deg,#d7d2bd 0 15%,#31516a 15% 25%,#d7d2bd 25% 31%,#243e54 31% 46%);
+  transform:skewY(-24deg);
+  box-shadow:inset -12px 0 20px rgba(0,0,0,.24);
+}
+.project-card[data-repo="stmarys-ghazipur"] .stmarys-interface-copy{
+  position:absolute;z-index:3;left:7.2%;top:23%;width:65%;
+  text-shadow:0 2px 18px rgba(0,0,0,.35);
+}
+.project-card[data-repo="stmarys-ghazipur"] .stmarys-interface-kicker{
+  margin:0 0 3.2cqw;color:#ead8ae;
+  font:700 1.4cqw Arial,sans-serif;letter-spacing:.3em;
+}
+.project-card[data-repo="stmarys-ghazipur"] .stmarys-interface-copy h5{
+  margin:0 0 3cqw;color:#f7f1e7;
+  font:600 7.4cqw/.86 Georgia,"Times New Roman",serif;letter-spacing:-.065em;
+}
+.project-card[data-repo="stmarys-ghazipur"] .stmarys-interface-copy h5 em{
+  color:#f2d99d;font-weight:400;
+}
+.project-card[data-repo="stmarys-ghazipur"] .stmarys-interface-description{
+  max-width:62%;margin:0 0 3.6cqw;
+  color:rgba(247,245,239,.88);
+  font:400 1.8cqw/1.65 Arial,sans-serif;
+}
+.project-card[data-repo="stmarys-ghazipur"] .stmarys-interface-actions{
+  display:flex;align-items:center;gap:1.2cqw;
+}
+.project-card[data-repo="stmarys-ghazipur"] .stmarys-interface-actions span{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:5.7cqw;padding:0 3cqw;border-radius:999px;
+  color:#0b2027;background:linear-gradient(110deg,#e8ca8e,#b38c51);
+  font:700 1.23cqw Arial,sans-serif;letter-spacing:.035em;white-space:nowrap;
+}
+.project-card[data-repo="stmarys-ghazipur"] .stmarys-interface-actions span+span{
+  color:#f7f1e9;background:rgba(7,18,23,.42);
+  border:1px solid rgba(222,190,132,.35);
+}
+.project-card[data-repo="stmarys-ghazipur"] .stmarys-interface-ask{
+  position:absolute;z-index:4;right:3%;bottom:4%;
+  display:flex;align-items:center;padding:1.8cqw 3cqw;
+  border:1px solid rgba(220,190,132,.55);border-radius:999px;
+  color:#f0d39b;background:rgba(5,23,29,.93);
+  font:700 1.3cqw Arial,sans-serif;letter-spacing:.03em;
+}
+@media(max-width:600px){
+  .project-card[data-repo="stmarys-ghazipur"] .stmarys-interface-links span:nth-child(n+6){display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .project-card[data-repo="stmarys-ghazipur"] .stmarys-interface-campus{transform:none}
+}
