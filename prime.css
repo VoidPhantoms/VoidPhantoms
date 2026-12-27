@@ -978,3 +978,119 @@ body{margin:0;position:relative}
 @media(prefers-reduced-motion:reduce){
   .project-card[data-repo="stmarys-ghazipur"] .stmarys-interface-campus{transform:none}
 }
+
+
+/* Living Priview — extends the existing About-section visual language only. */
+.living-preview .living-preview-note{
+  max-width:390px;
+  margin:1.2rem 0 0;
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.85;
+}
+.living-preview .living-preview-count{
+  display:flex;
+  align-items:baseline;
+  gap:.7rem;
+  width:fit-content;
+  margin-top:1.65rem;
+  padding:.7rem .9rem;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:rgba(18,28,44,.42);
+}
+.living-preview .living-preview-count strong{
+  color:var(--ink);
+  font:700 22px var(--display);
+  letter-spacing:-.06em;
+}
+.living-preview .living-preview-count span{
+  color:var(--quiet);
+  font:10px var(--mono);
+  letter-spacing:.04em;
+}
+.living-preview .living-site-list{
+  margin-top:1.7rem;
+}
+.living-preview .living-site-row{
+  display:grid;
+  grid-template-columns:34px minmax(145px,.82fr) minmax(130px,1fr) auto;
+  gap:.65rem;
+  align-items:center;
+  min-height:59px;
+  padding:.45rem .1rem;
+  border-bottom:1px solid var(--line);
+  color:var(--ink);
+  text-decoration:none;
+  transition:background .2s,border-color .2s,padding .2s;
+}
+.living-preview .living-site-row:hover{
+  padding-inline:.65rem;
+  border-bottom-color:rgba(192,165,255,.32);
+  background:linear-gradient(90deg,rgba(192,165,255,.055),rgba(192,165,255,.012));
+}
+.living-preview .living-site-row:focus-visible{
+  position:relative;
+  z-index:1;
+  outline:2px solid var(--cyan);
+  outline-offset:3px;
+  border-radius:5px;
+}
+.living-preview .living-site-row strong{
+  min-width:0;
+  font:600 11px/1.45 var(--display);
+  letter-spacing:-.015em;
+}
+.living-preview .living-site-description{
+  min-width:0;
+  color:var(--quiet);
+  font-size:10px;
+  line-height:1.55;
+}
+.living-preview .living-site-action{
+  color:var(--cyan);
+  font:9px var(--mono);
+  letter-spacing:.07em;
+  white-space:nowrap;
+}
+@media(max-width:1050px){
+  .living-preview .living-site-row{
+    grid-template-columns:32px minmax(130px,.82fr) minmax(110px,1fr) auto;
+    gap:.5rem;
+  }
+}
+@media(max-width:900px) and (min-width:761px){
+  .living-preview .living-site-row{
+    grid-template-columns:30px minmax(0,1fr) auto;
+  }
+  .living-preview .living-site-description{
+    grid-column:2;
+    grid-row:2;
+  }
+  .living-preview .living-site-action{
+    grid-column:3;
+    grid-row:1 / span 2;
+  }
+  .main-nav{gap:clamp(.55rem,1vw,1rem)}
+  .main-nav .nav-link{font-size:11px}
+}
+@media(max-width:760px){
+  .living-preview .living-site-row{
+    grid-template-columns:32px minmax(0,1fr) auto;
+    gap:.45rem;
+    min-height:64px;
+    padding:.55rem .1rem;
+  }
+  .living-preview .living-site-description{
+    grid-column:2;
+    grid-row:2;
+  }
+  .living-preview .living-site-action{
+    grid-column:3;
+    grid-row:1 / span 2;
+  }
+  .living-preview .living-preview-count{margin-top:1.15rem}
+}
+@media(prefers-reduced-motion:reduce){
+  .living-preview .living-site-row{transition:none}
+}
