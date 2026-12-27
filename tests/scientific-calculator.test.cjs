@@ -206,7 +206,7 @@ test("all literal DOM ids referenced by the application exist",()=>{
 });
 
 test("offline cache includes local calculator modules and the optional shared portfolio renderer",()=>{
- for(const file of ["calculator.css?v=5","engine.js?v=4","modules.js?v=4","app.js?v=5","cosmic-background-loader.js","manifest.webmanifest","./portfolio-styles.css","./portfolio-prime.css","./portfolio-cosmic-bg.js","./portfolio-cosmic-bg.css","./portfolio-motion.css","./portfolio-brand-identity.css","./calculator-logo.svg"])assert.ok(sw.includes(file));
+ for(const file of ["calculator.css?v=6","engine.js?v=4","modules.js?v=4","app.js?v=5","cosmic-background-loader.js","manifest.webmanifest","./portfolio-styles.css","./portfolio-prime.css","./portfolio-cosmic-bg.js","./portfolio-cosmic-bg.css","./portfolio-motion.css","./portfolio-brand-identity.css","./calculator-logo.svg"])assert.ok(sw.includes(file));
  assert.match(sw,/THREE_URL=/);assert.match(sw,/cache\.put\(THREE_URL/);
  assert.ok(html.includes('href="./portfolio-styles.css"'));
  assert.ok(html.includes('href="./portfolio-prime.css"'));
