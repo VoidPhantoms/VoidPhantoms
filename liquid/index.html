@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#090811">
   <meta name="color-scheme" content="dark">
-  <meta name="description" content="An interactive real-time fluid study by VoidPhantoms. Stir a physically simulated liquid surface with touch or mouse and watch the displaced 3D geometry respond.">
-  <title>Liquid Field — VoidPhantoms</title>
+  <meta name="description" content="A full-screen interactive liquid drawing pad by VoidPhantoms. Pick custom pigments, adjust your brush and paint flowing colour into a real-time fluid simulation.">
+  <title>Liquid Canvas — VoidPhantoms</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,7 +16,8 @@
 <body>
   <section class="liquid-stage" aria-label="Interactive Liquid Field">
   <div class="fallback-waves" aria-hidden="true"></div>
-  <canvas id="liquid-canvas" aria-label="Interactive displaced liquid surface. Drag or touch the surface to stir the fluid." role="img"></canvas>
+  <canvas id="liquid-canvas" aria-label="Interactive liquid drawing pad. Drag with a finger, stylus or mouse to paint flowing colour into the fluid." role="application" aria-describedby="pad-instructions"></canvas>
+  <p class="sr-only" id="pad-instructions">Choose an ink colour and brush width from the drawing tools. Drag across the canvas to paint. Tap Pause field to freeze the fluid, or Reset fluid to clear your work.</p>
   <div class="shade" aria-hidden="true"></div>
   <header class="topbar">
     <a class="brand" href="https://github.com/VoidPhantoms" aria-label="VoidPhantoms GitHub profile">
@@ -25,17 +26,35 @@
     <a class="top-link" href="https://github.com/VoidPhantoms/VoidPhantoms">SOURCE REPOSITORY ↗</a>
   </header>
   <div class="status" id="status" role="status" aria-live="polite" data-state="active">FLUID SOLVER ACTIVE</div>
-  <div class="hint" id="hint">DRAG ANYWHERE TO STIR</div>
+  <div class="hint" id="hint">PICK AN INK · DRAG TO PAINT</div>
   <main class="copy">
-    <div class="eyebrow">ECLIPSE / FLUID STUDY</div>
-    <h1>Liquid<span>in motion.</span></h1>
-    <p class="description">A living surface shaped by fluid flow. Drag, sweep or tap the field and watch the geometry bend with the current.</p>
+    <div class="eyebrow">ECLIPSE / LIQUID DRAWING PAD</div>
+    <h1>Paint with<span>living colour.</span></h1>
+    <p class="description">Choose a pigment, set your brush and draw directly into a living fluid surface. Every stroke swirls, spreads and slowly dissolves into the field.</p>
   </main>
-  <nav class="controls" aria-label="Fluid simulation controls">
-    <button class="control primary" id="pause" type="button" aria-pressed="false">Pause field</button>
-    <button class="control" id="reset" type="button">Reset fluid</button>
-  </nav>
-  <footer class="foot"><span>REAL-TIME FLUID DYNAMICS · GPU DISPLACEMENT</span><span>TOUCH / POINTER ENABLED</span></footer>
+  <section class="drawing-dock" aria-label="Liquid drawing tools">
+  <div class="dock-head">
+    <div><span class="dock-kicker">PIGMENT LAB</span><strong>Choose your ink</strong></div>
+    <span class="selected-ink" id="selected-ink" aria-live="polite"><span>ICE GLOW</span><b>#7DEBFF</b></span>
+  </div>
+  <div class="swatch-row" role="group" aria-label="Colour presets">
+    <button class="ink-swatch is-active" type="button" data-color="#7DEBFF" data-name="Ice glow" aria-label="Ice glow, cyan" aria-pressed="true" style="--swatch:#7DEBFF"></button>
+    <button class="ink-swatch" type="button" data-color="#A98BFF" data-name="Ultraviolet" aria-label="Ultraviolet, violet" aria-pressed="false" style="--swatch:#A98BFF"></button>
+    <button class="ink-swatch" type="button" data-color="#FF91C8" data-name="Nebula pink" aria-label="Nebula pink" aria-pressed="false" style="--swatch:#FF91C8"></button>
+    <button class="ink-swatch" type="button" data-color="#FFC17D" data-name="Solar amber" aria-label="Solar amber" aria-pressed="false" style="--swatch:#FFC17D"></button>
+    <button class="ink-swatch" type="button" data-color="#8BE7B4" data-name="Mint plasma" aria-label="Mint plasma" aria-pressed="false" style="--swatch:#8BE7B4"></button>
+    <button class="ink-swatch" type="button" data-color="#F4F1FF" data-name="Moonlight" aria-label="Moonlight, near white" aria-pressed="false" style="--swatch:#F4F1FF"></button>
+    <button class="ink-swatch" type="button" data-color="#FF6F82" data-name="Coral pulse" aria-label="Coral pulse" aria-pressed="false" style="--swatch:#FF6F82"></button>
+    <button class="ink-swatch" type="button" data-color="#658BFF" data-name="Deep orbit" aria-label="Deep orbit, blue" aria-pressed="false" style="--swatch:#658BFF"></button>
+    <label class="custom-ink" for="custom-color" title="Choose a custom colour"><input id="custom-color" type="color" value="#7DEBFF" aria-label="Choose custom ink colour"><span aria-hidden="true">＋</span><small>Custom</small></label>
+  </div>
+  <div class="brush-row"><label for="brush-size">BRUSH WIDTH</label><input id="brush-size" type="range" min="0.55" max="2.4" step="0.05" value="1" aria-label="Brush width"><output id="brush-readout" for="brush-size">100%</output></div>
+</section>
+<nav class="controls" aria-label="Fluid simulation controls">
+  <button class="control primary" id="pause" type="button" aria-pressed="false">Pause field</button>
+  <button class="control" id="reset" type="button">Reset fluid</button>
+</nav>
+  <footer class="foot"><span>LIQUID CANVAS / REAL-TIME FLUID DYNAMICS</span><span>TOUCH · STYLUS · POINTER</span></footer>
   </section>
 
   <section class="game-section" id="game" aria-labelledby="game-heading">
