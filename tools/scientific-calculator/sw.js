@@ -1,6 +1,6 @@
 "use strict";
 const CACHE_PREFIX="vp-prime-calculator-";
-const CACHE_NAME=CACHE_PREFIX+"v6";
+const CACHE_NAME=CACHE_PREFIX+"v7";
 const THREE_URL="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js";
 const CORE=[
   "./",
