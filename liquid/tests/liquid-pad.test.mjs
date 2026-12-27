@@ -16,6 +16,16 @@ function createField(width=900,height=650){
   return new sandbox.FluidField(width,height);
 }
 
+test("Liquid page uses the shared root-level VoidPhantoms favicon formats",()=>{
+  assert.match(html,/rel="icon" type="image\/x-icon" href="\.\.\/favicon\.ico\?v=20261227-void-mark"/);
+  assert.match(html,/rel="icon" type="image\/svg\+xml" href="\.\.\/favicon\.svg\?v=20261227-void-mark"/);
+  assert.match(html,/rel="icon" type="image\/png" sizes="32x32" href="\.\.\/favicon-32x32\.png\?v=20261227-void-mark"/);
+  const pageUrl=new URL("https://voidphantoms.github.io/VoidPhantoms/liquid/");
+  assert.equal(new URL("../favicon.ico",pageUrl).pathname,"/VoidPhantoms/favicon.ico");
+  assert.equal(new URL("../favicon.svg",pageUrl).pathname,"/VoidPhantoms/favicon.svg");
+  assert.equal(new URL("../favicon-32x32.png",pageUrl).pathname,"/VoidPhantoms/favicon-32x32.png");
+});
+
 test("liquid page refreshes the drawing-pad CSS, app and physics module caches",()=>{
   assert.match(html,/liquid\.css\?v=20261227-paint-canvas-v2/);
   assert.match(html,/main\.js\?v=20261227-paint-canvas-v2/);
