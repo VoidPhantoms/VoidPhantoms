@@ -149,6 +149,8 @@
         const rect = card.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
         point = {
+          clientX: event.clientX,
+          clientY: event.clientY,
           x: (event.clientX - rect.left) / rect.width - 0.5,
           y: (event.clientY - rect.top) / rect.height - 0.5,
           px: ((event.clientX - rect.left) / rect.width) * 100,
@@ -166,8 +168,8 @@
           card.classList.add("is-pointing");
           if (art) {
             const artRect = art.getBoundingClientRect();
-            const artX = (event.clientX - artRect.left) / Math.max(1, artRect.width) - 0.5;
-            const artY = (event.clientY - artRect.top) / Math.max(1, artRect.height) - 0.5;
+            const artX = (point.clientX - artRect.left) / Math.max(1, artRect.width) - 0.5;
+            const artY = (point.clientY - artRect.top) / Math.max(1, artRect.height) - 0.5;
             art.style.setProperty("--vp-art-core-x", (artX * -7).toFixed(2) + "px");
             art.style.setProperty("--vp-art-core-y", (artY * -7).toFixed(2) + "px");
             art.style.setProperty("--vp-art-ring-x", (artX * 3).toFixed(2) + "px");
