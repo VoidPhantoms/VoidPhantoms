@@ -360,3 +360,22 @@ body[data-theme=light] .metric-item{background:#fbf9fe}
 .probability-inputs{margin:9px 0 12px}
 .probability-inputs label{display:block}
 .probability-inputs label span{display:block;margin-bottom:6px;color:var(--muted);font-size:10px}
+
+
+/* Light-theme semantic colours retain readable contrast on pale surfaces. */
+body[data-theme=light] .eyebrow{color:#5a3ba8}
+body[data-theme=light] .function-grid button{color:#53416f}
+body[data-theme=light] .key.operator,
+body[data-theme=light] .math-sign,
+body[data-theme=light] .imaginary{color:#81500e}
+body[data-theme=light] .memory-value,
+body[data-theme=light] .graph-readout,
+body[data-theme=light] .metric-item strong,
+body[data-theme=light] .tool-result-line,
+body[data-theme=light] .matrix-output{color:#6042ad}
+body[data-theme=light] .hero h1 span{
+  background-image:linear-gradient(105deg,#6244a2 0%,#4f3780 58%,#875114 100%);
+}
+body[data-theme=light] .feedback[data-state=error],
+body[data-theme=light] #result.is-error{color:#a12836}
+body[data-theme=light] .danger-button{color:#9f2431}

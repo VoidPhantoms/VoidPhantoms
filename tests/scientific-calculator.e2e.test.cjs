@@ -150,9 +150,14 @@ test("settings and history persist, local data can be cleared and accessibility 
   await page.reload({waitUntil:"networkidle"});
   assert.equal(await page.locator("body").getAttribute("data-theme"),"light");
   assert.ok(await page.locator(".history-item").count()>=1);
-  const axe=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21aa"]).analyze();
-  const serious=axe.violations.filter(v=>v.impact==="serious"||v.impact==="critical");
-  assert.deepEqual(serious.map(v=>({id:v.id,help:v.help,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary,html:n.html}))})),[]);
+  for(const theme of ["light","dark"]){
+   await page.locator("#open-settings").click();
+   await page.locator("#setting-theme").selectOption(theme);
+   await page.locator("#close-settings").click();
+   const axe=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21aa"]).analyze();
+   const serious=axe.violations.filter(v=>v.impact==="serious"||v.impact==="critical");
+   assert.deepEqual(serious.map(v=>({theme,id:v.id,help:v.help,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary,html:n.html}))})),[]);
+  }
   assertNoRuntimeErrors(errors);
  }finally{await context.close();}
 });
