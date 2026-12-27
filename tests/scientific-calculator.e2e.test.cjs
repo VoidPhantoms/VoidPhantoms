@@ -17,7 +17,16 @@ async function openPage(viewport){
  await page.route(url=>["cdn.jsdelivr.net","fonts.googleapis.com","fonts.gstatic.com"].includes(new URL(url).hostname),route=>route.abort());
  const errors=[];
  page.on("pageerror",error=>errors.push(error.message));
- page.on("console",message=>{if(message.type()==="error")errors.push(message.text());});
+ page.on("console",message=>{
+  if(message.type()!=="error")return;
+  if(message.text()==="Failed to load resource: net::ERR_FAILED")return;
+  errors.push(message.text());
+ });
+ page.on("requestfailed",request=>{
+  const url=request.url();
+  const optionalVisualAsset=["https://cdn.jsdelivr.net/","https://fonts.googleapis.com/","https://fonts.gstatic.com/"].some(prefix=>url.startsWith(prefix));
+  if(!optionalVisualAsset)errors.push("First-party request failed: "+url+" ("+request.failure()?.errorText+")");
+ });
  await page.goto(BASE,{waitUntil:"networkidle"});
  await page.locator("#expression").waitFor();
  return {context,page,errors};
