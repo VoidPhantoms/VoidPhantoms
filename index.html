@@ -22,12 +22,12 @@
 <link rel="stylesheet" href="prime.css?v=20261227-arcade-link">
 <link rel="stylesheet" href="cosmic-bg.css?v=20261227-cosmic-v1">
 <link rel="stylesheet" href="motion.css?v=20261227-prime-motion">
-<link rel="stylesheet" href="assistant.css?v=20261227-void-ai">
+<link rel="stylesheet" href="assistant.css?v=20261227-gamer-v1">
 <script type="module" src="app.js?v=20261227-arcade"></script>
 <script type="module" src="prime.js?v=20261227-arcade-link"></script>
 <script type="module" src="cosmic-bg.js?v=20261227-cosmic-v1"></script>
 <script type="module" src="motion.js?v=20261227-prime-motion"></script>
-<script type="module" src="assistant.js?v=20261227-void-ai"></script>
+<script type="module" src="assistant.js?v=20261227-gamer-v1"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -478,29 +478,30 @@
   <section class="vp-ai-panel" id="vp-ai-panel" role="dialog" aria-modal="false" aria-labelledby="vp-ai-title" hidden>
     <header class="vp-ai-head">
       <div class="vp-ai-heading">
-        <span class="vp-ai-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5 14.1 9.9 20.5 12l-6.4 2.1L12 20.5l-2.1-6.4L3.5 12l6.4-2.1L12 3.5Z"/></svg></span>
-        <span class="vp-ai-head-copy"><strong id="vp-ai-title">Void AI</strong><small>Portfolio guide · Llama</small></span>
+        <span class="vp-ai-mark" aria-hidden="true"><span class="vp-ai-mascot"><i></i><i></i><b></b></span></span>
+        <span class="vp-ai-head-copy"><strong id="vp-ai-title">Void AI</strong><small class="vp-ai-kicker">PLAYER 01 · CO-OP MODE</small><small>Your cosmic co-op buddy</small></span>
       </div>
       <button class="vp-ai-close" id="vp-ai-close" type="button" aria-label="Close Void AI">×</button>
     </header>
     <div class="vp-ai-status" role="status" aria-live="polite"><span class="vp-ai-status-dot" aria-hidden="true"></span><span id="vp-ai-status-text">Checking Cloudflare AI…</span></div>
     <div class="vp-ai-messages" id="vp-ai-messages" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Conversation with Void AI"></div>
     <div class="vp-ai-quick" aria-label="Suggested questions">
-      <button class="vp-ai-prompt" type="button" data-vp-ai-prompt="What does VoidPhantoms build?">What is this portfolio?</button>
-      <button class="vp-ai-prompt" type="button" data-vp-ai-prompt="Show me the interactive 3D experiments.">Explore 3D work</button>
-      <button class="vp-ai-prompt" type="button" data-vp-ai-prompt="Which technologies are used across the projects?">Technologies</button>
+      <span class="vp-ai-quick-label">PICK YOUR NEXT QUEST</span>
+      <button class="vp-ai-prompt" type="button" data-vp-ai-prompt="What does VoidPhantoms build?">🕹️ What can you build?</button>
+      <button class="vp-ai-prompt" type="button" data-vp-ai-prompt="Show me the interactive 3D experiments.">✨ Explore 3D</button>
+      <button class="vp-ai-prompt" type="button" data-vp-ai-prompt="Which technologies are used across the projects?">⚡ Tech stack</button>
     </div>
-    <p class="vp-ai-offline-note" id="vp-ai-offline-note" hidden>The Cloudflare Worker has not connected yet. The portfolio is still available. See the <a href="https://github.com/VoidPhantoms/VoidPhantoms/tree/main/cloudflare/portfolio-ai" target="_blank" rel="noreferrer">AI deployment guide</a>.</p>
+    <p class="vp-ai-offline-note" id="vp-ai-offline-note" hidden>The AI service is offline right now. The portfolio still works. Check the <a href="https://github.com/VoidPhantoms/VoidPhantoms/tree/main/cloudflare/portfolio-ai" target="_blank" rel="noreferrer">AI setup guide</a>.</p>
     <form class="vp-ai-composer" id="vp-ai-form">
       <label class="sr-only" for="vp-ai-input">Ask Void AI a question</label>
-      <input class="vp-ai-input" id="vp-ai-input" type="text" maxlength="1200" placeholder="Ask about the projects…" autocomplete="off" disabled>
+      <input class="vp-ai-input" id="vp-ai-input" type="text" maxlength="1200" placeholder="Type your next quest…" autocomplete="off" disabled>
       <button class="vp-ai-send" id="vp-ai-send" type="submit" aria-label="Send message" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-5 16-3-7-8-1Z"/><path d="m12 13 8-9"/></svg></button>
     </form>
-    <p class="vp-ai-footnote">Powered by Cloudflare Workers AI · Do not share sensitive information.</p>
+    <p class="vp-ai-footnote">Powered by Cloudflare Workers AI · Keep private info out of chat.</p>
   </section>
   <button class="vp-ai-toggle" id="vp-ai-toggle" type="button" aria-expanded="false" aria-controls="vp-ai-panel" aria-haspopup="dialog">
-    <span class="vp-ai-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5 14.1 9.9 20.5 12l-6.4 2.1L12 20.5 9.9 12 3.5 12l6.4-2.1L12 3.5Z"/></svg></span>
-    <span class="vp-ai-trigger-copy"><strong>Ask Void AI</strong><small>Portfolio assistant</small></span>
+    <span class="vp-ai-mark" aria-hidden="true"><span class="vp-ai-mascot"><i></i><i></i><b></b></span></span>
+    <span class="vp-ai-trigger-copy"><strong>Play with Void AI</strong><small>Your tiny portfolio sidekick</small></span>
     <span class="vp-ai-trigger-state" aria-hidden="true"></span>
   </button>
 </aside>
