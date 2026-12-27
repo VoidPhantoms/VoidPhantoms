@@ -210,7 +210,7 @@ function setupTabs() {
 setupTabs();
 
 async function loadPublicCommitSummary() {
-  const cacheKey = "vp:public-commit-search:v1";
+  const cacheKey = "vp:public-commit-search:v2-author-date";
   const cacheAge = 15 * 60 * 1000;
   try {
     const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
