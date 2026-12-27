@@ -1,0 +1,31 @@
+name: Portfolio AI Worker Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cloudflare/portfolio-ai/**"
+      - ".github/workflows/portfolio-ai-tests.yml"
+  pull_request:
+    paths:
+      - "cloudflare/portfolio-ai/**"
+      - ".github/workflows/portfolio-ai-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  worker-tests:
+    name: Test Cloudflare Worker
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run Worker regression tests
+        run: npm test
+        working-directory: cloudflare/portfolio-ai
