@@ -1094,3 +1094,10 @@ body{margin:0;position:relative}
 @media(prefers-reduced-motion:reduce){
   .living-preview .living-site-row{transition:none}
 }
+
+
+/* Keep the extended desktop navigation balanced on mid-size tablets. */
+@media(max-width:1350px) and (min-width:901px){
+  .main-nav{gap:clamp(.55rem,1.05vw,.9rem)}
+  .main-nav .nav-link{font-size:clamp(10.5px,.88vw,12px)}
+}
