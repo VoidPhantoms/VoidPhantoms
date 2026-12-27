@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="description" content="VOIDPHANTOMS PRIME — nine-mode scientific calculator, graphing and mathematics workspace. Private, local-first and offline capable.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="../../assets/voidphantoms-original-logo.svg">
+  <link rel="stylesheet" href="./calculator.css?v=1">
+  <title>Scientific Calculator | VOIDPHANTOMS PRIME</title>
+  <script src="./engine.js?v=1" defer></script>
+  <script src="./modules.js?v=1" defer></script>
+  <script src="./app.js?v=1" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">Skip to calculator workspace</a>
+  <header class="topbar">
+    <a class="brand" href="../../" aria-label="Return to VoidPhantoms portfolio">
+      <span class="brand-mark"><img src="../../assets/voidphantoms-original-logo.svg" alt=""></span>
+      <span class="brand-copy"><strong>VOIDPHANTOMS</strong><small>PRIME / MATHEMATICS</small></span>
+    </a>
+    <div class="topbar-actions">
+      <span class="connection-state" id="connection-status">LOCAL / READY</span>
+      <button class="header-button" id="open-settings" type="button">Settings</button>
+      <a class="back-link" href="../../">Portfolio ↗</a>
+    </div>
+  </header>
+
+  <main class="page" id="workspace">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">MATHEMATICAL INSTRUMENT / VP-01</p>
+        <h1>PRIME <span>Calculator.</span></h1>
+        <p class="hero-copy">Nine focused tools. One mathematical workspace. Switch modes for the problem in front of you.</p>
+      </div>
+      <div class="hero-mark" aria-hidden="true"><span>π</span><i></i><b></b></div>
+    </section>
+
+    <nav class="mode-nav" role="tablist" aria-label="Calculator modes">
+      <button class="mode-tab" type="button" role="tab" id="tab-standard" data-mode="standard" aria-controls="panel-basic" aria-selected="true">01 <span>Standard</span></button>
+      <button class="mode-tab" type="button" role="tab" id="tab-scientific" data-mode="scientific" aria-controls="panel-basic" aria-selected="false" tabindex="-1">02 <span>Scientific</span></button>
+      <button class="mode-tab" type="button" role="tab" id="tab-graph" data-mode="graph" aria-controls="panel-graph" aria-selected="false" tabindex="-1">03 <span>Graphing</span></button>
+      <button class="mode-tab" type="button" role="tab" id="tab-equation" data-mode="equation" aria-controls="panel-equation" aria-selected="false" tabindex="-1">04 <span>Equation</span></button>
+      <button class="mode-tab" type="button" role="tab" id="tab-statistics" data-mode="statistics" aria-controls="panel-statistics" aria-selected="false" tabindex="-1">05 <span>Statistics</span></button>
+      <button class="mode-tab" type="button" role="tab" id="tab-complex" data-mode="complex" aria-controls="panel-complex" aria-selected="false" tabindex="-1">06 <span>Complex</span></button>
+      <button class="mode-tab" type="button" role="tab" id="tab-matrix" data-mode="matrix" aria-controls="panel-matrix" aria-selected="false" tabindex="-1">07 <span>Matrix / Vector</span></button>
+      <button class="mode-tab" type="button" role="tab" id="tab-programmer" data-mode="programmer" aria-controls="panel-programmer" aria-selected="false" tabindex="-1">08 <span>Programmer</span></button>
+      <button class="mode-tab" type="button" role="tab" id="tab-advanced" data-mode="advanced" aria-controls="panel-advanced" aria-selected="false" tabindex="-1">09 <span>Advanced</span></button>
+    </nav>
+
+    <div class="workspace-grid">
+      <div class="workspace-main">
+        <section class="mode-panel" id="panel-basic" data-panel="standard scientific" role="tabpanel" aria-labelledby="tab-standard">
+          <div class="panel-heading">
+            <div><p class="eyebrow">CORE / EXPRESSION ENGINE</p><h2 id="active-mode-label">Standard calculator</h2></div>
+            <span class="panel-code">BINARY64 · LOCAL</span>
+          </div>
+          <div class="display">
+            <div class="display-meta">
+              <label for="expression">EXPRESSION</label>
+              <div class="angle-switch" role="group" aria-label="Trigonometric angle unit">
+                <button type="button" data-angle="DEG" aria-pressed="true">DEG</button>
+                <button type="button" data-angle="RAD" aria-pressed="false">RAD</button>
+                <button type="button" data-angle="GRAD" aria-pressed="false">GRAD</button>
+              </div>
+            </div>
+            <input id="expression" type="text" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Enter an expression…" aria-label="Mathematical expression">
+            <div class="result-line">
+              <div><span class="result-label">RESULT</span><output id="result" aria-live="polite" aria-atomic="true">0</output></div>
+              <div class="display-actions">
+                <button class="icon-button" id="copy-result" type="button" aria-label="Copy result" title="Copy result">⧉</button>
+                <button class="icon-button" id="use-answer" type="button" aria-label="Insert previous answer" title="Insert previous answer">Ans</button>
+              </div>
+            </div>
+            <p class="feedback" id="feedback" data-state="ready">Ready. Enter a calculation or use the keypad.</p>
+          </div>
+
+          <div class="scientific-library" id="scientific-library" hidden>
+            <div class="subhead"><div><span class="eyebrow">FUNCTION LIBRARY</span><h3>Scientific functions</h3></div><input id="function-search" type="search" placeholder="Find a function…" aria-label="Search scientific functions"></div>
+            <div class="function-groups" id="function-groups">
+              <section class="function-group"><h4>Trigonometry</h4><div class="function-grid">
+                <button type="button" data-insert="sin(">sin</button><button type="button" data-insert="cos(">cos</button><button type="button" data-insert="tan(">tan</button>
+                <button type="button" data-insert="asin(">sin⁻¹</button><button type="button" data-insert="acos(">cos⁻¹</button><button type="button" data-insert="atan(">tan⁻¹</button><button type="button" data-insert="atan2(">atan2</button>
+                <button type="button" data-insert="sec(">sec</button><button type="button" data-insert="csc(">csc</button><button type="button" data-insert="cot(">cot</button>
+              </div></section>
+              <section class="function-group"><h4>Hyperbolic</h4><div class="function-grid">
+                <button type="button" data-insert="sinh(">sinh</button><button type="button" data-insert="cosh(">cosh</button><button type="button" data-insert="tanh(">tanh</button>
+                <button type="button" data-insert="asinh(">asinh</button><button type="button" data-insert="acosh(">acosh</button><button type="button" data-insert="atanh(">atanh</button>
+              </div></section>
+              <section class="function-group"><h4>Logarithms and exponentials</h4><div class="function-grid">
+                <button type="button" data-insert="log10(">log₁₀</button><button type="button" data-insert="ln(">ln</button><button type="button" data-insert="log2(">log₂</button>
+                <button type="button" data-insert="log(">log(x,b)</button><button type="button" data-insert="exp(">eˣ</button><button type="button" data-insert="exp10(">10ˣ</button><button type="button" data-insert="exp2(">2ˣ</button>
+              </div></section>
+              <section class="function-group"><h4>Powers and roots</h4><div class="function-grid">
+                <button type="button" data-insert="sqrt(">√x</button><button type="button" data-insert="cbrt(">∛x</button><button type="button" data-insert="root(">ⁿ√x</button>
+                <button type="button" data-insert="^">xʸ</button><button type="button" data-insert="^2">x²</button><button type="button" data-insert="^3">x³</button><button type="button" data-insert="reciprocal(">1/x</button>
+              </div></section>
+              <section class="function-group"><h4>Number theory and constants</h4><div class="function-grid">
+                <button type="button" data-insert="!">n!</button><button type="button" data-insert="npr(">nPr</button><button type="button" data-insert="ncr(">nCr</button>
+                <button type="button" data-insert="gcd(">GCD</button><button type="button" data-insert="lcm(">LCM</button><button type="button" data-insert="abs(">abs</button>
+                <button type="button" data-insert="floor(">floor</button><button type="button" data-insert="ceil(">ceil</button><button type="button" data-insert="round(">round</button><button type="button" data-insert="sign(">sign</button>
+                <button type="button" data-insert="pi">π</button><button type="button" data-insert="e">e</button><button type="button" data-insert="phi">φ</button><button type="button" data-insert="gamma">γ</button><button type="button" data-insert="tau">τ</button><button type="button" data-insert="Ans">Ans</button>
+              </div></section>
+            </div>
+          </div>
+
+          <div class="keypad" id="keypad" aria-label="Calculator keypad">
+            <button class="key utility" type="button" data-action="clear" aria-label="Clear all">AC</button>
+            <button class="key utility" type="button" data-action="clear-entry" aria-label="Clear current entry">CE</button>
+            <button class="key utility" type="button" data-insert="(">(</button>
+            <button class="key operator" type="button" data-insert=")">)</button>
+            <button class="key" type="button" data-insert="7">7</button><button class="key" type="button" data-insert="8">8</button><button class="key" type="button" data-insert="9">9</button><button class="key operator" type="button" data-insert="/">÷</button>
+            <button class="key" type="button" data-insert="4">4</button><button class="key" type="button" data-insert="5">5</button><button class="key" type="button" data-insert="6">6</button><button class="key operator" type="button" data-insert="*">×</button>
+            <button class="key" type="button" data-insert="1">1</button><button class="key" type="button" data-insert="2">2</button><button class="key" type="button" data-insert="3">3</button><button class="key operator" type="button" data-insert="-">−</button>
+            <button class="key utility" type="button" data-action="sign" aria-label="Toggle sign">±</button><button class="key zero" type="button" data-insert="0">0</button><button class="key" type="button" data-insert=".">.</button><button class="key operator" type="button" data-insert="+">+</button>
+            <button class="key utility" type="button" data-insert="%">%</button><button class="key utility" type="button" data-insert="^2">x²</button><button class="key utility" type="button" data-insert="sqrt(">√</button><button class="key equals" type="button" data-action="equals" aria-label="Calculate">=</button>
+          </div>
+          <div class="memory-row" role="group" aria-label="Calculator memory">
+            <button type="button" data-memory="clear">MC</button><button type="button" data-memory="recall">MR</button><button type="button" data-memory="add">M+</button><button type="button" data-memory="subtract">M−</button><button type="button" data-memory="store">MS</button>
+          </div>
+          <p class="panel-note">Keyboard: Enter calculates · Backspace deletes · Esc clears. Implicit multiplication: 2π, 2(3+4), 3sin(30).</p>
+        </section>
+
+        <section class="mode-panel" id="panel-graph" data-panel="graph" role="tabpanel" aria-labelledby="tab-graph" hidden>
+          <div class="panel-heading"><div><p class="eyebrow">PLOT / CARTESIAN</p><h2>Graphing workspace</h2></div><span class="panel-code">UP TO 8 FUNCTIONS</span></div>
+          <div class="graph-controls">
+            <div class="subhead"><div><span class="eyebrow">FUNCTIONS</span><h3>Plot expressions</h3></div><span class="count-label" id="graph-function-count">1 / 8</span></div>
+            <div class="graph-functions" id="graph-functions"></div>
+            <button class="secondary-button" id="graph-add" type="button">＋ Add function</button>
+          </div>
+          <div class="graph-toolbar">
+            <div class="graph-toolbar-group"><button class="small-button" id="graph-zoom-in" type="button" aria-label="Zoom in">＋</button><button class="small-button" id="graph-zoom-out" type="button" aria-label="Zoom out">−</button><button class="small-button" id="graph-reset" type="button">Reset view</button></div>
+            <div class="graph-toolbar-group"><button class="small-button" id="graph-trace-toggle" type="button" aria-pressed="false">Trace mode</button><button class="small-button" id="graph-analyze" type="button">Analyze</button></div>
+          </div>
+          <div class="graph-frame"><canvas id="graph-canvas" aria-label="Cartesian graph. Use pointer or touch to pan. Scroll or pinch to zoom." role="img"></canvas></div>
+          <div class="graph-readout" id="graph-trace-readout" aria-live="polite">Move over the graph to inspect a coordinate.</div>
+          <div class="analysis-result" id="graph-analysis">Root, extremum and intersection scans are numerical estimates across the visible x-range.</div>
+          <p class="panel-note">Undefined samples and large discontinuities are separated rather than joined. Plotting uses numerical samples; zoom and pan to inspect details.</p>
+        </section>
+
+        <section class="mode-panel" id="panel-equation" data-panel="equation" role="tabpanel" aria-labelledby="tab-equation" hidden>
+          <div class="panel-heading"><div><p class="eyebrow">SOLVE / VERIFY</p><h2>Equation solver</h2></div><span class="panel-code">REAL ROOTS</span></div>
+          <label class="field-label" for="equation-input">Equation in x</label>
+          <input class="text-field large-field" id="equation-input" value="x^2 - 5 = 0" spellcheck="false" autocomplete="off">
+          <div class="inline-grid solver-settings">
+            <label><span>Numerical method</span><select id="equation-method"><option value="bisection">Bisection</option><option value="newton">Newton–Raphson</option><option value="secant">Secant</option></select></label>
+            <label><span>Start / lower bound</span><input class="text-field" id="equation-a" type="number" value="0" step="any"></label>
+            <label><span>Second guess / upper bound</span><input class="text-field" id="equation-b" type="number" value="3" step="any"></label>
+            <label><span>Tolerance</span><input class="text-field" id="equation-tolerance" type="number" value="0.00000001" min="0.00000000000001" step="any"></label>
+            <label><span>Iteration limit</span><input class="text-field" id="equation-iterations" type="number" value="100" min="1" max="1000"></label>
+          </div>
+          <button class="primary-button" id="equation-solve" type="button">Solve equation</button>
+          <div class="tool-output" id="equation-result" aria-live="polite"></div>
+          <p class="panel-note">Linear and quadratic polynomial equations are solved algebraically. Other supported expressions use the selected numerical method; approximations are labelled and checked by substitution.</p>
+        </section>
+
+        <section class="mode-panel" id="panel-statistics" data-panel="statistics" role="tabpanel" aria-labelledby="tab-statistics" hidden>
+          <div class="panel-heading"><div><p class="eyebrow">DATA / DISTRIBUTION</p><h2>Statistics calculator</h2></div><span class="panel-code">UP TO 10,000 VALUES</span></div>
+          <label class="field-label" for="statistics-data">Dataset</label>
+          <textarea class="text-field data-entry" id="statistics-data" rows="4" spellcheck="false">4, 7, 7, 9, 12, 15, 18, 20</textarea>
+          <p class="field-hint">Enter numbers separated by spaces, commas or new lines.</p>
+          <button class="primary-button" id="statistics-run" type="button">Calculate statistics</button>
+          <div class="metric-grid" id="statistics-result" aria-live="polite"></div>
+          <div class="subsection">
+            <div class="subhead"><div><span class="eyebrow">FREQUENCY</span><h3>Frequency distribution</h3></div></div>
+            <div id="frequency-result"></div>
+          </div>
+          <div class="subsection">
+            <div class="subhead"><div><span class="eyebrow">LEAST SQUARES</span><h3>Linear regression</h3></div></div>
+            <label class="field-label" for="regression-data">Paired x, y values</label>
+            <textarea class="text-field data-entry" id="regression-data" rows="3">1, 2
+2, 4
+3, 5
+4, 8</textarea>
+            <p class="field-hint">One x,y pair per line.</p>
+            <button class="secondary-button" id="regression-run" type="button">Calculate regression</button>
+            <div class="metric-grid compact" id="regression-result" aria-live="polite"></div>
+          </div>
+          <p class="panel-note">Quartiles use the median-of-halves convention. Population and sample variance are reported separately.</p>
+        </section>
+
+        <section class="mode-panel" id="panel-complex" data-panel="complex" role="tabpanel" aria-labelledby="tab-complex" hidden>
+          <div class="panel-heading"><div><p class="eyebrow">COMPLEX PLANE / RECTANGULAR</p><h2>Complex numbers</h2></div><span class="panel-code">a + bi</span></div>
+          <div class="complex-equation">
+            <div><label for="complex-a">Real part a</label><input class="text-field" id="complex-a" type="number" value="3" step="any"></div>
+            <span class="math-sign">+</span>
+            <div><label for="complex-b">Imaginary part b</label><input class="text-field" id="complex-b" type="number" value="2" step="any"></div>
+            <span class="imaginary">i</span>
+          </div>
+          <div class="complex-equation second">
+            <div><label for="complex-c">Real part c</label><input class="text-field" id="complex-c" type="number" value="1" step="any"></div>
+            <span class="math-sign">+</span>
+            <div><label for="complex-d">Imaginary part d</label><input class="text-field" id="complex-d" type="number" value="-4" step="any"></div>
+            <span class="imaginary">i</span>
+          </div>
+          <label class="field-label" for="complex-operation">Operation</label>
+          <select class="text-field" id="complex-operation">
+            <option value="add">Addition</option><option value="subtract">Subtraction</option><option value="multiply">Multiplication</option><option value="divide">Division</option><option value="power">Complex power z₁ raised to z₂</option><option value="sqrt">Principal square root of z₁</option><option value="conjugate">Conjugate of z₁</option><option value="modulus">Modulus of z₁</option><option value="argument">Argument of z₁</option>
+          </select>
+          <button class="primary-button" id="complex-run" type="button">Calculate complex result</button>
+          <div class="metric-grid" id="complex-result" aria-live="polite"></div>
+          <p class="panel-note">Complex powers use the principal branch. Arguments are displayed in the selected DEG/RAD/GRAD unit.</p>
+        </section>
+
+        <section class="mode-panel" id="panel-matrix" data-panel="matrix" role="tabpanel" aria-labelledby="tab-matrix" hidden>
+          <div class="panel-heading"><div><p class="eyebrow">LINEAR ALGEBRA / GEOMETRY</p><h2>Matrix & vector tools</h2></div><span class="panel-code">DIMENSION AWARE</span></div>
+          <label class="field-label" for="matrix-submode">Workspace</label>
+          <select class="text-field mode-select" id="matrix-submode"><option value="matrix">Matrices</option><option value="vector">Vectors</option></select>
+          <div id="matrix-workspace">
+            <div class="inline-grid">
+              <div><label class="field-label" for="matrix-a">Matrix A</label><textarea class="text-field data-entry" id="matrix-a" rows="3">1, 2
+3, 4</textarea></div>
+              <div id="matrix-b-row"><label class="field-label" for="matrix-b">Matrix B</label><textarea class="text-field data-entry" id="matrix-b" rows="3">5, 6
+7, 8</textarea></div>
+            </div>
+            <label class="field-label" for="matrix-operation">Operation</label>
+            <select class="text-field" id="matrix-operation">
+              <option value="add">A + B</option><option value="subtract">A − B</option><option value="multiply">A × B</option><option value="transpose">Transpose A</option><option value="determinant">Determinant A</option><option value="inverse">Inverse A</option><option value="rank">Rank A</option><option value="rref">Reduced row echelon form</option><option value="solve">Solve Ax = b</option>
+            </select>
+            <div id="matrix-vector-row" hidden><label class="field-label" for="matrix-vector">Right-hand vector b</label><input class="text-field" id="matrix-vector" value="5, 6"></div>
+            <button class="primary-button" id="matrix-run" type="button">Run matrix operation</button>
+            <pre class="matrix-output" id="matrix-result" aria-live="polite"></pre>
+            <div class="metric-grid compact" id="matrix-meta"></div>
+          </div>
+          <div id="vector-workspace" hidden>
+            <div class="inline-grid"><div><label class="field-label" for="vector-a">Vector A</label><input class="text-field" id="vector-a" value="1, 2, 3"></div><div><label class="field-label" for="vector-b">Vector B</label><input class="text-field" id="vector-b" value="4, 5, 6"></div></div>
+            <label class="field-label" for="vector-operation">Operation</label>
+            <select class="text-field" id="vector-operation"><option value="add">A + B</option><option value="subtract">A − B</option><option value="dot">Dot product</option><option value="cross">Cross product</option><option value="magnitude">Magnitude of A</option><option value="normalise">Normalise A</option></select>
+            <button class="primary-button" id="vector-run" type="button">Run vector operation</button>
+            <div class="metric-grid" id="vector-result" aria-live="polite"></div>
+          </div>
+          <p class="panel-note">Matrices are limited to 10 × 10. Singular inverses and incompatible dimensions return explicit errors.</p>
+        </section>
+
+        <section class="mode-panel" id="panel-programmer" data-panel="programmer" role="tabpanel" aria-labelledby="tab-programmer" hidden>
+          <div class="panel-heading"><div><p class="eyebrow">INTEGER / BITWISE</p><h2>Programmer calculator</h2></div><span class="panel-code">BIGINT PRECISION</span></div>
+          <div class="inline-grid">
+            <label><span>Input base</span><select class="text-field" id="programmer-base"><option value="10">Decimal</option><option value="2">Binary</option><option value="8">Octal</option><option value="16">Hexadecimal</option></select></label>
+            <label><span>Integer width</span><select class="text-field" id="programmer-width"><option value="8">8-bit</option><option value="16">16-bit</option><option value="32">32-bit</option><option value="64" selected>64-bit</option></select></label>
+          </div>
+          <div class="inline-grid">
+            <label><span>Value A</span><input class="text-field" id="programmer-a" value="42" spellcheck="false"></label>
+            <label><span>Value B</span><input class="text-field" id="programmer-b" value="15" spellcheck="false"></label>
+          </div>
+          <label class="field-label" for="programmer-operation">Operation</label>
+          <select class="text-field" id="programmer-operation"><option value="and">A AND B</option><option value="or">A OR B</option><option value="xor">A XOR B</option><option value="not">NOT A</option><option value="left">A shifted left by B</option><option value="right">A shifted right by B</option><option value="value">Convert A only</option></select>
+          <button class="primary-button" id="programmer-run" type="button">Convert / calculate</button>
+          <div class="metric-grid" id="programmer-result" aria-live="polite"></div>
+          <p class="panel-note">Operations use exact BigInt arithmetic, then apply the selected unsigned bit width. Overflow wraps modulo 2ⁿ.</p>
+        </section>
+
+        <section class="mode-panel" id="panel-advanced" data-panel="advanced" role="tabpanel" aria-labelledby="tab-advanced" hidden>
+          <div class="panel-heading"><div><p class="eyebrow">NUMERICAL METHODS / WORKBENCH</p><h2>Advanced mathematics</h2></div><span class="panel-code">APPROXIMATION TOOLS</span></div>
+          <label class="field-label" for="advanced-task">Operation</label>
+          <select class="text-field" id="advanced-task">
+            <option value="differentiate">Numerical differentiation</option><option value="integrate">Numerical integration</option>
+            <option value="sum">Summation Σ</option><option value="product">Product Π</option>
+            <option value="fraction">Decimal to fraction</option><option value="notation">Scientific / engineering notation</option>
+            <option value="evaluate">Evaluate a function at x</option>
+          </select>
+          <label class="field-label" for="advanced-expression">Expression f(x) or term in n</label>
+          <input class="text-field" id="advanced-expression" value="x^2" spellcheck="false">
+          <div class="inline-grid">
+            <label id="advanced-a-row"><span id="advanced-a-label">At x</span><input class="text-field" id="advanced-a" type="number" value="3" step="any"></label>
+            <label id="advanced-b-row" hidden><span>Upper bound b</span><input class="text-field" id="advanced-b" type="number" value="2" step="any"></label>
+            <label id="advanced-step-row"><span>Step h</span><input class="text-field" id="advanced-step" type="number" value="0.00001" step="any"></label>
+            <label id="advanced-steps-row" hidden><span>Integration intervals</span><input class="text-field" id="advanced-steps" type="number" value="1000" min="2" max="10000" step="2"></label>
+            <label id="advanced-start-row" hidden><span>Start n</span><input class="text-field" id="advanced-start" type="number" value="1"></label>
+            <label id="advanced-end-row" hidden><span>End n</span><input class="text-field" id="advanced-end" type="number" value="5"></label>
+          </div>
+          <button class="primary-button" id="advanced-run" type="button">Run numerical tool</button>
+          <div class="metric-grid" id="advanced-result" aria-live="polite"></div>
+          <p class="panel-note">Differentiation uses central differences. Integration uses composite Simpson’s rule. Numerical outputs are estimates; intermediate computations retain double precision.</p>
+        </section>
+      </div>
+
+      <aside class="workspace-side">
+        <section class="side-card">
+          <div class="side-card-heading"><div><p class="eyebrow">RECALL / REUSE</p><h2>History</h2></div><span class="side-meta" id="history-count">0 SAVED</span></div>
+          <input class="search-field" id="history-search" type="search" placeholder="Search calculations…" aria-label="Search calculation history">
+          <div class="history-list" id="history-list" aria-live="polite"><p class="empty-state">Completed calculations will appear here.</p></div>
+          <div class="side-actions"><button class="small-button" id="clear-history" type="button">Clear history</button><button class="small-button" id="export-data" type="button">Export</button></div>
+        </section>
+        <section class="side-card memory-card">
+          <div class="side-card-heading"><div><p class="eyebrow">LOCAL STORAGE</p><h2>Memory</h2></div><span class="side-meta">M</span></div>
+          <output class="memory-value" id="memory-value">0</output>
+          <div class="memory-actions" role="group" aria-label="Memory actions"><button type="button" data-memory="clear">MC</button><button type="button" data-memory="recall">MR</button><button type="button" data-memory="add">M+</button><button type="button" data-memory="subtract">M−</button><button type="button" data-memory="store">MS</button></div>
+        </section>
+        <section class="side-card">
+          <div class="side-card-heading"><div><p class="eyebrow">PREFERENCES</p><h2>Instrument settings</h2></div></div>
+          <p class="side-copy">Choose appearance, angle units and output precision. Your expressions stay on this device.</p>
+          <div class="side-actions"><button class="primary-button compact-button" id="open-settings-side" type="button">Open settings</button></div>
+        </section>
+        <section class="privacy-note"><span class="privacy-icon">◈</span><div><strong>Private by design</strong><p>No account, no analytics, no external calculation service. Core tools work offline once cached.</p></div></section>
+      </aside>
+    </div>
+
+    <footer class="footer">
+      <span>VOIDPHANTOMS PRIME · MATH WORKSPACE</span>
+      <span>IEEE-754 binary64 · BigInt for integer modes</span>
+      <a href="../../">Return to portfolio ↗</a>
+    </footer>
+  </main>
+
+  <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
+    <form method="dialog" class="settings-inner">
+      <div class="dialog-heading"><div><p class="eyebrow">PERSONALISE</p><h2 id="settings-title">Calculator settings</h2></div><button class="icon-button" id="close-settings" type="button" aria-label="Close settings">×</button></div>
+      <label class="setting-row"><span><strong>Appearance</strong><small>Dark is the default theme.</small></span><select class="text-field" id="setting-theme"><option value="dark">Dark</option><option value="light">Light</option></select></label>
+      <label class="setting-row"><span><strong>Angle unit</strong><small>Trigonometric input and output.</small></span><select class="text-field" id="setting-angle"><option value="DEG">Degrees</option><option value="RAD">Radians</option><option value="GRAD">Gradians</option></select></label>
+      <label class="setting-row"><span><strong>Output precision</strong><small>Significant digits; intermediate values are not rounded.</small></span><select class="text-field" id="setting-precision"><option value="6">6 digits</option><option value="9">9 digits</option><option value="12">12 digits</option><option value="15">15 digits</option></select></label>
+      <label class="setting-row"><span><strong>Number notation</strong><small>Standard, scientific or engineering.</small></span><select class="text-field" id="setting-notation"><option value="standard">Automatic</option><option value="scientific">Scientific</option><option value="engineering">Engineering</option></select></label>
+      <label class="setting-row"><span><strong>Digit grouping</strong><small>Thousands separators in displayed values.</small></span><input type="checkbox" id="setting-grouping" checked></label>
+      <label class="setting-row"><span><strong>Haptic feedback</strong><small>Short vibration on supported devices.</small></span><input type="checkbox" id="setting-haptics"></label>
+      <label class="setting-row"><span><strong>Button sound</strong><small>Disabled by default.</small></span><input type="checkbox" id="setting-sound"></label>
+      <div class="dialog-actions"><button class="small-button" id="import-data" type="button">Import backup</button><button class="small-button danger-button" id="clear-all-data" type="button">Clear local data</button></div>
+      <p class="panel-note">Precision note: real-valued scientific functions use JavaScript binary64 (about 15–16 significant decimal digits). Programmer operations use exact BigInt integers up to 64 bits.</p>
+    </form>
+  </dialog>
+  <input id="import-file" type="file" accept="application/json,.json" hidden>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="sr-live" id="screen-reader-status" aria-live="polite"></div>
+</body>
+</html>
