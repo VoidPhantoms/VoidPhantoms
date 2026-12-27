@@ -40,6 +40,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
   let raycaster = null;
   let interactionPlane = null;
   let contextAvailable = false;
+  let waveLinearFiltering = false;
   let running = !reducedMotionQuery.matches;
   let pageVisible = !document.hidden;
   let frameRequest = 0;
@@ -113,8 +114,8 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
     const target = new THREE.WebGLRenderTarget(simulationSize, simulationSize, {
       format: THREE.RGBAFormat,
       type: THREE.HalfFloatType,
-      minFilter: THREE.NearestFilter,
-      magFilter: THREE.NearestFilter,
+      minFilter: waveLinearFiltering ? THREE.LinearFilter : THREE.NearestFilter,
+      magFilter: waveLinearFiltering ? THREE.LinearFilter : THREE.NearestFilter,
       wrapS: THREE.ClampToEdgeWrapping,
       wrapT: THREE.ClampToEdgeWrapping,
       depthBuffer: false,
@@ -450,7 +451,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
   async function onContextRestored() {
     try {
-      if (!renderer) return;
+      if (!renderer || disposed) return;
       contextAvailable = true;
       resetWaveState();
       await renderer.compileAsync(scene,camera);
@@ -476,6 +477,8 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
     document.documentElement.classList.remove("liquid-ready");
     document.documentElement.classList.add("liquid-unavailable");
     canvas.dataset.state = "fallback";
+    renderer?.dispose();
+    renderer = null;
   }
 
   async function initialise() {
@@ -497,6 +500,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
     if (!renderer.capabilities.isWebGL2 || !renderer.extensions.has("EXT_color_buffer_float")) {
       throw new Error("WebGL2 floating-point render targets are required for 3D wave physics.");
     }
+    waveLinearFiltering = renderer.extensions.has("OES_texture_float_linear");
     contextAvailable = true;
 
     scene = new THREE.Scene();
@@ -567,6 +571,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
     simGeometry?.dispose();
     simMaterial?.userData.wave?.dispose();
     simMaterial?.userData.impulse?.dispose();
+    simMaterial?.dispose();
     waveState?.read.dispose();
     waveState?.write.dispose();
     environmentTarget?.dispose();
