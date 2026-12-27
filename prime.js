@@ -8,7 +8,7 @@
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const compactDevice = window.matchMedia("(max-width: 760px)").matches ||
     (navigator.deviceMemory && navigator.deviceMemory <= 4);
-  const state = { profile: null, repositories: [], mode: "push", toastTimer: 0 };
+  const state = { profile: null, repositories: [], commitSummary: null, mode: "commits", hoverIndex: -1, toastTimer: 0 };
   const chart = $("#prime-chart");
   const chartWrap = $(".prime-chart-wrap");
   const tooltip = $("#prime-chart-tooltip");
@@ -45,25 +45,31 @@
     return Math.floor(days / 30) + " months ago";
   }
 
-  function aggregatePushes(repositories) {
-    const now = Date.now();
-    const bucketSize = 7 * 86400000;
-    const buckets = Array.from({ length: 12 }, (_, i) => ({
-      label: "W-" + String(11 - i).padStart(2, "0"),
-      count: 0,
-      range: ""
-    }));
-    buckets.forEach((bucket, i) => {
-      const end = now - (11 - i) * bucketSize;
-      const start = end - bucketSize;
-      bucket.range = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(new Date(start)) +
-        " – " + new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(new Date(end));
+  function aggregateCommits(summary) {
+    if (!summary || !Array.isArray(summary.items)) return [];
+    const week = 7 * 86400000;
+    const now = new Date();
+    const currentWeekStart = Date.UTC(
+      now.getUTCFullYear(), now.getUTCMonth(),
+      now.getUTCDate() - ((now.getUTCDay() + 6) % 7)
+    );
+    const firstWeekStart = currentWeekStart - 11 * week;
+    const buckets = Array.from({ length: 12 }, (_, index) => {
+      const start = firstWeekStart + index * week;
+      const end = start + week;
+      const formatter = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
+      return {
+        label: formatter.format(new Date(start)),
+        range: formatter.format(new Date(start)) + " – " +
+          formatter.format(new Date(end - 1)),
+        count: 0
+      };
     });
-    repositories.forEach(repo => {
-      const time = Date.parse(repo.pushed_at || "");
-      if (!Number.isFinite(time)) return;
-      const age = Math.floor((now - time) / bucketSize);
-      if (age >= 0 && age < 12) buckets[11 - age].count += 1;
+    summary.items.forEach(commit => {
+      const time = Date.parse(commit.date || "");
+      if (!Number.isFinite(time) || time < firstWeekStart || time >= currentWeekStart + week) return;
+      const index = Math.floor((time - firstWeekStart) / week);
+      if (index >= 0 && index < buckets.length) buckets[index].count += 1;
     });
     return buckets;
   }
@@ -81,8 +87,8 @@
   }
 
   function chartData() {
-    return state.mode === "push"
-      ? aggregatePushes(state.repositories)
+    return state.mode === "commits"
+      ? aggregateCommits(state.commitSummary)
       : aggregateLanguages(state.repositories);
   }
 
@@ -92,7 +98,7 @@
     if (rect.width < 2) return;
     const dpr = Math.min(window.devicePixelRatio || 1, compactDevice ? 1.25 : 1.6);
     const width = rect.width;
-    const height = rect.height || 170;
+    const height = rect.height || 210;
     chart.width = Math.round(width * dpr);
     chart.height = Math.round(height * dpr);
     const ctx = chart.getContext("2d");
@@ -100,88 +106,210 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
+    const isCommits = state.mode === "commits";
     const data = chartData();
-    const left = 8, right = 8, top = 15, bottom = 25;
-    const plotW = width - left - right;
-    const plotH = height - top - bottom;
+    const left = 36, right = 16, top = 20, bottom = 31;
+    const plotW = Math.max(1, width - left - right);
+    const plotH = Math.max(1, height - top - bottom);
+    const maxValue = Math.max(1, ...data.map(item => item.count));
+    const scaleMax = Math.max(4, Math.ceil(maxValue / 4) * 4);
+    const yFor = value => top + plotH - (value / scaleMax) * plotH;
+    const xFor = index => left + (data.length <= 1 ? plotW / 2 : index / (data.length - 1) * plotW);
 
-    ctx.strokeStyle = "rgba(151,174,205,.12)";
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 4; i++) {
-      const y = top + (plotH / 3) * i;
+    const background = ctx.createLinearGradient(0, top, 0, height);
+    background.addColorStop(0, "rgba(179,139,255,.065)");
+    background.addColorStop(1, "rgba(255,182,116,.012)");
+    ctx.fillStyle = background;
+    ctx.fillRect(left, top, plotW, plotH);
+
+    ctx.font = "8px JetBrains Mono, monospace";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (let tick = 0; tick <= 4; tick++) {
+      const value = scaleMax - (scaleMax / 4) * tick;
+      const y = top + (plotH / 4) * tick;
+      ctx.strokeStyle = tick === 4 ? "rgba(196,174,225,.24)" : "rgba(191,165,255,.105)";
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(left, y);
-      ctx.lineTo(width - right, y);
+      ctx.moveTo(left, Math.round(y) + .5);
+      ctx.lineTo(width - right, Math.round(y) + .5);
       ctx.stroke();
+      ctx.fillStyle = "rgba(191,179,207,.68)";
+      ctx.fillText(String(Math.round(value)), left - 9, y);
     }
 
-    if (!data.length || !state.repositories.length) {
-      ctx.fillStyle = "rgba(164,183,207,.72)";
+    if (isCommits && !state.commitSummary) {
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "rgba(213,198,232,.78)";
       ctx.font = "10px JetBrains Mono, monospace";
-      ctx.fillText("Waiting for public GitHub data", left + 8, top + plotH / 2);
-      if (emptyState) emptyState.textContent = "The chart appears when GitHub returns public repository data.";
+      ctx.fillText("GitHub commit data unavailable", left + 8, top + plotH / 2);
+      if (summary) summary.textContent = "Commit search unavailable";
+      if (rangeLabel) rangeLabel.textContent = "NO LIVE COMMIT DATA";
+      if (emptyState) emptyState.textContent = "GitHub's public commit search could not be reached. Repository and project data remain available.";
       return;
     }
-    if (emptyState) emptyState.textContent = state.mode === "push"
-      ? "Each bar counts repositories whose latest public push fell within that week; this is not a commit count."
-      : "Language distribution across the latest public repositories returned by GitHub.";
 
-    const max = Math.max(1, ...data.map(item => item.count));
-    const slot = plotW / data.length;
-    const barW = Math.max(5, Math.min(22, slot * .53));
-    const gradient = ctx.createLinearGradient(0, top, 0, top + plotH);
-    gradient.addColorStop(0, state.mode === "push" ? "rgba(75,217,233,.94)" : "rgba(119,124,255,.94)");
-    gradient.addColorStop(1, state.mode === "push" ? "rgba(75,217,233,.13)" : "rgba(119,124,255,.12)");
-
-    data.forEach((item, i) => {
-      const barH = Math.max(item.count ? 3 : 1, (item.count / max) * (plotH - 8));
-      const x = left + i * slot + (slot - barW) / 2;
-      const y = top + plotH - barH;
-      ctx.fillStyle = gradient;
-      ctx.beginPath();
-      const radius = Math.min(4, barW / 2);
-      if (typeof ctx.roundRect === "function") ctx.roundRect(x, y, barW, barH, [radius, radius, 1, 1]);
-      else ctx.rect(x, y, barW, barH);
-      ctx.fill();
-      if (item.count > 0) {
-        ctx.fillStyle = "rgba(235,246,255,.84)";
-        ctx.font = "8px JetBrains Mono, monospace";
-        ctx.textAlign = "center";
-        ctx.fillText(String(item.count), x + barW / 2, Math.max(9, y - 5));
-      }
-      if (state.mode === "push" && i % 2 === 0) {
-        ctx.fillStyle = "rgba(141,160,184,.72)";
-        ctx.font = "8px JetBrains Mono, monospace";
-        ctx.textAlign = "center";
-        ctx.fillText(item.label, left + i * slot + slot / 2, height - 7);
-      }
-    });
-
-    if (summary) {
-      summary.textContent = state.mode === "push"
-        ? "Latest repository pushes"
-        : "Languages in the public workspace";
+    if (isCommits && emptyState) {
+      const count = state.commitSummary?.items?.length || 0;
+      const limited = (state.commitSummary?.totalCount || 0) > count;
+      emptyState.textContent = limited
+        ? "The curve groups the latest " + formatCount(count) + " commit records returned by GitHub into weeks. The all-time total above is GitHub's full matching public-search count."
+        : "The curve groups all " + formatCount(count) + " matching public commit records returned by GitHub into weeks.";
+    } else if (emptyState) {
+      emptyState.textContent = "Language distribution across the latest public repositories returned by GitHub.";
     }
-    if (rangeLabel) {
-      rangeLabel.textContent = state.mode === "push"
-        ? "12-WEEK WINDOW"
-        : "LATEST " + state.repositories.length + " REPOSITORIES";
+
+    if (data.length && isCommits) {
+      const points = data.map((item, index) => ({ x: xFor(index), y: yFor(item.count), value: item.count, index }));
+      const linePath = () => {
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y);
+        for (let index = 0; index < points.length - 1; index++) {
+          const p0 = points[Math.max(0, index - 1)];
+          const p1 = points[index];
+          const p2 = points[index + 1];
+          const p3 = points[Math.min(points.length - 1, index + 2)];
+          const cp1x = p1.x + (p2.x - p0.x) / 6;
+          const cp1y = p1.y + (p2.y - p0.y) / 6;
+          const cp2x = p2.x - (p3.x - p1.x) / 6;
+          const cp2y = p2.y - (p3.y - p1.y) / 6;
+          ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p2.x, p2.y);
+        }
+      };
+
+      linePath();
+      ctx.lineTo(points[points.length - 1].x, top + plotH);
+      ctx.lineTo(points[0].x, top + plotH);
+      ctx.closePath();
+      const area = ctx.createLinearGradient(0, top, 0, top + plotH);
+      area.addColorStop(0, "rgba(191,165,255,.34)");
+      area.addColorStop(.62, "rgba(202,153,255,.12)");
+      area.addColorStop(1, "rgba(255,183,116,.015)");
+      ctx.fillStyle = area;
+      ctx.fill();
+
+      linePath();
+      const stroke = ctx.createLinearGradient(left, 0, width - right, 0);
+      stroke.addColorStop(0, "#BFA5FF");
+      stroke.addColorStop(.58, "#D9A0FF");
+      stroke.addColorStop(1, "#FFC27D");
+      ctx.save();
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 2.7;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.shadowColor = "rgba(191,165,255,.52)";
+      ctx.shadowBlur = 13;
+      ctx.stroke();
+      ctx.restore();
+
+      points.forEach(point => {
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(191,165,255,.13)";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = "#F5EFFF";
+        ctx.fill();
+        if (point.value > 0 && point.index % 2 === 0) {
+          ctx.fillStyle = "rgba(235,224,255,.83)";
+          ctx.font = "8px JetBrains Mono, monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "bottom";
+          ctx.fillText(String(point.value), point.x, Math.max(top + 8, point.y - 8));
+        }
+      });
+
+      if (state.hoverIndex >= 0 && state.hoverIndex < points.length) {
+        const point = points[state.hoverIndex];
+        ctx.save();
+        ctx.strokeStyle = "rgba(244,220,255,.52)";
+        ctx.setLineDash([3, 5]);
+        ctx.beginPath();
+        ctx.moveTo(point.x, top);
+        ctx.lineTo(point.x, top + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, 7, 0, Math.PI * 2);
+        ctx.strokeStyle = "#FFC27D";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.fillStyle = "rgba(161,147,183,.78)";
+      ctx.font = "8px JetBrains Mono, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      data.forEach((item, index) => {
+        if (index % 2 === 0) ctx.fillText(item.label, xFor(index), height - 8);
+      });
+      if (summary) summary.textContent = "Weekly commits attributed to @VoidPhantoms";
+      if (rangeLabel) rangeLabel.textContent = "12-WEEK HISTORY";
+    } else if (data.length) {
+      const labelWidth = Math.min(86, Math.max(64, width * .22));
+      const barLeft = left + labelWidth;
+      const barWidth = Math.max(1, width - barLeft - right);
+      const rowH = plotH / data.length;
+      data.forEach((item, index) => {
+        const y = top + rowH * index + rowH * .22;
+        const h = Math.max(5, rowH * .56);
+        const w = item.count / Math.max(1, ...data.map(entry => entry.count)) * barWidth;
+        ctx.fillStyle = "rgba(255,255,255,.045)";
+        ctx.beginPath();
+        if (typeof ctx.roundRect === "function") ctx.roundRect(barLeft, y, barWidth, h, 5);
+        else ctx.rect(barLeft, y, barWidth, h);
+        ctx.fill();
+        const barGradient = ctx.createLinearGradient(barLeft, y, barLeft + Math.max(1, w), y);
+        barGradient.addColorStop(0, "#D9A0FF");
+        barGradient.addColorStop(1, "#FFC27D");
+        ctx.fillStyle = barGradient;
+        ctx.beginPath();
+        if (typeof ctx.roundRect === "function") ctx.roundRect(barLeft, y, Math.max(item.count ? 3 : 0, w), h, 5);
+        else ctx.rect(barLeft, y, Math.max(item.count ? 3 : 0, w), h);
+        ctx.fill();
+        ctx.textBaseline = "middle";
+        ctx.textAlign = "right";
+        ctx.fillStyle = "rgba(224,216,239,.88)";
+        ctx.font = "8px JetBrains Mono, monospace";
+        ctx.fillText(item.label, barLeft - 10, y + h / 2);
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#F6EFFF";
+        ctx.fillText(String(item.count), Math.min(width - right - 13, barLeft + w + 7), y + h / 2);
+      });
+      if (summary) summary.textContent = "Language mix across public repositories";
+      if (rangeLabel) rangeLabel.textContent = formatCount(state.repositories.length) + " REPOSITORIES";
+    } else if (!data.length) {
+      ctx.fillStyle = "rgba(211,198,232,.72)";
+      ctx.font = "10px JetBrains Mono, monospace";
+      ctx.textAlign = "left";
+      ctx.fillText(isCommits ? "No public commits found in this period" : "No language metadata returned", left + 8, top + plotH / 2);
     }
   }
 
   function showTooltip(event) {
-    if (!chart || !chartWrap || !tooltip || !state.repositories.length) return;
+    if (!chart || !chartWrap || !tooltip) return;
     const rect = chart.getBoundingClientRect();
     const x = Math.max(0, Math.min(rect.width, event.clientX - rect.left));
     const data = chartData();
-    if (!data.length) return;
-    const index = Math.max(0, Math.min(data.length - 1, Math.floor((x / rect.width) * data.length)));
+    if (!data.length || rect.width <= 0) return;
+    const left = 36, right = 16;
+    const ratio = Math.max(0, Math.min(1, (x - left) / Math.max(1, rect.width - left - right)));
+    const index = state.mode === "commits"
+      ? Math.max(0, Math.min(data.length - 1, Math.round(ratio * (data.length - 1))))
+      : Math.max(0, Math.min(data.length - 1, Math.floor(ratio * data.length)));
     const item = data[index];
-    const title = state.mode === "push" ? item.range : item.label;
-    tooltip.textContent = title + "  /  " + item.count + (state.mode === "push" ? " repositories" : " repos");
+    state.hoverIndex = state.mode === "commits" ? index : -1;
+    tooltip.textContent = state.mode === "commits"
+      ? item.range + "  /  " + formatCount(item.count) + " commits"
+      : item.label + "  /  " + formatCount(item.count) + " repositories";
     tooltip.style.display = "block";
-    const tooltipWidth = tooltip.offsetWidth || 150;
+    const tooltipWidth = tooltip.offsetWidth || 180;
     tooltip.style.left = Math.min(Math.max(8, x + 12), Math.max(8, rect.width - tooltipWidth - 8)) + "px";
+    drawChart();
   }
 
   function renderLatest(repositories) {
@@ -423,10 +551,26 @@
     });
   });
 
+  function updateCommitTotal() {
+    const count = $("#prime-commit-total");
+    const note = $("#prime-commit-total-note");
+    const summaryData = state.commitSummary;
+    const valid = summaryData && !summaryData.incomplete && Number.isInteger(summaryData.totalCount);
+    if (count) count.textContent = valid ? formatCount(summaryData.totalCount) : "—";
+    if (note) {
+      if (!summaryData) note.textContent = "GitHub public commit search unavailable";
+      else if (summaryData.incomplete) note.textContent = "GitHub returned an incomplete search; total withheld";
+      else note.textContent = "Commits attributed to @VoidPhantoms · public repositories";
+    }
+  }
+
   function applyGithubData(detail) {
     if (!detail || !Array.isArray(detail.repositories)) return;
     state.profile = detail.profile || null;
     state.repositories = detail.repositories.filter(repo => repo && !repo.private);
+    state.commitSummary = detail.commitSummary || null;
+    state.hoverIndex = -1;
+    updateCommitTotal();
     const profile = state.profile || {};
     const metrics = {
       repos: profile.public_repos ?? state.repositories.length,
@@ -465,12 +609,18 @@
       signalState.className = "neutral";
     }
     if (summary) summary.textContent = "Public GitHub data is temporarily unavailable";
+    state.commitSummary = null;
+    updateCommitTotal();
     drawChart();
   });
 
   if (chart) {
     chart.addEventListener("pointermove", showTooltip, { passive: true });
-    chart.addEventListener("pointerleave", () => { if (tooltip) tooltip.style.display = "none"; }, { passive: true });
+    chart.addEventListener("pointerleave", () => {
+      state.hoverIndex = -1;
+      if (tooltip) tooltip.style.display = "none";
+      drawChart();
+    }, { passive: true });
     const observer = typeof ResizeObserver !== "undefined"
       ? new ResizeObserver(() => drawChart())
       : null;
@@ -481,10 +631,12 @@
 
   $$("[data-chart-mode]").forEach(button => {
     button.addEventListener("click", () => {
-      state.mode = button.dataset.chartMode === "languages" ? "languages" : "push";
+      state.mode = button.dataset.chartMode === "languages" ? "languages" : "commits";
+      state.hoverIndex = -1;
+      if (tooltip) tooltip.style.display = "none";
       $$("[data-chart-mode]").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
       drawChart();
-      notify(state.mode === "push" ? "Showing public push history." : "Showing repository language mix.");
+      notify(state.mode === "commits" ? "Showing public commit history." : "Showing repository language mix.");
     });
   });
 
