@@ -61,6 +61,34 @@ test("standard, scientific expressions, angle units, keyboard and memory work",a
  }finally{await context.close();}
 });
 
+test("scientific function buttons guide one- and two-argument entry without external typing",async()=>{
+ const {context,page,errors}=await openPage();
+ try{
+  await page.locator('[data-mode="scientific"]').click();
+  const input=page.locator("#expression");
+  await page.locator('[data-insert="npr("]').click();
+  assert.equal(await input.inputValue(),"npr(, )");
+  assert.equal(await input.evaluate(el=>el.selectionStart),4);
+  await page.keyboard.type("4");
+  await page.locator("#argument-separator").click();
+  await page.keyboard.type("2");
+  assert.equal(await input.inputValue(),"npr(4, 2)");
+  await input.press("Enter");
+  assert.equal((await page.locator("#result").textContent()).trim(),"12");
+  await input.fill("");
+  await page.locator('[data-insert="sin("]').click();
+  assert.equal(await input.inputValue(),"sin()");
+  assert.equal(await input.evaluate(el=>el.selectionStart),4);
+  await page.keyboard.type("30");
+  await input.press("Enter");
+  assert.match((await page.locator("#result").textContent()).trim(),/^0\\.5$/);
+  await input.fill("gcd(12,8)");
+  await input.press("Enter");
+  assert.equal((await page.locator("#result").textContent()).trim(),"4");
+  assertNoRuntimeErrors(errors);
+ }finally{await context.close();}
+});
+
 test("graph, equation, statistics and probability tools perform real calculations",async()=>{
  const {context,page,errors}=await openPage();
  try{
