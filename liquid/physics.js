@@ -22,20 +22,22 @@ export class FluidField {
     const b=field[this.index(x0,y1)]*(1-sx)+field[this.index(x1,y1)]*sx;
     return a*(1-sy)+b*sy;
   }
-  splat(xNorm,yNorm,dx,dy,strength=1){
+  splat(xNorm,yNorm,dx,dy,strength=1,color=null,size=1){
     const nx=this.nx,ny=this.ny,cx=1+xNorm*(nx-2),cy=1+(1-yNorm)*(ny-2);
-    const radius=Math.max(4,Math.min(nx,ny)*.075),r2=radius*radius;
+    const hue=this.impulse++%3;
+    const palette=hue===0?[.92,.46,1]:hue===1?[.28,.88,1]:[1,.62,.34];
+    const colors=Array.isArray(color)&&color.length===3?color:palette;
+    const radius=Math.max(4,Math.min(nx,ny)*.075)*clamp(size,.45,2.4),r2=radius*radius;
     const minX=Math.max(1,Math.floor(cx-radius*2)),maxX=Math.min(nx-2,Math.ceil(cx+radius*2));
     const minY=Math.max(1,Math.floor(cy-radius*2)),maxY=Math.min(ny-2,Math.ceil(cy+radius*2));
-    const hue=this.impulse++%3,colors=hue===0?[.92,.46,1]:hue===1?[.28,.88,1]:[1,.62,.34];
     const vx=clamp(dx*nx*2.5,-18,18)*strength,vy=clamp(-dy*ny*2.5,-18,18)*strength;
     for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
       const ox=x-cx,oy=y-cy,q=(ox*ox+oy*oy)/r2;if(q>4)continue;
       const w=Math.exp(-q*1.7),k=this.index(x,y);
       this.u[k]+=vx*w;this.v[k]+=vy*w;
-      this.r[k]=Math.min(1.8,this.r[k]+colors[0]*w*.44);
-      this.g[k]=Math.min(1.8,this.g[k]+colors[1]*w*.44);
-      this.b[k]=Math.min(1.8,this.b[k]+colors[2]*w*.44);
+      this.r[k]=Math.min(1.8,this.r[k]+clamp(colors[0],0,1)*w*.52);
+      this.g[k]=Math.min(1.8,this.g[k]+clamp(colors[1],0,1)*w*.52);
+      this.b[k]=Math.min(1.8,this.b[k]+clamp(colors[2],0,1)*w*.52);
     }
   }
   project(){
@@ -90,13 +92,14 @@ export class FluidField {
   writeTexture(time){
     let p=0;const nx=this.nx,ny=this.ny;
     for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
-      const k=this.index(x,y),density=clamp((this.r[k]+this.g[k]+this.b[k])*.34,0,1);
+      const k=this.index(x,y),density=clamp((this.r[k]+this.g[k]+this.b[k])*.3,0,1);
       const fx=x/nx,fy=y/ny,ambient=.5+.5*Math.sin(fx*8.2+Math.sin(fy*5.5+time*.13)*1.4+time*.08);
       const wave=clamp(Math.abs(this.curl[k])*.003,0,.18)+ambient*.055,height=clamp(.19+density*.72+wave,0,1);
+      // RGBA texture packs surface height plus the three channels of user-selected pigment.
       this.pixels[p++]=Math.round(height*255);
-      this.pixels[p++]=Math.round(clamp(this.r[k]*.76+.025+ambient*.035,0,1)*255);
-      this.pixels[p++]=Math.round(clamp(this.g[k]*.58+this.b[k]*.3+.045+ambient*.025,0,1)*255);
-      this.pixels[p++]=255;
+      this.pixels[p++]=Math.round(clamp(this.r[k]*.9,0,1)*255);
+      this.pixels[p++]=Math.round(clamp(this.g[k]*.9,0,1)*255);
+      this.pixels[p++]=Math.round(clamp(this.b[k]*.9,0,1)*255);
     }
     return this.pixels;
   }
