@@ -393,3 +393,140 @@ body[data-theme=light] .toast{
   background:#f0ebf7;
   box-shadow:0 12px 30px rgba(45,30,70,.16);
 }
+
+
+/* VOIDPHANTOMS PORTFOLIO SYSTEM — shared identity, atmosphere and glass language. */
+:root{
+  --bg:#090811;--panel:#12101e;--panel-2:#1e182c;--panel-3:#26223a;
+  --line:rgba(192,165,255,.16);--line-strong:rgba(192,165,255,.29);
+  --ink:#f7f1ff;--muted:#b5acc7;--dim:#847a94;
+  --violet:#ffb879;--lavender:#c0a5ff;--warm:#ffbe7e;
+  --green:#87dfbd;--red:#ff9caa;
+}
+html{background:#090811}
+body{
+  background:transparent;
+  color:var(--ink);
+  font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+body[data-theme=light]{background:transparent}
+body>.page-noise{
+  position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+}
+body>.ambient{position:fixed;z-index:1;pointer-events:none}
+body>.ambient-a{width:30rem;height:30rem;top:8rem;right:-18rem;border:1px solid rgba(192,165,255,.08);border-radius:50%;box-shadow:0 0 0 3rem rgba(192,165,255,.015),0 0 0 6rem rgba(192,165,255,.012)}
+body>.ambient-b{width:22rem;height:22rem;top:54rem;left:-16rem;border:1px solid rgba(155,157,255,.09);border-radius:50%;box-shadow:0 0 0 3rem rgba(155,157,255,.014),0 0 0 6rem rgba(155,157,255,.01)}
+#workspace{position:relative;z-index:2;width:min(calc(100% - 64px),1240px)}
+.topbar{
+  position:sticky;top:0;z-index:30;width:min(calc(100% - 64px),1440px);height:76px;min-height:76px;
+  margin:0 auto;padding:0 2px;display:flex;align-items:center;justify-content:space-between;gap:1.35rem;
+  background:linear-gradient(180deg,rgba(8,11,19,.96),rgba(8,11,19,.78));
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-bottom:1px solid var(--line);
+}
+.brand{display:inline-flex;align-items:center;gap:.86rem;min-width:max-content;flex-shrink:0}
+.brand-mark{
+  width:43px;height:43px;border:1px solid rgba(227,220,255,.34);border-radius:14px;
+  background:linear-gradient(145deg,#bcf8ff,#a884e8 54%,#68458f);
+  box-shadow:0 0 30px rgba(115,132,255,.22),0 0 12px rgba(34,211,238,.1),inset 0 1px 0 rgba(255,255,255,.72),inset 0 -8px 18px rgba(69,47,114,.13);
+}
+.brand-logo{width:29px;height:29px;object-fit:contain;filter:drop-shadow(0 1px 6px rgba(12,15,32,.22))}
+.brand-name{display:grid;align-content:center;justify-items:start;gap:3px;min-width:94px;line-height:1}
+.brand-word-primary{color:#f4f2ff;font:800 15px/.94 "Sora","Space Grotesk",sans-serif;letter-spacing:.145em;text-shadow:0 0 22px rgba(190,168,255,.17)}
+.brand-word-secondary{padding-left:2px;color:#9ddff0;font:700 7px/1.2 "Sora","Space Grotesk",sans-serif;letter-spacing:.31em}
+.main-nav{display:flex;align-items:center;justify-content:center;gap:clamp(.75rem,1.8vw,2rem);min-width:0;margin:0 auto}
+.nav-link{position:relative;color:#847a94;font-size:12px;font-weight:650;white-space:nowrap;transition:color .2s}
+.nav-link:hover,.nav-link.active{color:#f7f1ff}
+.nav-link.active::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:1px;background:linear-gradient(90deg,#79e9f4,#aa91ff);box-shadow:0 0 10px rgba(121,233,244,.45)}
+.top-actions{display:flex;align-items:center;gap:.65rem;flex-shrink:0}
+.header-settings{width:auto;height:40px;min-height:40px;padding:0 .78rem;color:var(--muted);font:600 11px "Plus Jakarta Sans",sans-serif;border-color:var(--line);background:rgba(18,28,44,.36)}
+.portfolio-button{min-height:40px;padding:0 .9rem;border-radius:9px;font-size:11px}
+.portfolio-button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.connection-state{font:9px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.09em;color:#9b91ad}
+.connection-state::before{background:#87dfbd;box-shadow:0 0 10px rgba(135,223,189,.4)}
+.menu-toggle{display:none}
+.mobile-nav{display:none}
+.page{padding-top:38px}
+.hero{min-height:150px}
+.hero h1{font-family:"Sora","Space Grotesk",sans-serif;letter-spacing:-.075em}
+.hero h1 span{background-image:linear-gradient(105deg,#fff2e2 4%,#c0a5ff 44%,#ffbe7e 95%)}
+.hero-copy{color:var(--muted);font-family:"Plus Jakarta Sans",sans-serif}
+.mode-nav{
+  border-color:var(--line);background:rgba(12,14,25,.7);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+}
+.mode-tab[aria-selected=true]{
+  color:#10121f;border-color:rgba(255,255,255,.3);
+  background:linear-gradient(130deg,#f1e7ff,#c0a5ff 60%,#d79b70);
+  box-shadow:0 8px 24px rgba(192,135,255,.14),inset 0 1px 0 rgba(255,255,255,.55)
+}
+.mode-panel,.side-card{
+  background:linear-gradient(145deg,rgba(18,16,30,.82),rgba(10,12,22,.86));
+  border-color:rgba(192,165,255,.17);
+  box-shadow:0 22px 65px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.035);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+}
+.display{background:linear-gradient(145deg,rgba(5,6,13,.78),rgba(18,16,30,.75));border-color:rgba(192,165,255,.2)}
+.scientific-library{background:rgba(5,7,15,.36);border-color:rgba(192,165,255,.17)}
+.key{
+  background:linear-gradient(145deg,rgba(31,27,48,.91),rgba(12,13,24,.92));
+  border-color:rgba(192,165,255,.16);
+}
+.key:hover{border-color:rgba(192,165,255,.5);background:rgba(120,95,190,.18)}
+.key.utility{background:rgba(124,95,190,.1);color:#c0a5ff}
+.key.operator{color:#ffbe7e;background:rgba(255,190,126,.045)}
+.key.equals,.mode-tab[aria-selected=true],.primary-button{
+  color:#11121d;background:linear-gradient(130deg,#f1e7ff,#c0a5ff 60%,#d79b70);
+}
+#argument-separator{color:#9ddff0;border-color:rgba(120,233,245,.2);background:rgba(120,233,245,.055)}
+.clear-entry-button{width:34px;height:34px;font:700 9px "JetBrains Mono",monospace}
+.display-actions{gap:5px}
+.panel-note{color:#9389a5}
+.eyebrow{color:#c0a5ff}
+#result{color:#c0a5ff}
+.primary-button{box-shadow:0 8px 24px rgba(192,135,255,.14),inset 0 1px 0 rgba(255,255,255,.55)}
+.footer{border-color:var(--line);color:#847a94}
+.footer a{color:#b5acc7}
+.footer a:hover{color:#c0a5ff}
+.menu-toggle{
+  position:relative;width:42px;height:42px;align-items:center;justify-content:center;gap:5px;
+  flex-direction:column;border:1px solid var(--line);border-radius:10px;color:var(--ink);
+  background:rgba(18,28,44,.42);cursor:pointer
+}
+.menu-toggle span{width:16px;height:1.5px;background:currentColor;transition:transform .2s}
+.menu-toggle[aria-expanded=true] span:first-child{transform:translateY(3.25px) rotate(45deg)}
+.menu-toggle[aria-expanded=true] span:last-child{transform:translateY(-3.25px) rotate(-45deg)}
+.mobile-nav{
+  position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:40;padding:10px;
+  border:1px solid var(--line);border-radius:14px;background:rgba(10,11,22,.96);
+  box-shadow:0 20px 50px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)
+}
+.mobile-nav a{padding:12px 13px;border-radius:8px;color:var(--muted);font-size:13px}
+.mobile-nav a[aria-current=page],.mobile-nav a:hover{color:var(--ink);background:rgba(192,165,255,.1)}
+.mobile-nav:not([hidden]){display:grid}
+@media(max-width:1080px){
+  .main-nav{gap:.85rem}
+  .nav-link{font-size:11px}
+  .connection-state{display:none}
+}
+@media(max-width:900px){
+  .main-nav{display:none}
+  .menu-toggle{display:flex}
+}
+@media(max-width:620px){
+  .topbar{width:calc(100% - 32px);gap:10px}
+  .top-actions{gap:6px}
+  .portfolio-button{display:none}
+  .header-settings{height:38px;min-height:38px;padding:0 9px}
+  .page{width:calc(100% - 32px);padding-top:26px}
+  .hero{min-height:120px}
+  .hero-mark{width:82px;height:82px;flex-basis:82px}
+  .hero-mark span{font-size:46px}
+  .brand-mark{width:41px;height:41px}
+  .brand-name{min-width:88px}
+  .brand-word-primary{font-size:14px}
+  .brand-word-secondary{font-size:6.5px}
+}
+@media(prefers-reduced-motion:reduce){
+  .mode-tab,.key,.function-grid button,.menu-toggle span{transition:none}
+}
