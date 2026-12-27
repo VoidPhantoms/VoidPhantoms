@@ -770,7 +770,7 @@
       if (!ctx) return;
       ctx.clearRect(0, 0, width, height);
       const gradient = ctx.createRadialGradient(width * .5, height * .45, 5, width * .5, height * .45, Math.max(width, height) * .7);
-      gradient.addColorStop(0, "rgba(23,84,121,.22)");
+      gradient.addColorStop(0, "rgba(116,78,151,.24)");
       gradient.addColorStop(1, "rgba(7,12,22,0)");
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, width, height);
@@ -793,7 +793,7 @@
         }
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        ctx.fillStyle = i % 5 === 0 ? "rgba(166,166,255,.78)" : "rgba(106,224,239,.72)";
+        ctx.fillStyle = i % 5 === 0 ? "rgba(255,191,128,.78)" : "rgba(192,165,255,.74)";
         ctx.fill();
       });
       for (let i = 0; i < particles.length; i++) {
@@ -804,7 +804,7 @@
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
             ctx.lineTo(b.x, b.y);
-            ctx.strokeStyle = "rgba(87,174,211," + ((1 - distance / 76) * .21).toFixed(3) + ")";
+            ctx.strokeStyle = "rgba(166,127,205," + ((1 - distance / 76) * .24).toFixed(3) + ")";
             ctx.lineWidth = .7;
             ctx.stroke();
           }
