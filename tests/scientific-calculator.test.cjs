@@ -189,7 +189,7 @@ test("application scripts parse, have a restrictive CSP and avoid dynamic code e
  assert.match(app,/navigator\.serviceWorker\.register/);
  assert.match(html,/inputmode="none"/);assert.match(html,/id="backspace-entry"/);
  assert.match(html,/id="statistics-entry-table"/);assert.match(html,/id="probability-run"/);
- assert.match(sw,/CACHE_NAME=CACHE_PREFIX\+"v4"/);assert.match(sw,/await fetch\(request\)/);
+ assert.match(sw,/CACHE_NAME=CACHE_PREFIX\+"v5"/);assert.match(sw,/await fetch\(request\)/);
  assert.equal(manifest.scope,"./");assert.equal(manifest.display,"standalone");
 });
 
@@ -312,7 +312,7 @@ test("root solvers preserve sign at tiny function scales and do not false-conver
  assert.throws(()=>Engine.newton(x=>x*x+1,0,1e-8,5),/derivative/i);
 });
 test("vector mode uses the strict component parser",()=>{
- assert.match(app,/function parseNumericVector\\(text,label\\)/);
- assert.match(app,/parseNumericVector\\(\\$\\("vector-a"\\)\\.value,"Vector A"\\)/);
+ assert.ok(app.includes("function parseNumericVector(text,label)"));
+ assert.ok(app.includes('parseNumericVector($("vector-a").value,"Vector A")'));
 });
 
