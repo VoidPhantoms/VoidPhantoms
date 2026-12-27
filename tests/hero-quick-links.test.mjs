@@ -23,12 +23,18 @@ test("both new shortcuts reuse the existing arcade button design",()=>{
 });
 
 test("hero shortcuts have accessible labels and remain same-tab links",()=>{
-  const liquid=heroActions.match(/<a\\b[^>]*href="https:\\/\\/voidphantoms\\.github\\.io\\/VoidPhantoms\\/liquid\\/"[^>]*>[\\s\\S]*?<\\/a>/)?.[0] || "";
-  const drift=heroActions.match(/<a\\b[^>]*href="https:\\/\\/voidphantoms\\.github\\.io\\/AETHER-DRIFT\\/"[^>]*>[\\s\\S]*?<\\/a>/)?.[0] || "";
-  assert.match(liquid,/aria-label="Open VoidPhantoms Liquid Canvas"/);
-  assert.match(drift,/aria-label="Play AETHER-DRIFT"/);
-  assert.doesNotMatch(liquid,/target="_blank"/);
-  assert.doesNotMatch(drift,/target="_blank"/);
+  const liquidHref='href="https://voidphantoms.github.io/VoidPhantoms/liquid/"';
+  const driftHref='href="https://voidphantoms.github.io/AETHER-DRIFT/"';
+  const liquidStart=heroActions.lastIndexOf("<a ",heroActions.indexOf(liquidHref));
+  const driftStart=heroActions.lastIndexOf("<a ",heroActions.indexOf(driftHref));
+  const liquidEnd=heroActions.indexOf("</a>",liquidStart)+4;
+  const driftEnd=heroActions.indexOf("</a>",driftStart)+4;
+  const liquid=heroActions.slice(liquidStart,liquidEnd);
+  const drift=heroActions.slice(driftStart,driftEnd);
+  assert.ok(liquid.includes('aria-label="Open VoidPhantoms Liquid Canvas"'));
+  assert.ok(drift.includes('aria-label="Play AETHER-DRIFT"'));
+  assert.ok(!liquid.includes('target="_blank"'));
+  assert.ok(!drift.includes('target="_blank"'));
 });
 
 test("hero action row wraps on smaller screens and buttons become full-width on narrow phones",()=>{
