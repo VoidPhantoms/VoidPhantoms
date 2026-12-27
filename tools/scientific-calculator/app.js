@@ -102,11 +102,8 @@ function setMode(mode){
  $("scientific-library").hidden=mode!=="scientific";
  $("panel-basic").setAttribute("aria-labelledby",target.id);
  if(mode==="graph"){resizeGraph();scheduleGraph();}
- else if(mode==="standard"||mode==="scientific"){$("expression").focus({preventScroll:true});currentValue(false);}
- else{
-  const first=$('[data-panel~="'+mode+'"] input:not([type=hidden]), [data-panel~="'+mode+'"] textarea, [data-panel~="'+mode+'"] select');
-  if(first)first.focus({preventScroll:true});
- }
+ else if(mode==="standard"||mode==="scientific"){currentValue(false);}
+ else{const panel=$(`[data-panel~="${mode}"]`);if(panel){panel.tabIndex=-1;panel.focus({preventScroll:true});}}
  announce(target.textContent.trim()+" mode selected.");
 }
 function runBasicAction(button){
@@ -250,14 +247,18 @@ function graphAnalyze(){
   let x0=xmin,y0=evaluate(ast,x0),previous=null;
   for(let i=1;i<=steps;i++){
    const x=xmin+i*dx,y=evaluate(ast,x);
-   if(Number.isFinite(y0)&&Number.isFinite(y)&&y0*y<0){try{roots.push({x:E.bisect(q=>evaluate(ast,q),x0,x,1e-8,90).root,fn:f.expression});}catch(_){}}
+   if(Number.isFinite(y0)&&Number.isFinite(y)&&y0===0){roots.push({x:x0,fn:f.expression});}
+   else if(Number.isFinite(y0)&&Number.isFinite(y)&&y===0){roots.push({x,fn:f.expression});}
+   else if(Number.isFinite(y0)&&Number.isFinite(y)&&y0*y<0){try{roots.push({x:E.bisect(q=>evaluate(ast,q),x0,x,1e-8,90).root,fn:f.expression});}catch(_){}}
    if(previous&&Number.isFinite(previous.y)&&Number.isFinite(y0)&&Number.isFinite(y)&&(y0-previous.y)*(y-y0)<0)extrema.push({x:x0,y:y0,type:y0>previous.y?"maximum":"minimum",fn:f.expression});
    previous={x:x0,y:y0};x0=x;y0=y;
   }
  });
  for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
   const a=list[i],b=list[j];let x0=xmin,y0=evaluate(a.ast,x0)-evaluate(b.ast,x0);
-  for(let k=1;k<=steps;k++){const x=xmin+k*dx,y=evaluate(a.ast,x)-evaluate(b.ast,x);if(Number.isFinite(y0)&&Number.isFinite(y)&&y0*y<0){try{const q=E.bisect(t=>evaluate(a.ast,t)-evaluate(b.ast,t),x0,x,1e-8,90).root;intersections.push({x:q,y:evaluate(a.ast,q)});}catch(_){}}x0=x;y0=y;}
+  for(let k=1;k<=steps;k++){const x=xmin+k*dx,y=evaluate(a.ast,x)-evaluate(b.ast,x);if(Number.isFinite(y0)&&Number.isFinite(y)&&y0===0){intersections.push({x:x0,y:evaluate(a.ast,x0)});}
+   else if(Number.isFinite(y0)&&Number.isFinite(y)&&y===0){intersections.push({x,y:evaluate(a.ast,x)});}
+   else if(Number.isFinite(y0)&&Number.isFinite(y)&&y0*y<0){try{const q=E.bisect(t=>evaluate(a.ast,t)-evaluate(b.ast,t),x0,x,1e-8,90).root;intersections.push({x:q,y:evaluate(a.ast,q)});}catch(_){}}x0=x;y0=y;}
  }
  const unique=arr=>arr.filter((v,i)=>arr.findIndex(w=>Math.abs(v.x-w.x)<1e-4)===i).slice(0,6);
  const rootLines=unique(roots).map(v=>v.fn+" = 0 at x ≈ "+format(v.x));
@@ -409,11 +410,16 @@ $("clear-all-data").addEventListener("click",()=>{
 });
 all("[data-memory]").forEach(button=>button.addEventListener("click",()=>memoryAction(button.dataset.memory)));
 document.addEventListener("keydown",event=>{
- const dialog=$("settings-dialog");
- if(event.key==="Escape"&&dialog.open)return;
+ const dialog=$("settings-dialog");if(event.key==="Escape"&&dialog.open)return;
  if(event.key==="Escape"){if(document.activeElement===$("expression"))clearAll();else if(state.mode!=="standard"&&state.mode!=="scientific")setMode("standard");else clearAll();return;}
- if(event.key==="Enter"&&document.activeElement===$("expression")){event.preventDefault();calculate();}
- if((event.key==="Backspace"||event.key==="Delete")&&document.activeElement!==$("expression")&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){event.preventDefault();clearEntry();}
+ const active=document.activeElement,tag=active&&active.tagName,editing=tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(active&&active.isContentEditable);
+ if((state.mode==="standard"||state.mode==="scientific")&&!editing&&!event.ctrlKey&&!event.metaKey&&!event.altKey){
+  if(/^[0-9]$/.test(event.key)||[".","+","-","*","/","^","%","(",")","!",","].includes(event.key)){event.preventDefault();insertAtCursor(event.key);return;}
+  if(event.key==="Enter"){event.preventDefault();calculate();return;}
+  if(event.key==="Backspace"||event.key==="Delete"){event.preventDefault();clearEntry();return;}
+ }
+ if(event.key==="Enter"&&active===$("expression")){event.preventDefault();calculate();}
+ if((event.key==="Backspace"||event.key==="Delete")&&active!==$("expression")&&!editing){event.preventDefault();clearEntry();}
 });
 
 /* Graph interactions */
@@ -432,7 +438,12 @@ $("graph-reset").addEventListener("click",()=>range(-10,10,-6,6));
 $("graph-apply-ranges").addEventListener("click",()=>{const values=["xmin","xmax","ymin","ymax"].map(k=>Number($("graph-"+k).value));if(!range(...values))toast("Each minimum must be smaller than its maximum.");});
 $("graph-trace-toggle").addEventListener("click",event=>{traceMode=!traceMode;event.currentTarget.setAttribute("aria-pressed",String(traceMode));event.currentTarget.textContent=traceMode?"Trace on":"Trace mode";if(!traceMode){graphPointer=null;$("graph-trace-readout").textContent="Move over the graph to inspect a coordinate.";scheduleGraph();}});
 $("graph-analyze").addEventListener("click",()=>{try{graphAnalyze();}catch(err){$("graph-analysis").textContent=err.message;}});
-const canvas=$("graph-canvas");
+const canvas=$("graph-canvas");canvas.tabIndex=0;
+canvas.addEventListener("keydown",event=>{
+ if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","+","=","-"].includes(event.key))return;event.preventDefault();
+ if(traceMode&&graphCompiled.length){const size=graphSize(),step=(graphView.xmax-graphView.xmin)*.01,cur=graphPointer?pointToValue(graphPointer,size).x:0,next=cur+(event.key==="ArrowLeft"?-step:event.key==="ArrowRight"?step:0);graphPointer={x:Math.max(0,Math.min(size.w,(next-graphView.xmin)/(graphView.xmax-graphView.xmin)*size.w)),y:size.h/2};scheduleGraph();}
+ else{const dx=(graphView.xmax-graphView.xmin)*.05,dy=(graphView.ymax-graphView.ymin)*.05,zoom=event.key==="+"||event.key==="="?0.85:event.key==="-"?1.18:1,cx=(graphView.xmin+graphView.xmax)/2,cy=(graphView.ymin+graphView.ymax)/2,hx=(graphView.xmax-graphView.xmin)*zoom/2,hy=(graphView.ymax-graphView.ymin)*zoom/2,ox=event.key==="ArrowLeft"?-dx:event.key==="ArrowRight"?dx:0,oy=event.key==="ArrowDown"?-dy:event.key==="ArrowUp"?dy:0;range(cx+ox-hx,cx+ox+hx,cy+oy-hy,cy+oy+hy);}
+});
 canvas.addEventListener("pointerdown",event=>{
  const p=graphPoint(event);
  if(traceMode){graphPointer=p;scheduleGraph();return;}

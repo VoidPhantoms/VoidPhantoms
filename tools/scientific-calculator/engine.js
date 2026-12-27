@@ -16,8 +16,8 @@ var VP_MATH_ENGINE = (function (root) {
   }
   function integer(value, label, min) {
     const n = finite(value, label);
-    if (!Number.isInteger(n) || n < (min === undefined ? 0 : min))
-      fail((label || "Value") + " must be an integer " + (min === undefined ? "greater than or equal to zero." : "of at least " + min + "."), "INTEGER_REQUIRED");
+    if (!Number.isInteger(n) || !Number.isSafeInteger(n) || n < (min === undefined ? 0 : min))
+      fail((label || "Value") + " must be a safe integer " + (min === undefined ? "greater than or equal to zero." : "of at least " + min + "."), "INTEGER_REQUIRED");
     return n;
   }
   function toRadians(value, mode) {
@@ -37,6 +37,7 @@ var VP_MATH_ENGINE = (function (root) {
       if (/^\s+/.test(rest)) { i += rest.match(/^\s+/)[0].length; continue; }
       const number = rest.match(/^(?:(?:\d+\.?\d*)|(?:\.\d+))(?:[eE][+-]?\d+)?/);
       if (number) {
+        if (rest[number[0].length] === ".") fail("A number can contain only one decimal point.", "INVALID_NUMBER");
         const value = Number(number[0]);
         if (!Number.isFinite(value)) fail("That number is outside the supported range.", "NUMBER_RANGE");
         tokens.push({type:"number",value}); i += number[0].length; continue;
@@ -49,7 +50,7 @@ var VP_MATH_ENGINE = (function (root) {
         tokens.push({type:"identifier",value:mapped}); i++; continue;
       }
       const op = {"×":"*","÷":"/","−":"-","–":"-","％":"%"}[char] || char;
-      if ("+-*/^()%!,°".includes(op)) { tokens.push({type:"symbol",value:op}); i++; continue; }
+      if ("+-*/^()%!,°,".includes(op)) { tokens.push({type:"symbol",value:op}); i++; continue; }
       fail("Unexpected character: " + char, "UNEXPECTED_CHARACTER");
     }
     return tokens;

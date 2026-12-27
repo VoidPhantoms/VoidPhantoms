@@ -44,10 +44,12 @@ function parseNumbers(text){
 function median(sorted){const n=sorted.length,m=Math.floor(n/2);return n%2?sorted[m]:(sorted[m-1]+sorted[m])/2;}
 function statistics(text){
   const values=parseNumbers(text),sorted=values.slice().sort((a,b)=>a-b),n=values.length;
-  const mean=values.reduce((s,x)=>s+x,0)/n,med=median(sorted),freq=new Map();
+  let mean=0,m2=0,count=0;
+  values.forEach(x=>{count++;const delta=x-mean;mean+=delta/count;m2+=delta*(x-mean);});
+  const med=median(sorted),freq=new Map();
   values.forEach(x=>freq.set(x,(freq.get(x)||0)+1));
   const maxFreq=Math.max(...freq.values()),modes=maxFreq===1?[]:[...freq].filter(x=>x[1]===maxFreq).map(x=>x[0]);
-  const variance=values.reduce((s,x)=>s+(x-mean)**2,0)/n,sample=n>1?variance*n/(n-1):null;
+  const variance=m2/n,sample=n>1?m2/(n-1):null;
   const lower=sorted.slice(0,Math.floor(n/2)),upper=sorted.slice(Math.ceil(n/2));const q1=lower.length?median(lower):med,q3=upper.length?median(upper):med;
   const regressionRows=Array.from(freq).sort((a,b)=>a[0]-b[0]).map(([value,count])=>({value,count}));
   return {count:n,mean,median:med,modes,min:sorted[0],max:sorted[n-1],range:sorted[n-1]-sorted[0],q1,q3,iqr:q3-q1,
@@ -56,16 +58,16 @@ function statistics(text){
 function regression(text){
   const pairs=String(text).split(/[\n;]+/).map(s=>s.trim()).filter(Boolean).map(line=>line.split(/[,\s]+/).map(Number));
   if(pairs.length<2||pairs.length>5000||pairs.some(p=>p.length!==2||p.some(v=>!Number.isFinite(v))))throw new Error("Enter 2–5,000 valid x,y pairs, one pair per line.");
-  const n=pairs.length,mx=pairs.reduce((s,p)=>s+p[0],0)/n,my=pairs.reduce((s,p)=>s+p[1],0)/n;
-  const sxx=pairs.reduce((s,p)=>s+(p[0]-mx)**2,0),syy=pairs.reduce((s,p)=>s+(p[1]-my)**2,0),sxy=pairs.reduce((s,p)=>s+(p[0]-mx)*(p[1]-my),0);
+  const n=pairs.length;let mx=0,my=0,sxx=0,syy=0,sxy=0,count=0;
+  pairs.forEach(([x,y])=>{count++;const dx=x-mx,dy=y-my;mx+=dx/count;my+=dy/count;sxx+=dx*(x-mx);syy+=dy*(y-my);sxy+=dx*(y-my);});
   if(sxx===0||syy===0)throw new Error("Regression requires variation in both x and y.");
   const slope=sxy/sxx,intercept=my-slope*mx,r=sxy/Math.sqrt(sxx*syy);
   return {count:n,slope,intercept,r,rSquared:r*r};
 }
-function C(re,im){return {re:Number(re),im:Number(im)};}
+function C(re,im){const real=Number(re),imaginary=Number(im);if(!Number.isFinite(real)||!Number.isFinite(imaginary))throw new Error("Complex result exceeds the supported numeric range.");return {re:real,im:imaginary};}
 const cAdd=(a,b)=>C(a.re+b.re,a.im+b.im),cSub=(a,b)=>C(a.re-b.re,a.im-b.im);
 const cMul=(a,b)=>C(a.re*b.re-a.im*b.im,a.re*b.im+a.im*b.re);
-const cAbs=a=>Math.hypot(a.re,a.im),cArg=a=>Math.atan2(a.im,a.re);
+const cAbs=a=>Math.hypot(a.re,a.im),cArg=a=>{if(a.re===0&&a.im===0)throw new Error("The argument of zero is undefined.");return Math.atan2(a.im,a.re);};
 function cDiv(a,b){const scale=Math.max(Math.abs(b.re),Math.abs(b.im));if(scale===0)throw new Error("Cannot divide by complex zero.");const cr=b.re/scale,ci=b.im/scale,den=cr*cr+ci*ci,ar=a.re/scale,ai=a.im/scale;const re=(ar*cr+ai*ci)/den,im=(ai*cr-ar*ci)/den;if(!Number.isFinite(re)||!Number.isFinite(im))throw new Error("Complex division exceeded the supported numeric range.");return C(re,im);}
 function cPow(a,b){if(cAbs(a)===0){if(b.re>0&&b.im===0)return C(0,0);throw new Error("Zero cannot be raised to this complex power.");}const r=cAbs(a),t=cArg(a),lr=Math.log(r),m=Math.exp(b.re*lr-b.im*t),p=b.im*lr+b.re*t;return C(m*Math.cos(p),m*Math.sin(p));}
 function complexOperation(ar,ai,br,bi,op,angleMode){
@@ -77,7 +79,7 @@ function complexOperation(ar,ai,br,bi,op,angleMode){
   else if(op==="modulus")z=C(cAbs(a),0);
   else if(op==="argument"){const arg=cArg(a);z=C(angleMode==="DEG"?arg*180/Math.PI:angleMode==="GRAD"?arg*200/Math.PI:arg,0);}
   else throw new Error("Unknown complex operation.");
-  return {value:z,modulus:cAbs(z),argument:cArg(z),conjugate:C(z.re,-z.im)};
+  return {value:z,modulus:cAbs(z),argument:cAbs(z)===0?null:cArg(z),conjugate:C(z.re,-z.im)};
 }
 function complexFormat(z,settings){
   const re=fmt(Object.is(z.re,-0)?0:z.re,settings),im=fmt(Math.abs(Object.is(z.im,-0)?0:z.im),settings);
@@ -139,7 +141,7 @@ function vectorOperation(a,b,op){
   throw new Error("Unknown vector operation.");
 }
 function parseBigInt(text,base){
-  let s=String(text).trim().replace(/_/g,"");if(!s)throw new Error("Enter an integer.");let sign=1n;
+  let s=String(text).trim().replace(/_/g,"");if(!s)throw new Error("Enter an integer.");if(s.length>128)throw new Error("Integer input is too long (maximum 128 characters).");let sign=1n;
   if(s[0]==="-"){sign=-1n;s=s.slice(1);}else if(s[0]==="+")s=s.slice(1);
   s=s.replace(/^0[xob]/i,"");if(!s)throw new Error("Enter digits.");
   const chars="0123456789abcdef";let n=0n;
@@ -151,7 +153,7 @@ function programmer(aText,bText,base,bits,op){
   if((op==="left"||op==="right")&&b<0n)throw new Error("Shift count must not be negative.");
   const x=((a%mod)+mod)%mod&mask,y=((b%mod)+mod)%mod&mask;let z;
   if(op==="and")z=x&y;else if(op==="or")z=x|y;else if(op==="xor")z=x^y;
-  else if(op==="not")z=(~x)&mask;else if(op==="left")z=y>=BigInt(bits)?0n:(x<<y)&mask;else if(op==="right")z=y>=BigInt(bits)?0n:x>>y;else z=x;
+  else if(op==="not")z=(~x)&mask;else if(op==="left")z=b>=BigInt(bits)?0n:(x<<b)&mask;else if(op==="right")z=b>=BigInt(bits)?0n:x>>b;else z=x;
   return {value:z,binary:"0b"+z.toString(2).padStart(bits,"0"),octal:"0o"+z.toString(8),decimal:z.toString(10),hex:"0x"+z.toString(16).toUpperCase(),bits};
 }
 function differentiate(source,x,h,angleMode){
@@ -173,11 +175,12 @@ function summation(source,start,end,kind){
 }
 function fraction(value,maxDenominator){
   if(!Number.isFinite(value))throw new Error("Enter a finite value.");
-  const max=Math.max(1,Math.min(1000000,Number(maxDenominator)||1000000)),sign=value<0?-1:1;let x=Math.abs(value),h1=1,h0=0,k1=0,k0=1;
-  for(let i=0;i<32;i++){const a=Math.floor(x),h=a*h1+h0,k=a*k1+k0;if(k>max)break;h0=h1;h1=h;k0=k1;k1=k;const rest=x-a;if(rest<1e-13)break;x=1/rest;}
-  const gcd=(a,b)=>{while(b){const t=a%b;a=b;b=t;}return a||1;},g=gcd(h1,k1);
-  const p=sign*h1/g,q=k1/g,whole=Math.trunc(p/q),remainder=Math.abs(p%q);
-  return {numerator:p,denominator:q,proper:p+"/"+q,mixed:whole&&remainder?whole+" "+remainder+"/"+q:p+"/"+q,decimal:value};
+  if(Math.abs(value)>Number.MAX_SAFE_INTEGER)throw new Error("Fraction conversion is limited to values within the safe-integer range.");
+  const max=Math.max(1,Math.min(1000000,Math.floor(Number(maxDenominator)||1000000))),sign=value<0?-1n:1n;let x=Math.abs(value),h1=1n,h0=0n,k1=0n,k0=1n;
+  for(let i=0;i<48;i++){const part=Math.floor(x);if(!Number.isSafeInteger(part))break;const term=BigInt(part),h=term*h1+h0,k=term*k1+k0;if(k>BigInt(max))break;h0=h1;h1=h;k0=k1;k1=k;const rest=x-part;if(rest<1e-14)break;x=1/rest;}
+  const gcd=(a,b)=>{while(b){const t=a%b;a=b;b=t;}return a||1n;},g=gcd(h1,k1);
+  const p=sign*h1/g,q=k1/g,whole=p/q,remainder=p<0n?-(p%q):p%q;
+  return {numerator:Number(p),denominator:Number(q),proper:p+"/"+q,mixed:whole!==0n&&remainder!==0n?whole+" "+remainder+"/"+q:p+"/"+q,decimal:value};
 }
 function advanced(source,task,args){
   if(task==="differentiate")return differentiate(source,args.x,args.step,args.angleMode);
