@@ -221,12 +221,12 @@ async function loadPublicCommitSummary() {
   } catch { /* Storage can be unavailable in private browsing; fetch normally. */ }
 
   try {
-    const result = await githubGet("/search/commits?q=author%3AVoidPhantoms&sort=committer-date&order=desc&per_page=100");
+    const result = await githubGet("/search/commits?q=author%3AVoidPhantoms&sort=author-date&order=desc&per_page=100");
     const summary = {
       totalCount: Number.isInteger(result.total_count) ? result.total_count : null,
       incomplete: result.incomplete_results === true,
       items: (Array.isArray(result.items) ? result.items : []).map(item => ({
-        date: item.commit?.committer?.date || item.commit?.author?.date || null,
+        date: item.commit?.author?.date || item.commit?.committer?.date || null,
         repository: item.repository?.full_name || "",
         message: String(item.commit?.message || "").split("\n")[0].slice(0, 160),
         url: typeof item.html_url === "string" && item.html_url.startsWith("https://github.com/")
