@@ -192,7 +192,7 @@ test("application scripts parse, have a restrictive CSP and avoid dynamic code e
  assert.match(app,/navigator\.serviceWorker\.register/);
  assert.match(html,/inputmode="none"/);assert.match(html,/id="backspace-entry"/);
  assert.match(html,/id="statistics-entry-table"/);assert.match(html,/id="probability-run"/);
- assert.match(sw,/CACHE_NAME=CACHE_PREFIX\+"v6"/);assert.match(sw,/await fetch\(request\)/);
+ assert.match(sw,/CACHE_NAME=CACHE_PREFIX\+"v7"/);assert.match(sw,/await fetch\(request\)/);
  assert.match(html,/id="cosmic-background"/);assert.match(html,/id="argument-separator"/);
  assert.match(html,/data-insert="npr\(" data-args="2"/);
  assert.match(app,/function insertFunction\(button\)/);assert.match(app,/function insertArgumentSeparator\(\)/);
