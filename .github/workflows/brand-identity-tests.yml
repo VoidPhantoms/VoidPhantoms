@@ -1,0 +1,33 @@
+name: Brand Identity Regression Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "brand-identity.css"
+      - "tests/brand-identity.test.mjs"
+      - ".github/workflows/brand-identity-tests.yml"
+  pull_request:
+    paths:
+      - "index.html"
+      - "brand-identity.css"
+      - "tests/brand-identity.test.mjs"
+      - ".github/workflows/brand-identity-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  brand-identity:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run brand identity regression tests
+        run: node --test tests/brand-identity.test.mjs

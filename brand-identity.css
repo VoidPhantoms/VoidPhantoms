@@ -1,0 +1,84 @@
+/* VOIDPHANTOMS / SIGNATURE IDENTITY
+   A focused wordmark layer. Existing site typography, palette, background and motion stay intact.
+*/
+.brand{
+  gap:.86rem;
+}
+.brand-mark{
+  width:43px;
+  height:43px;
+  border:1px solid rgba(227,220,255,.34);
+  border-radius:14px;
+  box-shadow:
+    0 0 30px rgba(115,132,255,.22),
+    0 0 12px rgba(34,211,238,.1),
+    inset 0 1px 0 rgba(255,255,255,.72),
+    inset 0 -8px 18px rgba(69,47,114,.13);
+}
+.brand-logo{
+  width:29px;
+  height:29px;
+  filter:drop-shadow(0 1px 6px rgba(12,15,32,.22));
+}
+.brand-name{
+  display:grid;
+  align-content:center;
+  justify-items:start;
+  gap:3px;
+  min-width:94px;
+  line-height:1;
+}
+.brand-word-primary{
+  display:block;
+  color:#f4f2ff;
+  font:800 15px/.94 "Sora","Space Grotesk",system-ui,sans-serif;
+  letter-spacing:.145em;
+  text-shadow:0 0 22px rgba(190,168,255,.17);
+}
+.brand-word-secondary{
+  display:block;
+  padding-left:2px;
+  color:#9ddff0;
+  font:700 7px/1.2 "Sora","Space Grotesk",system-ui,sans-serif;
+  letter-spacing:.31em;
+}
+.identity-line div{
+  gap:4px;
+}
+.identity-wordmark{
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:.38rem;
+  min-height:19px;
+  color:#f6f2ff;
+  line-height:1;
+}
+.identity-wordmark span:first-child{
+  color:#f4f0ff;
+  font:800 16px/1 "Sora","Space Grotesk",system-ui,sans-serif;
+  letter-spacing:.12em;
+  text-shadow:0 0 24px rgba(192,165,255,.16);
+}
+.identity-wordmark span:last-child{
+  color:#c6b4ff;
+  font:700 10px/1 "Sora","Space Grotesk",system-ui,sans-serif;
+  letter-spacing:.22em;
+}
+.brand:focus-visible{
+  outline:2px solid #9ee7ff;
+  outline-offset:5px;
+  border-radius:9px;
+}
+@media(max-width:420px){
+  .brand-mark{width:41px;height:41px}
+  .brand-name{min-width:88px}
+  .brand-word-primary{font-size:14px}
+  .brand-word-secondary{font-size:6.5px}
+  .identity-wordmark{gap:.3rem}
+  .identity-wordmark span:first-child{font-size:15px}
+  .identity-wordmark span:last-child{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+  .brand-mark{transition:none}
+}
