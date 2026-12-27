@@ -311,3 +311,5 @@ body{background-color:var(--vp-obsidian)}
   .prime-stack-layer{transition:none}
   .prime-build-visual,.prime-build-card,.prime-principle{scroll-behavior:auto}
 }
+
+.prime-chart-empty{margin:.45rem 0 0;color:#72839a;font-size:9px;line-height:1.65}
