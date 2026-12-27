@@ -4,7 +4,7 @@ const CACHE_NAME=CACHE_PREFIX+"v9";
 const THREE_URL="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js";
 const CORE=[
   "./",
-  "./calculator.css?v=5",
+  "./calculator.css?v=6",
   "./engine.js?v=4",
   "./modules.js?v=4",
   "./app.js?v=5",
