@@ -20,7 +20,7 @@ test("nine distinct calculator modes are discoverable and have matching panels",
  const modes=["standard","scientific","graph","equation","statistics","complex","matrix","programmer","advanced"];
  for(const mode of modes){
   assert.match(html,new RegExp('data-mode="'+mode+'"'));
-  const panelModes=[...html.matchAll(/data-panel="([^"]+)"/g)].map(match=>match[1].split(/\\s+/));
+  const panelModes=[...html.matchAll(/data-panel="([^"]+)"/g)].map(match=>match[1].trim().split(/\s+/));
   assert.ok(panelModes.some(values=>values.includes(mode)),"panel missing: "+mode);
  }
  assert.equal((html.match(/role="tab" data-mode=/g)||[]).length,9);
