@@ -200,7 +200,7 @@ test("all literal DOM ids referenced by the application exist",()=>{
 });
 
 test("offline cache precaches all local calculator modules and uses no external font or script CDN",()=>{
- for(const file of ["calculator.css?v=1","engine.js?v=1","modules.js?v=1","app.js?v=1","manifest.webmanifest"])assert.ok(sw.includes(file));
+ for(const file of ["calculator.css?v=2","engine.js?v=2","modules.js?v=2","app.js?v=2","manifest.webmanifest"])assert.ok(sw.includes(file));
  assert.doesNotMatch(html,/https?:\/\/(?:cdn|unpkg|cdnjs|fonts\.googleapis)/i);
 });
 
@@ -299,8 +299,8 @@ test("summation rejects unsafe integer bounds and numerical integration rejects 
 
 test("local persistence loading is bounded and validates setting values",()=>{
  assert.match(app,/loadedHistory= safeRead|loadedHistory=safeRead/);
- assert.match(app,/item\\.expression\\.length<=1000/);
- assert.match(app,/loadedSettings&&\\["dark","light"\\]/);
- assert.match(app,/file\\.size>2\\*1024\\*1024/);
+ assert.match(app,/item\.expression\.length<=1000/);
+ assert.match(app,/loadedSettings&&\["dark","light"\]/);
+ assert.match(app,/file\.size>2\*1024\*1024/);
 });
 
