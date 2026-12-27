@@ -1045,8 +1045,6 @@
           item.setAttribute("aria-pressed", String(item === button)));
         if (sideControl) sideControl.hidden = nextMode !== "computer";
         resetScores();
-        if (gameStatus) gameStatus.textContent = nextMode === "local"
-          ? "Two-player mode. Player X starts." : "Computer mode. You play as X.";
       });
     });
 
@@ -1058,8 +1056,6 @@
         $$("[data-player-mark]", gameRoot).forEach(item =>
           item.setAttribute("aria-pressed", String(item === button)));
         resetScores();
-        if (gameStatus) gameStatus.textContent = nextMark === "O"
-          ? "Computer starts with X." : "Your turn — X";
       });
     });
 
