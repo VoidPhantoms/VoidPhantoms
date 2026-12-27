@@ -118,3 +118,35 @@ test("unknown routes return 404 without calling inference", async () => {
   assert.equal(response.status, 404);
   assert.equal(calls.some((call) => call.type === "ai"), false);
 });
+
+ 
+test("chat rejects a conversation that ends with an assistant message", async () => {
+  const { env, calls } = makeEnv();
+  const response = await worker.fetch(chatRequest(JSON.stringify({
+    messages: [
+      { role: "user", content: "Hello" },
+      { role: "assistant", content: "Hi there" }
+    ]
+  })), env);
+  assert.equal(response.status, 400);
+  assert.equal(calls.some((call) => call.type === "ai"), false);
+});
+
+test("chat rejects a payload larger than the byte cap", async () => {
+  const { env } = makeEnv();
+  const response = await worker.fetch(chatRequest(JSON.stringify({
+    messages: [{ role: "user", content: "x".repeat(13000) }]
+  })), env);
+  assert.equal(response.status, 413);
+});
+
+test("chat reports inference failures without exposing exception details", async () => {
+  const { env } = makeEnv({ aiError: true });
+  const response = await worker.fetch(chatRequest(JSON.stringify({
+    messages: [{ role: "user", content: "Hello" }]
+  })), env);
+  const body = await response.json();
+  assert.equal(response.status, 503);
+  assert.match(body.error, /temporarily unavailable/);
+  assert.equal(JSON.stringify(body).includes("simulated inference failure"), false);
+});
