@@ -1,0 +1,335 @@
+/* VOIDPHANTOMS PRIME — Motion System v2
+   Cinematic page choreography, scroll feedback and pointer-driven depth.
+   The cosmic background and Void AI assistant are intentionally independent. */
+
+:root {
+  --vp-scroll-progress: 0;
+  --vp-motion-ease: cubic-bezier(.22, 1, .36, 1);
+}
+
+/* A thin progress trace makes long-page navigation feel connected. */
+body::before {
+  content: "";
+  position: fixed;
+  z-index: 80;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  pointer-events: none;
+  transform: scaleX(var(--vp-scroll-progress));
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, #78e9f5 0%, #a58cff 54%, #f4b4dd 100%);
+  box-shadow: 0 0 12px rgba(120, 233, 245, .42);
+}
+
+/* Navigation indicator follows the currently observed section. */
+.vp-motion-ready .main-nav .nav-link {
+  position: relative;
+  isolation: isolate;
+}
+.vp-motion-ready .main-nav .nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -9px;
+  height: 1px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #79e9f4, #aa91ff);
+  box-shadow: 0 0 10px rgba(121, 233, 244, .45);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .26s var(--vp-motion-ease), opacity .26s;
+  opacity: 0;
+}
+.vp-motion-ready .main-nav .nav-link:hover::after,
+.vp-motion-ready .main-nav .nav-link.active::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+/* Opening sequence: one deliberate entrance rather than repeated idle loops. */
+@keyframes vp-motion-copy {
+  0% { opacity: 0; transform: translate3d(0, 24px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes vp-motion-title {
+  0% {
+    opacity: 0;
+    transform: perspective(900px) translate3d(0, 34px, 0) rotateX(9deg);
+    clip-path: inset(0 0 24% 0);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(900px) translate3d(0, 0, 0) rotateX(0);
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes vp-motion-scene {
+  0% {
+    opacity: 0;
+    transform: perspective(1300px) translate3d(0, 20px, 0) rotateY(-3deg) scale(.975);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1300px) translate3d(0, 0, 0) rotateY(0) scale(1);
+  }
+}
+@keyframes vp-motion-note {
+  0% { opacity: 0; transform: translate3d(-18px, 8px, 0) rotate(-2deg); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0); }
+}
+@keyframes vp-motion-stat {
+  0% { opacity: .45; transform: translate3d(0, 8px, 0) scale(.96); }
+  70% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.025); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+.vp-motion-ready .hero-copy > .availability {
+  animation: vp-motion-copy .62s var(--vp-motion-ease) .03s both;
+}
+.vp-motion-ready .hero-copy > .eyebrow {
+  animation: vp-motion-copy .68s var(--vp-motion-ease) .1s both;
+}
+.vp-motion-ready .hero-copy > h1 {
+  transform-origin: 0 100%;
+  animation: vp-motion-title .9s var(--vp-motion-ease) .15s both;
+}
+.vp-motion-ready .hero-copy > h1 > span {
+  display: inline-block;
+  animation: vp-motion-copy .72s var(--vp-motion-ease) .29s both;
+}
+.vp-motion-ready .hero-copy > .hero-lede {
+  animation: vp-motion-copy .72s var(--vp-motion-ease) .34s both;
+}
+.vp-motion-ready .hero-copy > .hero-actions {
+  animation: vp-motion-copy .72s var(--vp-motion-ease) .43s both;
+}
+.vp-motion-ready .hero-copy > .identity-line {
+  animation: vp-motion-copy .72s var(--vp-motion-ease) .52s both;
+}
+.vp-motion-ready .hero-visual {
+  transform-origin: 52% 48%;
+  animation: vp-motion-scene 1.1s var(--vp-motion-ease) .18s both;
+}
+.vp-motion-ready .hero-visual .visual-note {
+  animation: vp-motion-note .72s var(--vp-motion-ease) .76s both;
+}
+.vp-motion-ready .metric strong.vp-metric-ping {
+  animation: vp-motion-stat .72s var(--vp-motion-ease) both;
+}
+
+/* A responsive light field follows the pointer over the existing 3D stage. */
+.vp-motion-ready .hero-visual::before {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  inset: -8%;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 280px 240px at var(--vp-hero-spot-x, 68%) var(--vp-hero-spot-y, 34%), rgba(120, 233, 245, .13), transparent 72%),
+    radial-gradient(ellipse 220px 190px at calc(var(--vp-hero-spot-x, 68%) - 12%) calc(var(--vp-hero-spot-y, 34%) + 14%), rgba(165, 140, 255, .1), transparent 74%);
+  mix-blend-mode: screen;
+  transition: opacity .24s ease-out;
+}
+.vp-motion-ready .hero-visual.is-pointing::before { opacity: 1; }
+
+/* Scroll reveals use a single observer and a restrained depth cue. */
+.vp-motion-ready .vp-motion-reveal {
+  opacity: 0;
+  transform: translate3d(0, 30px, 0) scale(.986);
+  transition:
+    opacity .76s var(--vp-motion-ease),
+    transform .76s var(--vp-motion-ease);
+  transition-delay: calc(var(--vp-motion-order, 0) * 72ms);
+  will-change: opacity, transform;
+}
+.vp-motion-ready .vp-motion-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  will-change: auto;
+}
+
+/* Project art keeps its existing layered parallax and gains a tactile card tilt. */
+.vp-motion-ready .project-card {
+  position: relative;
+  transform-style: preserve-3d;
+  transition:
+    transform .38s var(--vp-motion-ease),
+    border-color .28s ease,
+    box-shadow .28s ease;
+}
+.vp-motion-ready .project-card::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--vp-card-spot-x, 50%) var(--vp-card-spot-y, 50%),
+    rgba(120, 233, 245, .14),
+    rgba(165, 140, 255, .055) 23%,
+    transparent 54%
+  );
+  transition: opacity .22s ease-out;
+}
+.vp-motion-ready .project-card.is-pointing::before { opacity: 1; }
+.vp-motion-ready .project-card:hover {
+  transform:
+    perspective(1200px)
+    rotateX(var(--vp-card-tilt-y, 0deg))
+    rotateY(var(--vp-card-tilt-x, 0deg))
+    translate3d(0, -4px, 0);
+}
+
+/* Magnetic response is deliberately small: it confirms the pointer, not the click. */
+.vp-motion-ready .hero-actions .button:hover,
+.vp-motion-ready .about-cta:hover,
+.vp-motion-ready .closing .button-primary:hover {
+  transform: translate3d(var(--vp-magnet-x, 0px), calc(var(--vp-magnet-y, 0px) - 2px), 0);
+}
+.vp-motion-ready .hero-actions .button:active,
+.vp-motion-ready .about-cta:active,
+.vp-motion-ready .closing .button-primary:active {
+  transform: translate3d(var(--vp-magnet-x, 0px), var(--vp-magnet-y, 0px), 0) scale(.985);
+}
+
+/* Pause is global and returns partially revealed content to a readable resting state. */
+.vp-motion-paused .hero-copy > *,
+.vp-motion-paused .hero-copy > h1 > span,
+.vp-motion-paused .hero-visual,
+.vp-motion-paused .hero-visual .visual-note {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  clip-path: none !important;
+}
+.vp-motion-paused .vp-motion-reveal,
+.vp-motion-paused .reveal {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+.vp-motion-paused .hero-visual::before,
+.vp-motion-paused .project-card::before { opacity: 0 !important; }
+.vp-motion-paused .project-card,
+.vp-motion-paused .hero-actions .button,
+.vp-motion-paused .about-cta,
+.vp-motion-paused .closing .button-primary {
+  transform: none !important;
+  transition: none !important;
+}
+.vp-motion-paused .art-library .art-orbit,
+.vp-motion-paused .art-library .art-orbit-two,
+.vp-motion-paused .art-campus .campus-orbit,
+.vp-motion-paused .art-orrery .orrery-ring,
+.vp-motion-paused .metric strong.vp-metric-ping {
+  animation-play-state: paused !important;
+}
+.vp-motion-paused .project-art .art-core,
+.vp-motion-paused .project-art .campus-building,
+.vp-motion-paused .project-art .orrery-sun,
+.vp-motion-paused .project-art .console-window,
+.vp-motion-paused .project-art .art-orbit,
+.vp-motion-paused .project-art .campus-orbit,
+.vp-motion-paused .project-art .orrery-ring {
+  translate: none !important;
+  transition: none !important;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .vp-motion-ready .hero-visual::before,
+  .vp-motion-ready .project-card::before { display: none; }
+  .vp-motion-ready .project-card,
+  .vp-motion-ready .project-card:hover { transform: none; }
+}
+@media (max-width: 760px) {
+  .vp-motion-ready .hero-visual { animation-duration: .9s; }
+  .vp-motion-ready .vp-motion-reveal { transform: translate3d(0, 20px, 0); }
+  .vp-motion-ready .main-nav .nav-link::after { display: none; }
+  body::before { height: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body::before { box-shadow: none; }
+  .vp-motion-ready .hero-copy > *,
+  .vp-motion-ready .hero-visual,
+  .vp-motion-ready .hero-visual .visual-note,
+  .vp-motion-ready .hero-copy > h1 > span,
+  .vp-motion-ready .vp-motion-reveal,
+  .vp-motion-ready .project-card,
+  .vp-motion-ready .project-card::before,
+  .vp-motion-ready .hero-visual::before {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+    will-change: auto !important;
+  }
+  .vp-motion-ready .main-nav .nav-link::after { transition: none; }
+}
+
+/* Existing project-art orbit and layered parallax motions retained. */
+@keyframes vp-orbit-library-a {
+  from { transform: rotate(-32deg) rotate(0deg); }
+  to { transform: rotate(-32deg) rotate(360deg); }
+}
+@keyframes vp-orbit-library-b {
+  from { transform: rotate(49deg) rotate(0deg); }
+  to { transform: rotate(49deg) rotate(-360deg); }
+}
+@keyframes vp-orbit-campus {
+  from { transform: rotate(-24deg) rotate(0deg); }
+  to { transform: rotate(-24deg) rotate(360deg); }
+}
+@keyframes vp-orrery-one {
+  from { transform: rotateX(67deg) rotateZ(-25deg); }
+  to { transform: rotateX(67deg) rotateZ(335deg); }
+}
+@keyframes vp-orrery-two {
+  from { transform: rotateX(67deg) rotateZ(46deg); }
+  to { transform: rotateX(67deg) rotateZ(406deg); }
+}
+@keyframes vp-orrery-three {
+  from { transform: rotateY(70deg) rotateZ(-40deg); }
+  to { transform: rotateY(70deg) rotateZ(320deg); }
+}
+.vp-motion-ready .art-library .art-orbit {
+  animation: vp-orbit-library-a 34s linear infinite;
+}
+.vp-motion-ready .art-library .art-orbit-two {
+  animation: vp-orbit-library-b 42s linear infinite;
+}
+.vp-motion-ready .art-campus .campus-orbit {
+  animation: vp-orbit-campus 46s linear infinite;
+}
+.vp-motion-ready .art-orrery .ring-one {
+  animation: vp-orrery-one 42s linear infinite;
+}
+.vp-motion-ready .art-orrery .ring-two {
+  animation: vp-orrery-two 54s linear infinite;
+}
+.vp-motion-ready .art-orrery .ring-three {
+  animation: vp-orrery-three 62s linear infinite;
+}
+.vp-motion-ready .project-art .art-core,
+.vp-motion-ready .project-art .campus-building,
+.vp-motion-ready .project-art .orrery-sun,
+.vp-motion-ready .project-art .console-window {
+  translate: var(--vp-art-core-x, 0px) var(--vp-art-core-y, 0px);
+  transition: translate .22s var(--vp-motion-ease);
+}
+.vp-motion-ready .project-art .art-orbit,
+.vp-motion-ready .project-art .campus-orbit,
+.vp-motion-ready .project-art .orrery-ring {
+  translate: var(--vp-art-ring-x, 0px) var(--vp-art-ring-y, 0px);
+  transition: translate .28s var(--vp-motion-ease);
+}
+.vp-motion-ready .project-card:focus-within .project-art .art-core,
+.vp-motion-ready .project-card:hover .project-art .art-core {
+  filter: brightness(1.12);
+}
