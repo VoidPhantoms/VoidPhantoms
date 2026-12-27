@@ -193,6 +193,8 @@ test("settings and history persist, local data can be cleared and accessibility 
   for(const theme of ["light","dark"]){
    await page.locator("#open-settings").click();
    await page.locator("#setting-theme").selectOption(theme);
+   await page.waitForFunction(expected=>document.body.dataset.theme===expected,theme);
+   assert.equal(await page.locator("body").getAttribute("data-theme"),theme);
    await page.locator("#close-settings").click();
    const toastContrast=await page.locator("#toast").evaluate(element=>{
     const styles=getComputedStyle(element);
