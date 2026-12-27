@@ -6,7 +6,14 @@ const status=document.getElementById('status');
 const hint=document.getElementById('hint');
 const pauseButton=document.getElementById('pause');
 const resetButton=document.getElementById('reset');
+const colorPicker=document.getElementById('custom-color');
+const swatches=[...document.querySelectorAll('.ink-swatch')];
+const brushSize=document.getElementById('brush-size');
+const brushReadout=document.getElementById('brush-readout');
+const selectedInk=document.getElementById('selected-ink');
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+let selectedColor=[125/255,235/255,1];
+let brushScale=1;
 let renderer,scene,camera,mesh,texture,material,raf=0,paused=reducedMotion.matches,ready=false,lastTime=0,elapsed=0;
 const fluid=new FluidField(window.innerWidth,window.innerHeight);
 const pointer={down:false,px:0,py:0};
@@ -44,12 +51,14 @@ const fragmentShader=`
     float spec=pow(max(dot(reflect(-L,N),V),0.0),54.0);
     float broad=pow(max(dot(reflect(-L,N),V),0.0),13.0);
     float fresnel=pow(1.0-max(dot(N,V),0.0),3.0);
-    float dye=max(f.g,f.b);
-    vec3 deep=vec3(.025,.018,.060),violet=vec3(.34,.19,.62);
-    vec3 cyan=vec3(.10,.54,.66),amber=vec3(.70,.34,.18);
-    vec3 base=mix(deep,violet,clamp(f.g*.95,0.0,.9));
-    base=mix(base,cyan,clamp(f.b*.72,0.0,.68));
-    base=mix(base,amber,clamp((f.g-f.b)*.42,0.0,.42));
+    vec3 pigment=f.gba;
+    float pigmentPeak=max(max(pigment.r,pigment.g),pigment.b);
+    float dye=clamp(pigmentPeak*1.9,0.0,.9);
+    vec3 pigmentColor=pigment/max(pigmentPeak,.0001);
+    vec3 deep=vec3(.018,.014,.038),violet=vec3(.22,.13,.42);
+    vec3 base=mix(deep,violet,.18);
+    base=mix(base,pigmentColor,dye);
+    base+=vec3(.012,.018,.04)*(1.0-dye);
     float contour=sin((vUv.x*3.0+vUv.y*2.0+uTime*.018)*18.0+vHeight*7.0)*.5+.5;
     base+=vec3(.045,.035,.09)*contour*(.18+dye*.22);
     vec3 color=base*(.52+diffuse*.52)+vec3(.30,.23,.50)*broad*.32;
@@ -86,21 +95,50 @@ function resize(){
   camera.top=5.4;camera.bottom=-5.4;camera.updateProjectionMatrix();draw();
 }
 function reset(){fluid.reset();upload();draw();if(!paused)setRunning();}
-function down(e){
-  pointer.down=true;pointer.px=e.clientX/window.innerWidth;pointer.py=e.clientY/window.innerHeight;
-  canvas.setPointerCapture?.(e.pointerId);fluid.splat(pointer.px,pointer.py,0,0,1.1);
+function paint(x,y,dx,dy,strength=1){
+  fluid.splat(x,y,dx,dy,strength,selectedColor,brushScale);
   if(paused){fluid.step(1/60);fluid.writeTexture(elapsed);upload();draw();}
+}
+function down(e){
+  if(e.button!==undefined&&e.button!==0)return;
+  pointer.down=true;pointer.px=e.clientX/window.innerWidth;pointer.py=e.clientY/window.innerHeight;
+  canvas.setPointerCapture?.(e.pointerId);
+  paint(pointer.px,pointer.py,0,0,1.1);
   hint.classList.add('hidden');
 }
 function move(e){
   if(!pointer.down)return;
   const x=e.clientX/window.innerWidth,y=e.clientY/window.innerHeight;
   const dx=x-pointer.px,dy=y-pointer.py;
-  if(Math.abs(dx)+Math.abs(dy)>.0005)fluid.splat(x,y,dx,dy,1);
+  const distance=Math.hypot(dx,dy);
+  if(distance>.00035)paint(x,y,dx,dy,Math.min(1.45,.78+distance*22));
   pointer.px=x;pointer.py=y;
-  if(paused){fluid.step(1/60);fluid.writeTexture(elapsed);upload();draw();}
 }
 function up(){pointer.down=false;}
+function hexToRgb(hex){
+  const value=Number.parseInt(hex.replace('#',''),16);
+  return [(value>>16&255)/255,(value>>8&255)/255,(value&255)/255];
+}
+function selectInk(hex,name,sourceButton=null){
+  selectedColor=hexToRgb(hex);
+  colorPicker.value=hex;
+  selectedInk.replaceChildren();
+  const label=document.createElement('span');
+  label.textContent=name.toUpperCase();
+  const value=document.createElement('b');
+  value.textContent=hex.toUpperCase();
+  selectedInk.append(label,value);
+  swatches.forEach(button=>{
+    const active=button===sourceButton;
+    button.classList.toggle('is-active',active);
+    button.setAttribute('aria-pressed',String(active));
+  });
+  document.documentElement.style.setProperty('--selected-ink',hex);
+}
+function updateBrush(){
+  brushScale=Number(brushSize.value);
+  brushReadout.textContent=Math.round(brushScale*100)+'%';
+}
 
 try{
   renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});
@@ -124,6 +162,13 @@ try{
   canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
   pauseButton.addEventListener('click',()=>{paused=!paused;setRunning();});
   resetButton.addEventListener('click',reset);
+  swatches.forEach(button=>button.addEventListener('click',()=>{
+    selectInk(button.dataset.color,button.dataset.name,button);
+  }));
+  colorPicker.addEventListener('input',()=>selectInk(colorPicker.value,'Custom ink'));
+  brushSize.addEventListener('input',updateBrush);
+  updateBrush();
+  selectInk(colorPicker.value,'Ice glow',swatches[0]);
   document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;}else if(!paused)setRunning();});
   reducedMotion.addEventListener?.('change',e=>{paused=e.matches;setRunning();});
   if(paused){status.textContent='REDUCED MOTION · TAP TO STIR';status.dataset.state='paused';pauseButton.textContent='Resume field';pauseButton.setAttribute('aria-pressed','true');}
