@@ -91,7 +91,7 @@
       });
       const payload = await response.json();
       if (!response.ok || payload.ok !== true) throw new Error("health_failed");
-      setStatus("online", "Gemma 4 AI · Cloudflare Workers AI");
+      setStatus("online", "Mr Void is live at your service");
     } catch (error) {
       setStatus("offline", "Cloudflare AI is not connected");
     } finally {
