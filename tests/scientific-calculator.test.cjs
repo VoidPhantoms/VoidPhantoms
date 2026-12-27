@@ -189,7 +189,7 @@ test("application scripts parse, have a restrictive CSP and avoid dynamic code e
  assert.match(app,/navigator\.serviceWorker\.register/);
  assert.match(html,/inputmode="none"/);assert.match(html,/id="backspace-entry"/);
  assert.match(html,/id="statistics-entry-table"/);assert.match(html,/id="probability-run"/);
- assert.match(sw,/CACHE_PREFIX\+"v2"/);assert.match(sw,/await fetch\(request\)/);
+ assert.match(sw,/CACHE_PREFIX\+"v3"/);assert.match(sw,/await fetch\(request\)/);
  assert.equal(manifest.scope,"./");assert.equal(manifest.display,"standalone");
 });
 
@@ -262,3 +262,45 @@ test("app runtime handlers are defined before they are registered",()=>{
  assert.match(app,/let statisticValues=/);
  assert.ok(app.includes("renderStatisticsTable();"),"Statistics table is not rendered during startup.");
 });
+
+test("small-scale linear and quadratic equations retain valid coefficients",()=>{
+ const linear=Modules.equation("1e-20*x + 1e-20 = 0",{});
+ assert.equal(linear.type,"linear");approx(linear.solutions[0],-1);
+ const repeated=Modules.equation("1e-20*x^2 - 2e-20*x + 1e-20 = 0",{});
+ assert.equal(repeated.solutions.length,1);approx(repeated.solutions[0],1);
+ const close=Modules.equation("x^2 - 2x + 0.999999999 = 0",{});
+ assert.equal(close.solutions.length,2);
+});
+
+test("programmer prefixes must match the selected input base",()=>{
+ assert.equal(Modules.programmer("0xFF","0",16,16,"value").decimal,"255");
+ assert.equal(Modules.programmer("0b1111","0",2,8,"value").decimal,"15");
+ assert.throws(()=>Modules.programmer("0xFF","0",10,16,"value"),/prefix does not match/i);
+ assert.throws(()=>Modules.programmer("0o77","0",16,16,"value"),/prefix does not match/i);
+});
+
+test("matrix and regression parsers reject empty cells",()=>{
+ assert.throws(()=>Modules.parseMatrix("1,,2\n3,4,5"),/blank/i);
+ assert.throws(()=>Modules.regression("1,,2\n3,4"),/valid x,y pairs/i);
+});
+
+test("complex argument operation returns its selected angle unit",()=>{
+ const result=Modules.complexOperation(1,1,0,0,"argument","DEG");
+ approx(result.value.re,45);
+ const radians=Modules.complexOperation(1,1,0,0,"argument","RAD");
+ approx(radians.value.re,Math.PI/4);
+});
+
+test("summation rejects unsafe integer bounds and numerical integration rejects invalid intervals",()=>{
+ assert.throws(()=>Modules.advanced("n","sum",{start:Number.MAX_SAFE_INTEGER+1,end:Number.MAX_SAFE_INTEGER+2}),/safe integer/i);
+ assert.throws(()=>Modules.advanced("x","integrate",{a:0,b:1,steps:1}),/intervals/i);
+ assert.throws(()=>Modules.advanced("x","integrate",{a:-1e308,b:1e308,steps:100}),/finite span/i);
+});
+
+test("local persistence loading is bounded and validates setting values",()=>{
+ assert.match(app,/loadedHistory= safeRead|loadedHistory=safeRead/);
+ assert.match(app,/item\\.expression\\.length<=1000/);
+ assert.match(app,/loadedSettings&&\\["dark","light"\\]/);
+ assert.match(app,/file\\.size>2\\*1024\\*1024/);
+});
+

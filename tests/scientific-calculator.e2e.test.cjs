@@ -191,3 +191,45 @@ test("service worker caches the calculator for offline reload after first visit"
   assertNoRuntimeErrors(errors);
  }finally{await context.setOffline(false);await context.close();}
 });
+
+test("corrupt local storage is sanitised without runtime errors or HTML injection",async()=>{
+ const context=await browser.newContext({viewport:{width:390,height:844}});
+ await context.addInitScript(()=>{
+  localStorage.setItem("vp-prime-history-v1",JSON.stringify([
+   {id:"safe",expression:"2+2",result:4,source:"standard"},
+   {id:"bad",expression:"<img src=x onerror=alert(1)>",result:"<script>alert(1)</script>",source:"standard"},
+   {id:"long",expression:"x".repeat(4000),result:1,source:"standard"}
+  ]));
+  localStorage.setItem("vp-prime-memory-v1",JSON.stringify("Infinity"));
+  localStorage.setItem("vp-prime-settings-v1",JSON.stringify({theme:"unknown",angleMode:"INVALID",precision:999,notation:"broken",grouping:"yes"}));
+ });
+ const page=await context.newPage(),errors=[];
+ page.on("pageerror",error=>errors.push(error.message));
+ await page.goto(BASE,{waitUntil:"networkidle"});
+ assert.equal(await page.locator("body").getAttribute("data-theme"),"dark");
+ assert.equal((await page.locator("#memory-value").textContent()).trim(),"0");
+ assert.equal(await page.locator(".history-item").count(),2);
+ assert.equal(await page.locator("img").count(),1);
+ assert.deepEqual(errors,[]);
+ await context.close();
+});
+
+test("statistics blank observations and complex argument output are handled correctly",async()=>{
+ const {context,page,errors}=await openPage();
+ try{
+  await page.locator('[data-mode="statistics"]').click();
+  await page.locator("#statistics-add-value").click();
+  await page.locator("#statistics-run").click();
+  assert.match(await page.locator("#statistics-result").textContent(),/blank entries/i);
+  await page.locator("#statistics-entry-body tr").last().locator("input").fill("22");
+  await page.locator("#statistics-run").click();
+  assert.ok((await page.locator("#statistics-result").textContent()).includes("22"));
+  await page.locator('[data-mode="complex"]').click();
+  await page.locator("#complex-a").fill("1");await page.locator("#complex-b").fill("1");
+  await page.locator("#complex-operation").selectOption("argument");
+  await page.locator("#complex-run").click();
+  assert.match(await page.locator("#complex-result").textContent(),/45/);
+  assertNoRuntimeErrors(errors);
+ }finally{await context.close();}
+});
+
