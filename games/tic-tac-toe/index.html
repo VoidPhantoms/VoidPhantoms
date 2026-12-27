@@ -134,13 +134,18 @@ h1 span{color:transparent;background:linear-gradient(105deg,#fff1e2 0%,#c0a5ff 4
 <link rel="stylesheet" href="../../cosmic-bg.css?v=20261227-cosmic-v1">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
 <style>
-/* Keep the shared cosmic renderer behind the original Eclipse game UI. */
-html{background:#090811}
+/* Keep the WebGL canvas strictly behind every interactive game element. */
+html{background:#090811;min-height:100%}
 body{position:relative;isolation:isolate;background:transparent}
-#cosmic-background{z-index:0}
-.topbar,main,.footer{position:relative;z-index:2}
-.topbar{z-index:30}
+body>#cosmic-background{
+  position:fixed;inset:0;z-index:-1!important;
+  display:block;pointer-events:none;
+}
+body>.topbar,body>main,body>.footer{
+  position:relative;z-index:1!important;visibility:visible;
+}
 .play-panel,.info-panel{
+  position:relative;
   background:linear-gradient(150deg,rgba(29,22,43,.84),rgba(9,8,17,.88));
   backdrop-filter:blur(13px);
 }
