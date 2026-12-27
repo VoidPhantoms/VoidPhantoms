@@ -539,3 +539,24 @@ body>.ambient-b{width:22rem;height:22rem;top:54rem;left:-16rem;border:1px solid 
 @media(max-width:620px){
   #workspace{width:calc(100% - 32px)}
 }
+
+
+/* The calculator preserves the portfolio's dark cosmic canvas in both UI themes.
+   Light mode brightens calculator surfaces, but text placed on the shared dark canvas stays light. */
+body[data-theme=light] .hero .eyebrow{color:#c0a5ff}
+body[data-theme=light] .hero h1{color:#f7f1ff}
+body[data-theme=light] .hero h1 span{
+  color:transparent;
+  background-image:linear-gradient(105deg,#fff2e2 4%,#c0a5ff 44%,#ffbe7e 95%);
+  background-clip:text;-webkit-background-clip:text;
+}
+body[data-theme=light] .hero-copy{color:#d4cbe3}
+body[data-theme=light] .mode-tab:not([aria-selected=true]){
+  color:#ddd3ed;background:rgba(11,12,23,.42);
+}
+body[data-theme=light] .mode-tab:not([aria-selected=true]) span{color:inherit}
+body[data-theme=light] .privacy-note{
+  color:#f7f1ff;background:rgba(124,77,255,.16);
+}
+body[data-theme=light] .privacy-note strong{color:#f7f1ff}
+body[data-theme=light] .privacy-note p{color:#d4cbe3}
