@@ -10,27 +10,55 @@ function addMetric(target,label,value){
   row.append(name,result);target.append(row);
 }
 function equation(source,options){
-  const match=source.trim().match(/^([\s\S]+?)=([\s\S]+)$/);
-  if(!match|| (source.match(/=/g)||[]).length!==1)throw new Error("Enter one equation containing exactly one equals sign.");
+  const sourceText=String(source).trim(),match=sourceText.match(/^([\s\S]+?)=([\s\S]+)$/);
+  if(!match||(sourceText.match(/=/g)||[]).length!==1)throw new Error("Enter one equation containing exactly one equals sign.");
   const left=E.parse(match[1]),right=E.parse(match[2]);
   const fn=x=>E.evaluateAst(left,{variables:{x}})-E.evaluateAst(right,{variables:{x}});
-  const a=E.polynomial(left,"x"),b=E.polynomial(right,"x");
+  const leftPoly=E.polynomial(left,"x"),rightPoly=E.polynomial(right,"x");
   let poly=null;
-  if(a&&b){const len=Math.max(a.length,b.length);poly=Array.from({length:len},(_,i)=>(a[i]||0)-(b[i]||0));while(poly.length>1&&Math.abs(poly.at(-1))<1e-12)poly.pop();}
-  if(poly&&poly.length===1)return {type:Math.abs(poly[0])<1e-12?"identity":"none",solutions:[],detail:Math.abs(poly[0])<1e-12?"Every real x satisfies this identity.":"No solution: the equation reduces to a non-zero constant."};
-  if(poly&&poly.length===2)return {type:"linear",method:"linear algebraic solution",solutions:[-poly[0]/poly[1]],verify:fn};
-  if(poly&&poly.length===3){
-    const [c,bv,av]=poly,disc=bv*bv-4*av*c;
-    if(disc<0)return {type:"none",solutions:[],detail:"No real solutions. The discriminant is negative."};
-    if(Math.abs(disc)<1e-14)return {type:"quadratic",method:"quadratic formula",solutions:[-bv/(2*av)],verify:fn};
-    const q=-.5*(bv+(bv>=0?1:-1)*Math.sqrt(disc));
-    return {type:"quadratic",method:"quadratic formula",solutions:[q/av,c/q].sort((x,y)=>x-y),verify:fn};
+  if(leftPoly&&rightPoly){
+    const length=Math.max(leftPoly.length,rightPoly.length);
+    poly=Array.from({length},(_,i)=>(leftPoly[i]||0)-(rightPoly[i]||0));
+    const scale=Math.max(0,...poly.map(Math.abs));
+    const coefficientTolerance=scale===0?0:scale*Number.EPSILON*64;
+    while(poly.length>1&&Math.abs(poly[poly.length-1])<=coefficientTolerance)poly.pop();
+    for(let i=0;i<poly.length;i++)if(Math.abs(poly[i])<=coefficientTolerance)poly[i]=0;
   }
-  const o=options||{},tol=Number(o.tolerance)||1e-8,limit=Number(o.iterations)||100;
+  if(poly&&poly.length===1){
+    const identity=poly[0]===0;
+    return {type:identity?"identity":"none",solutions:[],detail:identity?"Every real x satisfies this identity.":"No solution: the equation reduces to a non-zero constant."};
+  }
+  if(poly&&poly.length===2){
+    const root=-poly[0]/poly[1];
+    if(!Number.isFinite(root))throw new Error("The linear solution exceeds the supported numeric range.");
+    return {type:"linear",method:"linear algebraic solution",solutions:[root],verify:fn};
+  }
+  if(poly&&poly.length===3){
+    const [constant,linear,quadratic]=poly;
+    const discriminant=linear*linear-4*quadratic*constant;
+    const discriminantScale=Math.abs(linear*linear)+Math.abs(4*quadratic*constant);
+    const discriminantTolerance=discriminantScale*Number.EPSILON*64;
+    if(discriminant < -discriminantTolerance)return {type:"none",solutions:[],detail:"No real solutions. The discriminant is negative."};
+    if(Math.abs(discriminant)<=discriminantTolerance){
+      const root=-linear/(2*quadratic);
+      if(!Number.isFinite(root))throw new Error("The quadratic solution exceeds the supported numeric range.");
+      return {type:"quadratic",method:"quadratic formula (repeated root)",solutions:[root],verify:fn};
+    }
+    const sqrt=Math.sqrt(discriminant);
+    const q=-0.5*(linear+(linear>=0?1:-1)*sqrt);
+    const solutions=(q===0?[-linear/(2*quadratic)]:[q/quadratic,constant/q]).sort((x,y)=>x-y);
+    if(solutions.some(x=>!Number.isFinite(x)))throw new Error("The quadratic solutions exceed the supported numeric range.");
+    return {type:"quadratic",method:"quadratic formula",solutions,verify:fn};
+  }
+  const o=options||{},tolerance=Number(o.tolerance),iterations=Number(o.iterations);
+  if(!Number.isFinite(tolerance)||tolerance<=0)throw new Error("Solver tolerance must be a finite positive number.");
+  if(!Number.isInteger(iterations)||iterations<1||iterations>1000)throw new Error("Iteration limit must be an integer from 1 to 1,000.");
+  if(!Number.isFinite(Number(o.a)))throw new Error("Enter a finite starting value or lower bound.");
+  if(o.method==="secant"&&!Number.isFinite(Number(o.b)))throw new Error("Enter a finite second starting value.");
   let solved;
-  if(o.method==="newton")solved=E.newton(fn,Number(o.a),tol,limit);
-  else if(o.method==="secant")solved=E.secant(fn,Number(o.a),Number(o.b),tol,limit);
-  else solved=E.bisect(fn,Number(o.a),Number(o.b),tol,limit);
+  if(o.method==="newton")solved=E.newton(fn,Number(o.a),tolerance,iterations);
+  else if(o.method==="secant")solved=E.secant(fn,Number(o.a),Number(o.b),tolerance,iterations);
+  else solved=E.bisect(fn,Number(o.a),Number(o.b),tolerance,iterations);
   if(!solved.converged)throw new Error("Iteration limit reached without convergence. Change the starting values or method.");
   return {type:"numerical",method:solved.method+" numerical estimate ("+solved.iterations+" iterations)",solutions:[solved.root],residual:solved.residual,verify:fn};
 }
@@ -183,11 +211,22 @@ function vectorOperation(a,b,op){
   throw new Error("Unknown vector operation.");
 }
 function parseBigInt(text,base){
-  let s=String(text).trim().replace(/_/g,"");if(!s)throw new Error("Enter an integer.");if(s.length>128)throw new Error("Integer input is too long (maximum 128 characters).");let sign=1n;
+  if(![2,8,10,16].includes(base))throw new Error("Choose binary, octal, decimal or hexadecimal input.");
+  let s=String(text).trim().replace(/_/g,"");
+  if(!s)throw new Error("Enter an integer.");
+  if(s.length>128)throw new Error("Integer input is too long (maximum 128 characters).");
+  let sign=1n;
   if(s[0]==="-"){sign=-1n;s=s.slice(1);}else if(s[0]==="+")s=s.slice(1);
-  s=s.replace(/^0[xob]/i,"");if(!s)throw new Error("Enter digits.");
+  const prefix=s.match(/^0([xob])/i);
+  if(prefix){
+    const prefixBase={x:16,o:8,b:2}[prefix[1].toLowerCase()];
+    if(prefixBase!==base)throw new Error("The integer prefix does not match the selected input base.");
+    s=s.slice(2);
+  }
+  if(!s)throw new Error("Enter digits.");
   const chars="0123456789abcdef";let n=0n;
-  for(const c of s.toLowerCase()){const d=chars.indexOf(c);if(d<0||d>=base)throw new Error("Digit '"+c+"' is invalid in base "+base+".");n=n*BigInt(base)+BigInt(d);}return sign*n;
+  for(const c of s.toLowerCase()){const d=chars.indexOf(c);if(d<0||d>=base)throw new Error("Digit '"+c+"' is invalid in base "+base+".");n=n*BigInt(base)+BigInt(d);}
+  return sign*n;
 }
 function programmer(aText,bText,base,bits,op){
   if(![8,16,32,64].includes(bits))throw new Error("Select an 8, 16, 32 or 64-bit width.");
