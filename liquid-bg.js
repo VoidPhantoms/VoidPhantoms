@@ -127,9 +127,13 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
   }
 
   function clearTarget(target) {
+    const previousColor = renderer.getClearColor(new THREE.Color());
+    const previousAlpha = renderer.getClearAlpha();
+    renderer.setClearColor(0x000000,0);
     renderer.setRenderTarget(target);
-    renderer.clear(true, false, false);
+    renderer.clear(true,false,false);
     renderer.setRenderTarget(null);
+    renderer.setClearColor(previousColor,previousAlpha);
   }
 
   function resetWaveState() {
@@ -207,6 +211,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       uImpulse:{value:0}
     });
     simQuad = new THREE.Mesh(simGeometry, simMaterial.userData.wave);
+    simQuad.position.z = -.5;
     simScene.add(simQuad);
   }
 
