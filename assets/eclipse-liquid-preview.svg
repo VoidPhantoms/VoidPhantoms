@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="440" viewBox="0 0 1600 440" role="img" aria-labelledby="title desc">
+<title id="title">VoidPhantoms Liquid Field</title>
+<desc id="desc">A sculptural liquid surface in obsidian, violet, cyan and amber, with folded reflective waves, fluid ripples and suspended droplets. Click the image to open the live interactive simulation.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#080710"/><stop offset=".5" stop-color="#100c20"/><stop offset="1" stop-color="#070811"/></linearGradient>
+  <radialGradient id="glowV"><stop stop-color="#8c59d7" stop-opacity=".4"/><stop offset="1" stop-color="#8c59d7" stop-opacity="0"/></radialGradient>
+  <radialGradient id="glowC"><stop stop-color="#39b9d1" stop-opacity=".26"/><stop offset="1" stop-color="#39b9d1" stop-opacity="0"/></radialGradient>
+  <linearGradient id="liquidA" x1="0" y1="0" x2="1" y2=".8"><stop stop-color="#27194b"/><stop offset=".18" stop-color="#7953bb"/><stop offset=".35" stop-color="#c7a8ff"/><stop offset=".48" stop-color="#4c2f82"/><stop offset=".66" stop-color="#1d718a"/><stop offset=".82" stop-color="#77dbea"/><stop offset="1" stop-color="#25143e"/></linearGradient>
+  <linearGradient id="liquidB" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#101021"/><stop offset=".24" stop-color="#4a2a76"/><stop offset=".47" stop-color="#bd9bf8"/><stop offset=".63" stop-color="#287d98"/><stop offset=".83" stop-color="#f2b47c"/><stop offset="1" stop-color="#21142f"/></linearGradient>
+  <linearGradient id="edge" x1="0" y1="0" x2="1" y2=".2"><stop stop-color="#d2baff" stop-opacity="0"/><stop offset=".26" stop-color="#e4d5ff" stop-opacity=".8"/><stop offset=".52" stop-color="#8defff" stop-opacity=".9"/><stop offset=".78" stop-color="#ffcb9c" stop-opacity=".62"/><stop offset="1" stop-color="#d0b8ff" stop-opacity="0"/></linearGradient>
+  <radialGradient id="drop" cx="27%" cy="20%"><stop stop-color="#fff"/><stop offset=".16" stop-color="#b8eefa"/><stop offset=".43" stop-color="#9474cf"/><stop offset=".78" stop-color="#34214d"/><stop offset="1" stop-color="#0d0b18"/></radialGradient>
+  <filter id="blur"><feGaussianBlur stdDeviation="32"/></filter>
+  <filter id="shadow" x="-30%" y="-50%" width="160%" height="200%"><feGaussianBlur stdDeviation="18"/></filter>
+  <filter id="displace" x="-10%" y="-20%" width="120%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".008 .024" numOctaves="2" seed="13" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="18" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <clipPath id="clip"><rect width="1600" height="440"/></clipPath>
+</defs>
+<g clip-path="url(#clip)">
+  <rect width="1600" height="440" fill="url(#bg)"/>
+  <ellipse cx="970" cy="232" rx="660" ry="290" fill="url(#glowV)" filter="url(#blur)"/>
+  <ellipse cx="1320" cy="312" rx="430" ry="190" fill="url(#glowC)" filter="url(#blur)"/>
+  <path d="M-90 370C165 240 310 284 492 225S816 74 1010 166s290 181 690-36v360H-90Z" fill="#171026" opacity=".78" filter="url(#shadow)"/>
+  <g filter="url(#displace)">
+    <path d="M-120 334C100 220 253 254 445 196s318-150 515-82 284 162 448 127 233-129 343-185l-5 198c-147 105-277 129-419 89s-253-149-393-116-276 178-475 155S104 327-120 435Z" fill="url(#liquidA)" opacity=".98"/>
+    <path d="M-100 365C118 256 273 286 458 233s317-151 500-90 279 171 425 136 264-123 373-185" fill="none" stroke="url(#edge)" stroke-width="5" opacity=".78"/>
+    <path d="M-95 395C143 291 275 321 466 273s315-135 483-75 272 168 426 132 270-126 380-181" fill="none" stroke="#e3d4ff" stroke-opacity=".3" stroke-width="1.4"/>
+    <path d="M-100 420C132 317 291 350 478 301s300-113 463-57 270 160 428 125 280-125 386-172" fill="none" stroke="#8ee8f4" stroke-opacity=".4" stroke-width="1.2"/>
+    <path d="M-55 301C153 195 290 229 463 178s303-146 490-93 271 143 418 115 257-110 365-164" fill="none" stroke="#c8a9ff" stroke-opacity=".42" stroke-width="2"/>
+    <path d="M-120 270C100 160 247 191 427 143s325-129 512-70 266 133 402 109 254-99 371-145" fill="none" stroke="#7e62b5" stroke-opacity=".42" stroke-width="1.2"/>
+    <path d="M-60 350C155 241 298 276 473 223s301-143 482-89 273 158 416 128 258-117 359-167" fill="none" stroke="#f2c29c" stroke-opacity=".34" stroke-width="1.4"/>
+  </g>
+  <path d="M250 440C455 370 568 323 737 329s268 87 412 55 259-111 454-148" fill="none" stroke="url(#edge)" stroke-width="3" opacity=".48"/>
+  <path d="M825 0C901 65 940 106 1033 117s161-24 238 0 111 82 187 86 125-18 184-54" fill="none" stroke="#b6a1ff" stroke-width="2" opacity=".28"/>
+  <g opacity=".92">
+    <circle cx="1237" cy="74" r="42" fill="url(#drop)"/><ellipse cx="1224" cy="60" rx="11" ry="5" fill="#fff" opacity=".36" transform="rotate(-35 1224 60)"/>
+    <circle cx="1458" cy="194" r="13" fill="url(#drop)"/><circle cx="1090" cy="37" r="7" fill="url(#drop)"/><circle cx="1518" cy="49" r="5" fill="#d7c4ff" opacity=".75"/>
+  </g>
+  <g fill="none" stroke-linecap="round" opacity=".3"><path d="M978 60q80 40 156 28" stroke="#e1cfff" stroke-width="1"/><path d="M1061 365q130-60 232-21" stroke="#6ee5f2" stroke-width="1.4"/><path d="M1324 292q96-46 176-29" stroke="#ffc58f" stroke-width="1.2"/></g>
+  <g fill="#e7dcff"><circle cx="103" cy="90" r="1.2" opacity=".6"/><circle cx="205" cy="46" r=".8" opacity=".45"/><circle cx="346" cy="102" r="1" opacity=".45"/><circle cx="693" cy="45" r="1.1" opacity=".48"/><circle cx="897" cy="25" r=".8" opacity=".5"/><circle cx="1536" cy="345" r="1" opacity=".6"/></g>
+  <rect width="1600" height="440" fill="none" stroke="#d6c5ff" stroke-opacity=".08"/>
+</g>
+</svg>
