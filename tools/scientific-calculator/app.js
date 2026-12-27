@@ -170,9 +170,10 @@ function memoryAction(action){
  if(action==="clear"){state.memory=0;safeWrite(STORAGE.memory,state.memory);renderMemory();toast("Memory cleared.");return;}
  if(action==="recall"){setMode("standard");insertAtCursor(format(state.memory));return;}
  const value=currentValue(true);if(value===null){toast("Enter a valid expression first.");return;}
- if(action==="store")state.memory=value;else if(action==="add")state.memory+=value;else if(action==="subtract")state.memory-=value;
- if(!Number.isFinite(state.memory)){toast("Memory value exceeded the supported range.");return;}
- safeWrite(STORAGE.memory,state.memory);renderMemory();toast("Memory updated.");
+ let next=state.memory;
+ if(action==="store")next=value;else if(action==="add")next=state.memory+value;else if(action==="subtract")next=state.memory-value;
+ if(!Number.isFinite(next)){toast("Memory value exceeded the supported range.");return;}
+ state.memory=next;safeWrite(STORAGE.memory,state.memory);renderMemory();toast("Memory updated.");
 }
 
 /* Graph canvas: cached parsing, high-DPI rendering and pointer-based pan/trace. */
@@ -280,7 +281,8 @@ function solveEquation(){
 function runStatistics(){
  const out=$("statistics-result");out.replaceChildren();
  try{
-  const s=M.statistics($("statistics-data").value);
+  const values=readStatisticsTable();if(!values.length)throw new Error("Add at least one observation.");
+  const s=M.statistics(values.join(" "));
   [["Count",s.count],["Mean",format(s.mean)],["Median",format(s.median)],["Mode",s.modes.length?s.modes.map(format).join(", "):"No repeated value"],
    ["Minimum",format(s.min)],["Maximum",format(s.max)],["Range",format(s.range)],["Q1",format(s.q1)],["Q3",format(s.q3)],["IQR",format(s.iqr)],
    ["Population variance",format(s.populationVariance)],["Population SD",format(s.populationSD)],
@@ -454,6 +456,11 @@ canvas.addEventListener("wheel",event=>{
 $("equation-solve").addEventListener("click",solveEquation);
 $("equation-input").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();solveEquation();}});
 $("statistics-run").addEventListener("click",runStatistics);$("regression-run").addEventListener("click",runRegression);
+$("statistics-add-value").addEventListener("click",()=>{if(statisticValues.length<10000){statisticValues.push(0);renderStatisticsTable();const inputs=all("[data-stat-value]");inputs[inputs.length-1].focus();}});
+$("statistics-reset-sample").addEventListener("click",()=>{statisticValues=[4,7,7,9,12,15,18,20];renderStatisticsTable();$("statistics-result").replaceChildren();});
+$("statistics-entry-body").addEventListener("input",event=>{const input=event.target.closest("[data-stat-value]");if(input)statisticValues[Number(input.dataset.statValue)]=input.value===""?0:Number(input.value);});
+$("statistics-entry-body").addEventListener("click",event=>{const button=event.target.closest("[data-stat-remove]");if(button){statisticValues.splice(Number(button.dataset.statRemove),1);renderStatisticsTable();}});
+$("probability-run").addEventListener("click",runProbability);
 $("complex-run").addEventListener("click",runComplex);$("matrix-run").addEventListener("click",runMatrix);
 $("vector-run").addEventListener("click",runVector);$("programmer-run").addEventListener("click",runProgrammer);$("advanced-run").addEventListener("click",runAdvanced);
 $("matrix-submode").addEventListener("change",()=>{const v=$("matrix-submode").value;$("matrix-workspace").hidden=v!=="matrix";$("vector-workspace").hidden=v!=="vector";});
@@ -476,7 +483,7 @@ all("[data-angle]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.an
 $("setting-theme").value=state.settings.theme;$("setting-angle").value=state.settings.angleMode;
 $("setting-precision").value=String(state.settings.precision);$("setting-notation").value=state.settings.notation;
 $("setting-grouping").checked=state.settings.grouping;$("setting-haptics").checked=state.settings.haptics;$("setting-sound").checked=state.settings.sound;
-renderHistory();renderMemory();renderGraphRows();$("matrix-operation").dispatchEvent(new Event("change"));$("advanced-task").dispatchEvent(new Event("change"));
+renderHistory();renderMemory();renderStatisticsTable();renderGraphRows();$("matrix-operation").dispatchEvent(new Event("change"));$("advanced-task").dispatchEvent(new Event("change"));
 if("serviceWorker"in navigator&&window.isSecureContext)navigator.serviceWorker.register("./sw.js",{scope:"./"}).then(()=>$("connection-status").textContent="OFFLINE READY").catch(()=>$("connection-status").textContent="LOCAL / READY");
 const updateOnline=()=>{$("connection-status").textContent=navigator.onLine?"LOCAL / READY":"OFFLINE / ACTIVE";$("connection-status").classList.toggle("is-offline",!navigator.onLine);};
 window.addEventListener("online",updateOnline);window.addEventListener("offline",updateOnline);updateOnline();

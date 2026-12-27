@@ -167,12 +167,16 @@
 
         <section class="mode-panel" id="panel-statistics" data-panel="statistics" role="tabpanel" aria-labelledby="tab-statistics" hidden>
           <div class="panel-heading"><div><p class="eyebrow">DATA / DISTRIBUTION</p><h2>Statistics calculator</h2></div><span class="panel-code">UP TO 10,000 VALUES</span></div>
-          <label class="field-label" for="statistics-data">Dataset</label>
-          <textarea class="text-field data-entry" id="statistics-data" rows="4" spellcheck="false">4, 7, 7, 9, 12, 15, 18, 20</textarea>
-          <p class="field-hint">Enter numbers separated by spaces, commas or new lines.</p>
+          <div class="subhead"><div><span class="eyebrow">DATA TABLE</span><h3>Editable observations</h3></div><span class="count-label">ADD · EDIT · REMOVE</span></div>
+          <div class="data-table-wrap">
+            <table class="data-table entry-table" id="statistics-entry-table" aria-label="Editable statistical data">
+              <thead><tr><th scope="col">#</th><th scope="col">Value</th><th scope="col">Action</th></tr></thead>
+              <tbody id="statistics-entry-body"></tbody>
+            </table>
+          </div>
+          <div class="side-actions"><button class="secondary-button" id="statistics-add-value" type="button">＋ Add value</button><button class="small-button" id="statistics-reset-sample" type="button">Reset sample</button></div>
           <button class="primary-button" id="statistics-run" type="button">Calculate statistics</button>
-          <div class="metric-grid" id="statistics-result" aria-live="polite"></div>
-          <div class="subsection">
+          <div class="metric-grid" id="statistics-result" aria-live="polite"></div>          <div class="subsection">
             <div class="subhead"><div><span class="eyebrow">FREQUENCY</span><h3>Frequency distribution</h3></div></div>
             <div id="frequency-result"></div>
           </div>
@@ -186,6 +190,17 @@
             <p class="field-hint">One x,y pair per line.</p>
             <button class="secondary-button" id="regression-run" type="button">Calculate regression</button>
             <div class="metric-grid compact" id="regression-result" aria-live="polite"></div>
+          </div>
+          <div class="subsection">
+            <div class="subhead"><div><span class="eyebrow">CHANCE / COUNTING</span><h3>Probability & combinatorics</h3></div></div>
+            <div class="inline-grid probability-inputs">
+              <label><span>Favourable outcomes</span><input class="text-field" id="probability-favourable" type="number" min="0" value="1"></label>
+              <label><span>Total outcomes</span><input class="text-field" id="probability-total" type="number" min="1" value="6"></label>
+              <label><span>n</span><input class="text-field" id="probability-n" type="number" min="0" value="5"></label>
+              <label><span>r</span><input class="text-field" id="probability-r" type="number" min="0" value="2"></label>
+            </div>
+            <button class="secondary-button" id="probability-run" type="button">Calculate probability, nPr and nCr</button>
+            <div class="metric-grid compact" id="probability-result" aria-live="polite"></div>
           </div>
           <p class="panel-note">Quartiles use the median-of-halves convention. Population and sample variance are reported separately.</p>
         </section>
