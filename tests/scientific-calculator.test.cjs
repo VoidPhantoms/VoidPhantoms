@@ -203,3 +203,62 @@ test("offline cache precaches all local calculator modules and uses no external 
  for(const file of ["calculator.css?v=1","engine.js?v=1","modules.js?v=1","app.js?v=1","manifest.webmanifest"])assert.ok(sw.includes(file));
  assert.doesNotMatch(html,/https?:\/\/(?:cdn|unpkg|cdnjs|fonts\.googleapis)/i);
 });
+
+
+test("multi-argument functions tokenize commas and preserve argument order",()=>{
+ approx(Engine.evaluate("log(1000,10)"),3);
+ approx(Engine.evaluate("atan2(1,1)"),45);
+ assert.equal(Engine.evaluate("npr(5,2)"),20);
+ assert.equal(Engine.evaluate("ncr(5,2)"),10);
+ assert.equal(Engine.evaluate("min(2,1,3)"),1);
+ assert.equal(Engine.evaluate("max(2,1,3)"),3);
+ assert.equal(Engine.evaluate("mean(2,4,6)"),4);
+});
+
+test("malformed decimal literals are rejected rather than interpreted as multiplication",()=>{
+ assert.throws(()=>Engine.evaluate("2..4"),/one decimal point/i);
+ assert.throws(()=>Engine.evaluate("1.2.3"),/one decimal point/i);
+ assert.throws(()=>Engine.evaluate("1e3.4"),/one decimal point/i);
+ assert.throws(()=>Engine.evaluate("gcd(9007199254740992,2)"),/safe integer/i);
+});
+
+test("matrix routines use scale-relative tolerances and solve systems without inversion",()=>{
+ const tiny=[[1e-20]];
+ approx(Modules.matrixOperation(tiny,null,"determinant")[0][0],1e-20,1e-32);
+ approx(Modules.matrixOperation(tiny,null,"inverse")[0][0],1e20,1e8);
+ const solved=Modules.matrixOperation([[3,2],[1,2]],null,"solve",[5,5]);
+ approx(solved[0][0],0);approx(solved[1][0],2.5);
+ assert.throws(()=>Modules.matrixOperation([[1,2],[2,4]],null,"solve",[3,6]),/no unique solution/i);
+});
+
+test("complex zero square root is valid and zero has no defined argument",()=>{
+ const squareRoot=Modules.complexOperation(0,0,0,0,"sqrt");
+ assert.equal(squareRoot.value.re,0);
+ assert.equal(squareRoot.value.im,0);
+ assert.equal(squareRoot.argument,null);
+ assert.throws(()=>Modules.complexOperation(0,0,0,0,"argument","DEG"),/argument of zero is undefined/i);
+});
+
+test("programmer shifts use the full shift count instead of masking it to the word size",()=>{
+ assert.equal(Modules.programmer("1","256",10,8,"left").decimal,"0");
+ assert.equal(Modules.programmer("255","256",10,8,"right").decimal,"0");
+ assert.equal(Modules.programmer("1","8",10,8,"left").decimal,"0");
+ assert.equal(Modules.programmer("1","7",10,8,"left").decimal,"128");
+});
+
+test("statistics use stable online variance and regression accumulators",()=>{
+ const s=Modules.statistics("10000000000000000 10000000000000002 10000000000000004");
+ approx(s.mean,10000000000000002,2);
+ approx(s.populationVariance,8/3,1e-9);
+ const offset=1e12;
+ const rows=[0,1,2,3].map(x=>(offset+x)+","+(2*(offset+x)+3)).join("\n");
+ const r=Modules.regression(rows);
+ approx(r.slope,2,1e-5);
+});
+
+test("app runtime handlers are defined before they are registered",()=>{
+ for(const name of ["renderStatisticsTable","readStatisticsTable","runStatistics","runProbability","runRegression","runComplex","runMatrix","runVector","runProgrammer","runAdvanced","solveEquation"])
+  assert.match(app,new RegExp("function\\\\s+"+name+"\\\\s*\\\\("),"Missing application handler: "+name);
+ assert.match(app,/let statisticValues=/);
+ assert.match(app,/renderStatisticsTable\\(\\);/);
+});
