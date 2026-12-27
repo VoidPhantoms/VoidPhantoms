@@ -1,0 +1,41 @@
+name: Offline Arcade Regression Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "arcade-offline.html"
+      - "offline-arcade-sw.js"
+      - "offline-arcade-register.js"
+      - "offline-arcade-link.css"
+      - "OFFLINE_ARCADE_LICENSE.txt"
+      - "index.html"
+      - "tests/offline-arcade.test.mjs"
+      - ".github/workflows/offline-arcade-tests.yml"
+  pull_request:
+    paths:
+      - "arcade-offline.html"
+      - "offline-arcade-sw.js"
+      - "offline-arcade-register.js"
+      - "offline-arcade-link.css"
+      - "OFFLINE_ARCADE_LICENSE.txt"
+      - "index.html"
+      - "tests/offline-arcade.test.mjs"
+      - ".github/workflows/offline-arcade-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-arcade:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run offline arcade regression tests
+        run: node --test tests/offline-arcade.test.mjs
