@@ -723,6 +723,8 @@
         const node = $(target);
         node?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
         notify("Opened " + option.dataset.search + ".");
+      } else if (option.dataset.commandAction === "tic-tac-toe") {
+        window.location.assign("games/tic-tac-toe/");
       } else if (option.dataset.commandAction === "github") {
         window.open("https://github.com/VoidPhantoms", "_blank", "noopener,noreferrer");
         notify("Opening the public GitHub profile.");
