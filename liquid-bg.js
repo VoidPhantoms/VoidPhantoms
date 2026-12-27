@@ -27,7 +27,6 @@
   let simHeight = 0;
   let outputWidth = 0;
   let outputHeight = 0;
-  let pixelRatio = 1;
   let time = 0;
   let raf = 0;
   let interactionRaf = 0;
@@ -39,7 +38,6 @@
   let pendingSplats = [];
   let lastPointer = null;
   let paletteIndex = 0;
-  let frameCount = 0;
 
   const VERTEX = `#version 300 es
   precision highp float;
@@ -344,20 +342,6 @@
     gl.drawArrays(gl.TRIANGLES,0,3);
   }
 
-  function createResources() {
-    if (!gl.getExtension("EXT_color_buffer_float")) {
-      throw new Error("This browser cannot render floating-point simulation textures.");
-    }
-
-    programs = {};
-    for (const [name, source] of Object.entries(SHADERS)) programs[name] = createProgram(source);
-
-    const vao = gl.createVertexArray();
-    gl.bindVertexArray(vao);
-    canvas.dataset.state = "initialising";
-    return vao;
-  }
-
   let vao = null;
 
   function destroyTargets() {
@@ -391,7 +375,6 @@
     simHeight=nextHeight;
     outputWidth=nextOutputWidth;
     outputHeight=nextOutputHeight;
-    pixelRatio=ratio;
     if (canvas.width!==outputWidth || canvas.height!==outputHeight) {
       canvas.width=outputWidth;
       canvas.height=outputHeight;
@@ -504,7 +487,6 @@
     splats.forEach(drawDyeSplat);
 
     time+=dt;
-    frameCount++;
     if(renderAfter)drawBackground();
   }
 
@@ -620,6 +602,10 @@
     contextAvailable=false;
     stopLoop();
     canvas.dataset.state="context-lost";
+    velocity=pressure=dye=divergence=null;
+    programs={};
+    vao=null;
+    simWidth=simHeight=0;
     document.documentElement.classList.add("liquid-unavailable");
     document.documentElement.classList.remove("liquid-ready");
   }
@@ -687,9 +673,10 @@
     window.removeEventListener("pointerdown",onPointerDown);
   },{once:true});
   window.addEventListener("resize",resize,{passive:true});
-  resizeObserver=new ResizeObserver(resizeObserverCallback);
-  function resizeObserverCallback(){resize();}
-  resizeObserver.observe(document.documentElement);
+  if("ResizeObserver" in window){
+    resizeObserver=new ResizeObserver(()=>resize());
+    resizeObserver.observe(document.documentElement);
+  }
 
   try{
     initialise();
