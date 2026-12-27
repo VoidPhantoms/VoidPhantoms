@@ -23,7 +23,7 @@ test("nine distinct calculator modes are discoverable and have matching panels",
   const panelModes=[...html.matchAll(/data-panel="([^"]+)"/g)].map(match=>match[1].trim().split(/\s+/));
   assert.ok(panelModes.some(values=>values.includes(mode)),"panel missing: "+mode);
  }
- assert.equal((html.match(/role="tab" data-mode=/g)||[]).length,9);
+ assert.equal((html.match(/class="mode-tab"[^>]*data-mode=/g)||[]).length,9);
  assert.match(html,/Scientific functions/);assert.match(html,/Graphing workspace/);
  assert.match(html,/Equation solver/);assert.match(html,/Statistics calculator/);
  assert.match(html,/Complex numbers/);assert.match(html,/Matrix &amp; vector tools|Matrix & vector tools/);
