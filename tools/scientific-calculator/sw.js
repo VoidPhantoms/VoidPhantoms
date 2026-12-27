@@ -1,12 +1,12 @@
 "use strict";
 const CACHE_PREFIX="vp-prime-calculator-";
-const CACHE_NAME=CACHE_PREFIX+"v2";
+const CACHE_NAME=CACHE_PREFIX+"v3";
 const CORE=[
   "./",
-  "./calculator.css?v=1",
-  "./engine.js?v=1",
-  "./modules.js?v=1",
-  "./app.js?v=1",
+  "./calculator.css?v=2",
+  "./engine.js?v=2",
+  "./modules.js?v=2",
+  "./app.js?v=2",
   "./manifest.webmanifest",
   "../../assets/voidphantoms-original-logo.svg"
 ];

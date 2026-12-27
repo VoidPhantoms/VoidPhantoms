@@ -296,7 +296,11 @@ function resizeGraph(){
  if("ResizeObserver"in window){graphResize=new ResizeObserver(scheduleGraph);graphResize.observe($("graph-canvas"));}
  scheduleGraph();
 }
-function range(xmin,xmax,ymin,ymax){if(![xmin,xmax,ymin,ymax].every(Number.isFinite)||xmin>=xmax||ymin>=ymax)return false;graphView={xmin,xmax,ymin,ymax};["xmin","xmax","ymin","ymax"].forEach(k=>{$("graph-"+k).value=String(graphView[k]);});scheduleGraph();return true;}
+function range(xmin,xmax,ymin,ymax){
+ const xSpan=xmax-xmin,ySpan=ymax-ymin;
+ if(![xmin,xmax,ymin,ymax,xSpan,ySpan].every(Number.isFinite)||xmin>=xmax||ymin>=ymax||xSpan<1e-12||ySpan<1e-12||xSpan>1e15||ySpan>1e15||Math.max(Math.abs(xmin),Math.abs(xmax),Math.abs(ymin),Math.abs(ymax))>1e15)return false;
+ graphView={xmin,xmax,ymin,ymax};["xmin","xmax","ymin","ymax"].forEach(k=>{$("graph-"+k).value=String(graphView[k]);});scheduleGraph();return true;
+}
 function graphAnalyze(){
  const visible=graphFunctions.filter(f=>f.visible);if(!visible.length){$("graph-analysis").textContent="Show at least one function to analyze.";return;}
  const xmin=graphView.xmin,xmax=graphView.xmax,steps=1200,dx=(xmax-xmin)/steps;
@@ -398,13 +402,15 @@ function runRegression(){
 function runComplex(){
  const out=$("complex-result");out.replaceChildren();
  try{
-  const r=M.complexOperation(Number($("complex-a").value),Number($("complex-b").value),Number($("complex-c").value),Number($("complex-d").value),$("complex-operation").value,state.settings.angleMode);
-  const angle=r.argument===null?"Undefined":format(r.argument*(state.settings.angleMode==="DEG"?180/Math.PI:state.settings.angleMode==="GRAD"?200/Math.PI:1));
+  const operation=$("complex-operation").value;
+  const r=M.complexOperation(Number($("complex-a").value),Number($("complex-b").value),Number($("complex-c").value),Number($("complex-d").value),operation,state.settings.angleMode);
+  const angle=operation==="argument"?format(r.value.re):r.argument===null?"Undefined":format(r.argument*(state.settings.angleMode==="DEG"?180/Math.PI:state.settings.angleMode==="GRAD"?200/Math.PI:1));
   [["Rectangular",M.complexFormat(r.value,state.settings)],["Modulus",format(r.modulus)],["Argument ("+state.settings.angleMode+")",angle],["Conjugate",M.complexFormat(r.conjugate,state.settings)]].forEach(([k,v])=>metric(out,k,v));
   const polar=document.createElement("p");polar.className="tool-result-note";
-  polar.textContent=r.argument===null?"Polar argument is undefined for zero.":"Principal polar form: "+format(r.modulus)+" ∠ "+angle+" "+state.settings.angleMode;
+  polar.textContent=operation==="argument"?"Argument of the original complex number: "+angle+" "+state.settings.angleMode:
+   r.argument===null?"Polar argument is undefined for zero.":"Principal polar form: "+format(r.modulus)+" ∠ "+angle+" "+state.settings.angleMode;
   out.append(polar);
-  addHistory("Complex "+$("complex-operation").value,M.complexFormat(r.value,state.settings),"complex");
+  addHistory("Complex "+operation,M.complexFormat(r.value,state.settings),"complex");
  }catch(err){setOutput(out,err.message);}
 }
 function parseNumericVector(text,label){
@@ -495,7 +501,7 @@ $("use-answer").addEventListener("click",()=>insertAtCursor("Ans"));
 $("history-search").addEventListener("input",renderHistory);
 $("history-list").addEventListener("click",event=>{
  const reuse=event.target.closest("[data-reuse]"),copy=event.target.closest("[data-copy]"),remove=event.target.closest("[data-remove]");
- if(reuse){const item=state.history.find(x=>x.id===reuse.dataset.reuse);if(item){setMode("standard");setExpression(item.expression);}}
+ if(reuse){const item=state.history.find(x=>x.id===reuse.dataset.reuse);if(item){setMode("standard");if(item.source==="standard"||item.source==="scientific")setExpression(item.expression);else if(typeof item.result==="number")setExpression(format(item.result));else copyText(item.result);}}
  if(copy){const item=state.history.find(x=>x.id===copy.dataset.copy);if(item)copyText(typeof item.result==="number"?format(item.result):item.result);}
  if(remove){state.history=state.history.filter(x=>x.id!==remove.dataset.remove);safeWrite(STORAGE.history,state.history);renderHistory();}
 });

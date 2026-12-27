@@ -251,20 +251,37 @@ function programmer(aText,bText,base,bits,op){
   return {value:z,binary:"0b"+z.toString(2).padStart(bits,"0"),octal:"0o"+z.toString(8),decimal:z.toString(10),hex:"0x"+z.toString(16).toUpperCase(),bits};
 }
 function differentiate(source,x,h,angleMode){
-  const ast=E.parse(source),step=Math.max(1e-9,Math.abs(Number(h))||1e-5),f=v=>E.evaluateAst(ast,{variables:{x:v},angleMode:angleMode||"DEG"});
-  return {value:(f(x+step)-f(x-step))/(2*step),step};
+  if(!Number.isFinite(x)||!Number.isFinite(h)||h<=0)throw new Error("Derivative point and step must be finite; the step must be positive.");
+  const ast=E.parse(source),step=Math.max(1e-9,h),f=v=>E.evaluateAst(ast,{variables:{x:v},angleMode:angleMode||"DEG"});
+  const value=(f(x+step)-f(x-step))/(2*step);
+  if(!Number.isFinite(value))throw new Error("Derivative estimate exceeds the supported numeric range.");
+  return {value,step};
 }
 function integrate(source,a,b,steps,angleMode){
-  if(!Number.isFinite(a)||!Number.isFinite(b)||a===b)throw new Error("Integration bounds must be finite and distinct.");
-  let n=Math.max(2,Math.min(10000,Math.floor(Number(steps)||1000)));if(n%2)n++;
-  const ast=E.parse(source),f=x=>E.evaluateAst(ast,{variables:{x},angleMode:angleMode||"DEG"}),h=(b-a)/n;let sum=f(a)+f(b);
-  for(let i=1;i<n;i++)sum+=(i%2?4:2)*f(a+i*h);
-  return {value:sum*h/3,steps:n};
+  if(!Number.isFinite(a)||!Number.isFinite(b)||a===b||!Number.isFinite(b-a))throw new Error("Integration bounds must be finite, distinct and have a finite span.");
+  const requested=Number(steps);
+  if(!Number.isInteger(requested)||requested<2||requested>10000)throw new Error("Use an integer number of integration intervals from 2 to 10,000.");
+  const n=requested%2?requested+1:requested;
+  const ast=E.parse(source),f=x=>E.evaluateAst(ast,{variables:{x},angleMode:angleMode||"DEG"}),h=(b-a)/n;
+  let sum=f(a)+f(b);
+  if(!Number.isFinite(h)||!Number.isFinite(sum))throw new Error("Integration range exceeds the supported numeric scale.");
+  for(let i=1;i<n;i++){
+    sum+=(i%2?4:2)*f(a+i*h);
+    if(!Number.isFinite(sum))throw new Error("Integration sum exceeded the supported numeric range.");
+  }
+  const value=sum*h/3;
+  if(!Number.isFinite(value))throw new Error("Integral estimate exceeds the supported numeric range.");
+  return {value,steps:n};
 }
 function summation(source,start,end,kind){
-  if(!Number.isInteger(start)||!Number.isInteger(end)||end<start||end-start>10000)throw new Error("Use integer limits with no more than 10,001 terms.");
+  if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||end<start||end-start>10000)
+    throw new Error("Use safe integer limits with no more than 10,001 terms.");
   const ast=E.parse(source);let value=kind==="product"?1:0;
-  for(let n=start;n<=end;n++){const term=E.evaluateAst(ast,{variables:{n,x:n}});value=kind==="product"?value*term:value+term;if(!Number.isFinite(value))throw new Error("Accumulated result exceeded the numerical range.");}
+  for(let n=start;n<=end;n++){
+    const term=E.evaluateAst(ast,{variables:{n,x:n}});
+    value=kind==="product"?value*term:value+term;
+    if(!Number.isFinite(value))throw new Error("Accumulated result exceeded the numerical range.");
+  }
   return value;
 }
 function fraction(value,maxDenominator){
