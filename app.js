@@ -209,15 +209,54 @@ function setupTabs() {
 }
 setupTabs();
 
+async function loadPublicCommitSummary() {
+  const cacheKey = "vp:public-commit-search:v1";
+  const cacheAge = 15 * 60 * 1000;
+  try {
+    const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
+    if (cached && Number.isFinite(cached.savedAt) && Date.now() - cached.savedAt < cacheAge &&
+        Number.isInteger(cached.totalCount) && Array.isArray(cached.items) && !cached.incomplete) {
+      return cached;
+    }
+  } catch { /* Storage can be unavailable in private browsing; fetch normally. */ }
+
+  try {
+    const result = await githubGet("/search/commits?q=author%3AVoidPhantoms&sort=committer-date&order=desc&per_page=100");
+    const summary = {
+      totalCount: Number.isInteger(result.total_count) ? result.total_count : null,
+      incomplete: result.incomplete_results === true,
+      items: (Array.isArray(result.items) ? result.items : []).map(item => ({
+        date: item.commit?.committer?.date || item.commit?.author?.date || null,
+        repository: item.repository?.full_name || "",
+        message: String(item.commit?.message || "").split("\n")[0].slice(0, 160),
+        url: typeof item.html_url === "string" && item.html_url.startsWith("https://github.com/")
+          ? item.html_url : ""
+      }))
+    };
+    if (summary.incomplete) summary.totalCount = null;
+    if (!summary.incomplete && Number.isInteger(summary.totalCount)) {
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify({ ...summary, savedAt: Date.now() }));
+      } catch { /* A full or disabled storage quota must not break the live page. */ }
+    }
+    return summary;
+  } catch (error) {
+    console.warn("Public commit search is temporarily unavailable:", error);
+    return null;
+  }
+}
+
 async function loadGithubData() {
   const status = $("#metrics-status");
   try {
     const results = await Promise.all([
       githubGet("/users/" + USER),
-      githubGet("/users/" + USER + "/repos?type=owner&sort=updated&per_page=100")
+      githubGet("/users/" + USER + "/repos?type=owner&sort=updated&per_page=100"),
+      loadPublicCommitSummary()
     ]);
     const profile = results[0];
     const repositories = results[1].filter(repo => !repo.private);
+    const commitSummary = results[2];
     const stars = repositories.reduce((sum, repo) => sum + Number(repo.stargazers_count || 0), 0);
 
     setMetric("repos", formatNumber(profile.public_repos));
@@ -234,7 +273,7 @@ async function loadGithubData() {
     renderActivity(repositories);
     renderProjectIndex();
     renderProjectFilters();
-    window.dispatchEvent(new CustomEvent("vp:github-data", { detail: { profile, repositories } }));
+    window.dispatchEvent(new CustomEvent("vp:github-data", { detail: { profile, repositories, commitSummary } }));
   } catch (error) {
     console.warn("Public GitHub data could not be loaded:", error);
     status.textContent = "Live metrics unavailable · try again later";
