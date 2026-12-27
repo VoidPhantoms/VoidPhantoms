@@ -1,0 +1,496 @@
+
+/* VOIDPHANTOMS PRIME — interactions and live public repository intelligence */
+(() => {
+  "use strict";
+
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const compactDevice = window.matchMedia("(max-width: 760px)").matches ||
+    (navigator.deviceMemory && navigator.deviceMemory <= 4);
+  const state = { profile: null, repositories: [], mode: "push", toastTimer: 0 };
+  const chart = $("#prime-chart");
+  const chartWrap = $(".prime-chart-wrap");
+  const tooltip = $("#prime-chart-tooltip");
+  const summary = $("#prime-chart-summary");
+  const rangeLabel = $("#prime-chart-range");
+  const emptyState = $("#prime-chart-empty");
+  const signalState = $("#prime-signal-state");
+  const latestList = $("#prime-latest");
+  const dialog = $("#command-dialog");
+  const search = $("#command-search");
+  const commandOptions = $$(".command-option", dialog || document);
+
+  function notify(message) {
+    const node = $("#prime-toast");
+    if (!node) return;
+    node.textContent = message;
+    node.classList.add("is-visible");
+    window.clearTimeout(state.toastTimer);
+    state.toastTimer = window.setTimeout(() => node.classList.remove("is-visible"), 2400);
+  }
+
+  function formatCount(value) {
+    return Number(value || 0).toLocaleString("en-US");
+  }
+
+  function relativeTime(value) {
+    const timestamp = Date.parse(value || "");
+    if (!Number.isFinite(timestamp)) return "date unavailable";
+    const days = Math.max(0, Math.floor((Date.now() - timestamp) / 86400000));
+    if (days === 0) return "today";
+    if (days === 1) return "1 day ago";
+    if (days < 7) return days + " days ago";
+    if (days < 30) return Math.floor(days / 7) + " weeks ago";
+    return Math.floor(days / 30) + " months ago";
+  }
+
+  function aggregatePushes(repositories) {
+    const now = Date.now();
+    const bucketSize = 7 * 86400000;
+    const buckets = Array.from({ length: 12 }, (_, i) => ({
+      label: "W-" + String(11 - i).padStart(2, "0"),
+      count: 0,
+      range: ""
+    }));
+    buckets.forEach((bucket, i) => {
+      const end = now - (11 - i) * bucketSize;
+      const start = end - bucketSize;
+      bucket.range = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(new Date(start)) +
+        " – " + new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(new Date(end));
+    });
+    repositories.forEach(repo => {
+      const time = Date.parse(repo.pushed_at || "");
+      if (!Number.isFinite(time)) return;
+      const age = Math.floor((now - time) / bucketSize);
+      if (age >= 0 && age < 12) buckets[11 - age].count += 1;
+    });
+    return buckets;
+  }
+
+  function aggregateLanguages(repositories) {
+    const counts = new Map();
+    repositories.forEach(repo => {
+      const language = repo.language || "Not specified";
+      counts.set(language, (counts.get(language) || 0) + 1);
+    });
+    return [...counts.entries()]
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 7);
+  }
+
+  function chartData() {
+    return state.mode === "push"
+      ? aggregatePushes(state.repositories)
+      : aggregateLanguages(state.repositories);
+  }
+
+  function drawChart() {
+    if (!chart) return;
+    const rect = chart.getBoundingClientRect();
+    if (rect.width < 2) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, compactDevice ? 1.25 : 1.6);
+    const width = rect.width;
+    const height = rect.height || 170;
+    chart.width = Math.round(width * dpr);
+    chart.height = Math.round(height * dpr);
+    const ctx = chart.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    const data = chartData();
+    const left = 8, right = 8, top = 15, bottom = 25;
+    const plotW = width - left - right;
+    const plotH = height - top - bottom;
+
+    ctx.strokeStyle = "rgba(151,174,205,.12)";
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 4; i++) {
+      const y = top + (plotH / 3) * i;
+      ctx.beginPath();
+      ctx.moveTo(left, y);
+      ctx.lineTo(width - right, y);
+      ctx.stroke();
+    }
+
+    if (!data.length || !state.repositories.length) {
+      ctx.fillStyle = "rgba(164,183,207,.72)";
+      ctx.font = "10px JetBrains Mono, monospace";
+      ctx.fillText("Waiting for public GitHub data", left + 8, top + plotH / 2);
+      if (emptyState) emptyState.textContent = "The chart appears when GitHub returns public repository data.";
+      return;
+    }
+    if (emptyState) emptyState.textContent = state.mode === "push"
+      ? "Each bar counts repositories whose latest public push fell within that week; this is not a commit count."
+      : "Language distribution across the latest public repositories returned by GitHub.";
+
+    const max = Math.max(1, ...data.map(item => item.count));
+    const slot = plotW / data.length;
+    const barW = Math.max(5, Math.min(22, slot * .53));
+    const gradient = ctx.createLinearGradient(0, top, 0, top + plotH);
+    gradient.addColorStop(0, state.mode === "push" ? "rgba(75,217,233,.94)" : "rgba(119,124,255,.94)");
+    gradient.addColorStop(1, state.mode === "push" ? "rgba(75,217,233,.13)" : "rgba(119,124,255,.12)");
+
+    data.forEach((item, i) => {
+      const barH = Math.max(item.count ? 3 : 1, (item.count / max) * (plotH - 8));
+      const x = left + i * slot + (slot - barW) / 2;
+      const y = top + plotH - barH;
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      const radius = Math.min(4, barW / 2);
+      ctx.roundRect(x, y, barW, barH, [radius, radius, 1, 1]);
+      ctx.fill();
+      if (item.count > 0) {
+        ctx.fillStyle = "rgba(235,246,255,.84)";
+        ctx.font = "8px JetBrains Mono, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(String(item.count), x + barW / 2, Math.max(9, y - 5));
+      }
+      if (state.mode === "push" && i % 2 === 0) {
+        ctx.fillStyle = "rgba(141,160,184,.72)";
+        ctx.font = "8px JetBrains Mono, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(item.label, left + i * slot + slot / 2, height - 7);
+      }
+    });
+
+    if (summary) {
+      summary.textContent = state.mode === "push"
+        ? "Latest repository pushes"
+        : "Languages in the public workspace";
+    }
+    if (rangeLabel) {
+      rangeLabel.textContent = state.mode === "push"
+        ? "12-WEEK WINDOW"
+        : "LATEST " + state.repositories.length + " REPOSITORIES";
+    }
+  }
+
+  function showTooltip(event) {
+    if (!chart || !chartWrap || !tooltip || !state.repositories.length) return;
+    const rect = chart.getBoundingClientRect();
+    const x = Math.max(0, Math.min(rect.width, event.clientX - rect.left));
+    const data = chartData();
+    if (!data.length) return;
+    const index = Math.max(0, Math.min(data.length - 1, Math.floor((x / rect.width) * data.length)));
+    const item = data[index];
+    const title = state.mode === "push" ? item.range : item.label;
+    tooltip.textContent = title + "  /  " + item.count + (state.mode === "push" ? " repositories" : " repos");
+    tooltip.style.display = "block";
+    const tooltipWidth = tooltip.offsetWidth || 150;
+    tooltip.style.left = Math.min(Math.max(8, x + 12), Math.max(8, rect.width - tooltipWidth - 8)) + "px";
+  }
+
+  function renderLatest(repositories) {
+    if (!latestList) return;
+    latestList.replaceChildren();
+    const latest = [...repositories]
+      .filter(repo => repo.pushed_at)
+      .sort((a, b) => Date.parse(b.pushed_at) - Date.parse(a.pushed_at))
+      .slice(0, 3);
+    if (!latest.length) {
+      const li = document.createElement("li");
+      li.textContent = "No recent public push timestamps returned.";
+      latestList.append(li);
+      return;
+    }
+    latest.forEach(repo => {
+      const li = document.createElement("li");
+      const link = document.createElement("a");
+      link.href = typeof repo.html_url === "string" && repo.html_url.startsWith("https://github.com/")
+        ? repo.html_url : "https://github.com/VoidPhantoms";
+      link.target = "_blank";
+      link.rel = "noreferrer";
+      link.textContent = repo.name || "Public repository";
+      const time = document.createElement("span");
+      time.textContent = " · " + relativeTime(repo.pushed_at);
+      li.append(link, time);
+      latestList.append(li);
+    });
+  }
+
+  function applyGithubData(detail) {
+    if (!detail || !Array.isArray(detail.repositories)) return;
+    state.profile = detail.profile || null;
+    state.repositories = detail.repositories.filter(repo => repo && !repo.private);
+    const profile = state.profile || {};
+    const metrics = {
+      repos: profile.public_repos ?? state.repositories.length,
+      stars: state.repositories.reduce((sum, repo) => sum + Number(repo.stargazers_count || 0), 0),
+      followers: profile.followers ?? 0
+    };
+    $$("[data-prime-metric]").forEach(node => {
+      const key = node.dataset.primeMetric;
+      if (Object.prototype.hasOwnProperty.call(metrics, key)) {
+        node.textContent = formatCount(metrics[key]);
+      }
+    });
+    if (signalState) {
+      signalState.textContent = "PUBLIC DATA";
+      signalState.className = "good";
+    }
+    const avatar = $("#prime-avatar-image");
+    if (avatar && typeof profile.avatar_url === "string" && profile.avatar_url.startsWith("https://")) {
+      avatar.src = profile.avatar_url;
+    }
+    const sync = $("#prime-last-sync");
+    if (sync) sync.textContent = "LAST SYNC / " + new Date().toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" });
+    renderLatest(state.repositories);
+    drawChart();
+  }
+
+  window.addEventListener("vp:github-data", event => applyGithubData(event.detail));
+  window.addEventListener("vp:github-data-error", () => {
+    if (signalState) {
+      signalState.textContent = "UNAVAILABLE";
+      signalState.className = "neutral";
+    }
+    if (summary) summary.textContent = "Public GitHub data is temporarily unavailable";
+    drawChart();
+  });
+
+  if (chart) {
+    chart.addEventListener("pointermove", showTooltip, { passive: true });
+    chart.addEventListener("pointerleave", () => { if (tooltip) tooltip.style.display = "none"; }, { passive: true });
+    const observer = typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(() => drawChart())
+      : null;
+    observer?.observe(chartWrap || chart);
+    window.addEventListener("resize", drawChart, { passive: true });
+    drawChart();
+  }
+
+  $$("[data-chart-mode]").forEach(button => {
+    button.addEventListener("click", () => {
+      state.mode = button.dataset.chartMode === "languages" ? "languages" : "push";
+      $$("[data-chart-mode]").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+      drawChart();
+      notify(state.mode === "push" ? "Showing public push history." : "Showing repository language mix.");
+    });
+  });
+
+  $$("[data-stack-toggle]").forEach(button => {
+    button.addEventListener("click", () => {
+      const stack = $(".prime-stack-scene");
+      if (!stack) return;
+      const expanded = stack.classList.toggle("is-exploded");
+      button.setAttribute("aria-expanded", String(expanded));
+      button.textContent = expanded ? "Collapse layers" : "Separate layers";
+      notify(expanded ? "Architecture layers separated." : "Architecture layers aligned.");
+    });
+  });
+
+  const graphDetails = {
+    plan: "Planning turns an open-ended idea into a bounded system with explicit goals, constraints and acceptance criteria.",
+    tools: "Tools connect the system to real files, APIs and interfaces with scoped permissions and observable outcomes.",
+    eval: "Evaluation checks behavior, edge cases and regressions before a change is considered ready."
+  };
+  $$("[data-graph-node]").forEach(button => {
+    button.addEventListener("click", () => {
+      $$("[data-graph-node]").forEach(item => item.classList.toggle("is-active", item === button));
+      const caption = $("#prime-graph-caption");
+      if (caption) caption.textContent = graphDetails[button.dataset.graphNode] || "A connected part of the engineering workflow.";
+      notify(button.getAttribute("aria-label") || "Graph node selected.");
+    });
+  });
+
+  $$("[data-tilt]").forEach(element => {
+    if (reducedMotion || compactDevice || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    element.addEventListener("pointermove", event => {
+      const rect = element.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width - .5;
+      const y = (event.clientY - rect.top) / rect.height - .5;
+      element.style.setProperty("--tilt-x", (x * 8).toFixed(2) + "deg");
+      element.style.setProperty("--tilt-y", (-y * 7).toFixed(2) + "deg");
+    }, { passive: true });
+    element.addEventListener("pointerleave", () => {
+      element.style.setProperty("--tilt-x", "0deg");
+      element.style.setProperty("--tilt-y", "0deg");
+    }, { passive: true });
+  });
+
+  function openCommandPalette() {
+    if (!dialog || typeof dialog.showModal !== "function") {
+      $("#systems")?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" });
+      return;
+    }
+    if (!dialog.open) dialog.showModal();
+    if (search) {
+      search.value = "";
+      filterCommands("");
+      window.setTimeout(() => search.focus(), 0);
+    }
+  }
+
+  function closeCommandPalette() {
+    if (dialog?.open) dialog.close();
+  }
+
+  function filterCommands(query) {
+    const term = String(query || "").trim().toLowerCase();
+    let visible = 0;
+    commandOptions.forEach(option => {
+      const match = !term || (option.dataset.search || option.textContent).toLowerCase().includes(term);
+      option.hidden = !match;
+      if (match) visible++;
+    });
+    const empty = $("#command-no-results");
+    if (empty) empty.hidden = visible !== 0;
+  }
+
+  $("#command-open")?.addEventListener("click", openCommandPalette);
+  $("#command-close")?.addEventListener("click", closeCommandPalette);
+  search?.addEventListener("input", () => filterCommands(search.value));
+  commandOptions.forEach(option => {
+    option.addEventListener("click", () => {
+      const target = option.dataset.commandTarget;
+      closeCommandPalette();
+      if (target) {
+        const node = $(target);
+        node?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+        notify("Opened " + option.dataset.search + ".");
+      } else if (option.dataset.commandAction === "github") {
+        window.open("https://github.com/VoidPhantoms", "_blank", "noopener,noreferrer");
+        notify("Opening the public GitHub profile.");
+      }
+    });
+  });
+  dialog?.addEventListener("click", event => {
+    if (event.target === dialog) closeCommandPalette();
+  });
+  document.addEventListener("keydown", event => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      openCommandPalette();
+    }
+  });
+
+  // Lightweight particle field. It pauses off-screen and when the tab is hidden.
+  const fieldCanvas = $("#prime-field");
+  if (fieldCanvas) {
+    const ctx = fieldCanvas.getContext("2d");
+    let width = 0, height = 0, particles = [], frame = 0, inView = true;
+    let pointer = { x: -1000, y: -1000 };
+    const count = compactDevice ? 42 : 84;
+    let seed = 81473;
+    const random = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    function resizeField() {
+      const rect = fieldCanvas.getBoundingClientRect();
+      width = Math.max(1, rect.width);
+      height = Math.max(1, rect.height);
+      const dpr = Math.min(window.devicePixelRatio || 1, compactDevice ? 1.2 : 1.5);
+      fieldCanvas.width = Math.round(width * dpr);
+      fieldCanvas.height = Math.round(height * dpr);
+      ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+      particles = Array.from({ length: count }, () => ({
+        x: random() * width, y: random() * height,
+        vx: (random() - .5) * .24, vy: (random() - .5) * .24,
+        radius: .8 + random() * 1.5
+      }));
+      drawField();
+    }
+    function drawField() {
+      if (!ctx) return;
+      ctx.clearRect(0, 0, width, height);
+      const gradient = ctx.createRadialGradient(width * .5, height * .45, 5, width * .5, height * .45, Math.max(width, height) * .7);
+      gradient.addColorStop(0, "rgba(23,84,121,.22)");
+      gradient.addColorStop(1, "rgba(7,12,22,0)");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, width, height);
+      particles.forEach((p, i) => {
+        if (!reducedMotion && inView && !document.hidden) {
+          p.x += p.vx;
+          p.y += p.vy;
+          const dx = pointer.x - p.x, dy = pointer.y - p.y;
+          const distance = Math.hypot(dx, dy);
+          if (distance < 95) {
+            p.vx -= dx * .000025;
+            p.vy -= dy * .000025;
+          }
+          p.vx *= .999;
+          p.vy *= .999;
+          if (p.x < -4) p.x = width + 4;
+          if (p.x > width + 4) p.x = -4;
+          if (p.y < -4) p.y = height + 4;
+          if (p.y > height + 4) p.y = -4;
+        }
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fillStyle = i % 5 === 0 ? "rgba(166,166,255,.78)" : "rgba(106,224,239,.72)";
+        ctx.fill();
+      });
+      for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+          const a = particles[i], b = particles[j];
+          const distance = Math.hypot(a.x - b.x, a.y - b.y);
+          if (distance < 76) {
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.strokeStyle = "rgba(87,174,211," + ((1 - distance / 76) * .21).toFixed(3) + ")";
+            ctx.lineWidth = .7;
+            ctx.stroke();
+          }
+        }
+      }
+    }
+    function tick() {
+      if (document.hidden || !inView || reducedMotion) {
+        frame = 0;
+        drawField();
+        return;
+      }
+      drawField();
+      frame = window.requestAnimationFrame(tick);
+    }
+    fieldCanvas.addEventListener("pointermove", event => {
+      const rect = fieldCanvas.getBoundingClientRect();
+      pointer = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    }, { passive: true });
+    fieldCanvas.addEventListener("pointerleave", () => { pointer = { x: -1000, y: -1000 }; }, { passive: true });
+    const fieldObserver = "IntersectionObserver" in window
+      ? new IntersectionObserver(entries => {
+          inView = entries[0].isIntersecting;
+          if (inView && !frame && !reducedMotion && !document.hidden) frame = requestAnimationFrame(tick);
+          if (!inView && frame) { cancelAnimationFrame(frame); frame = 0; }
+          if (!inView) drawField();
+        }, { threshold: .08 })
+      : null;
+    fieldObserver?.observe(fieldCanvas);
+    if (!fieldObserver || !reducedMotion) {
+      resizeField();
+      if (!reducedMotion && !frame) frame = requestAnimationFrame(tick);
+    }
+    const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resizeField) : null;
+    resizeObserver?.observe(fieldCanvas);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && frame) { cancelAnimationFrame(frame); frame = 0; }
+      if (!document.hidden && inView && !reducedMotion && !frame) frame = requestAnimationFrame(tick);
+    });
+    window.addEventListener("pagehide", () => {
+      if (frame) cancelAnimationFrame(frame);
+      fieldObserver?.disconnect();
+      resizeObserver?.disconnect();
+    }, { once: true });
+  }
+
+  // One deliberate entrance reveal for the new sections.
+  if (!reducedMotion && "IntersectionObserver" in window) {
+    const revealObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: .08 });
+    $$(".prime-reveal").forEach(node => revealObserver.observe(node));
+  } else {
+    $$(".prime-reveal").forEach(node => node.classList.add("is-visible"));
+  }
+})();
