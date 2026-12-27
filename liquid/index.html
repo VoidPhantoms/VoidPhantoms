@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090811">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="An interactive real-time fluid study by VoidPhantoms. Stir a physically simulated liquid surface with touch or mouse and watch the displaced 3D geometry respond.">
+  <title>Liquid Field — VoidPhantoms</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./liquid.css">
+</head>
+<body>
+  <div class="fallback-waves" aria-hidden="true"></div>
+  <canvas id="liquid-canvas" aria-label="Interactive displaced liquid surface. Drag or touch the surface to stir the fluid." role="img"></canvas>
+  <div class="shade" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="https://github.com/VoidPhantoms" aria-label="VoidPhantoms GitHub profile">
+      <span class="brand-mark" aria-hidden="true"></span><span class="brand-name">VOIDPHANTOMS</span>
+    </a>
+    <a class="top-link" href="https://github.com/VoidPhantoms/VoidPhantoms">SOURCE REPOSITORY ↗</a>
+  </header>
+  <div class="status" id="status" role="status" aria-live="polite" data-state="active">FLUID SOLVER ACTIVE</div>
+  <div class="hint" id="hint">DRAG ANYWHERE TO STIR</div>
+  <main class="copy">
+    <div class="eyebrow">ECLIPSE / FLUID STUDY</div>
+    <h1>Liquid<span>in motion.</span></h1>
+    <p class="description">A living surface shaped by fluid flow. Drag, sweep or tap the field and watch the geometry bend with the current.</p>
+  </main>
+  <nav class="controls" aria-label="Fluid simulation controls">
+    <button class="control primary" id="pause" type="button" aria-pressed="false">Pause field</button>
+    <button class="control" id="reset" type="button">Reset fluid</button>
+  </nav>
+  <footer class="foot"><span>REAL-TIME FLUID DYNAMICS · GPU DISPLACEMENT</span><span>TOUCH / POINTER ENABLED</span></footer>
+
+  <script>
+    window.setTimeout(() => {
+      if (!document.documentElement.classList.contains('liquid-ready')) {
+        const status = document.getElementById('status');
+        if (status) { status.textContent = 'STATIC PREVIEW · GRAPHICS UNAVAILABLE'; status.dataset.state = 'paused'; }
+      }
+    }, 6500);
+  </script>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
