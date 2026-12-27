@@ -46,7 +46,7 @@ test("health endpoint reports the configured model and allows the portfolio orig
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.ok, true);
-  assert.equal(body.model, "@cf/meta/llama-3.1-8b-instruct-fast");
+  assert.equal(body.model, "@cf/google/gemma-4-26b-a4b-it");
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), origin);
   assert.equal(response.headers.get("Cache-Control"), "no-store");
 });
@@ -104,10 +104,10 @@ test("valid chat calls the selected Llama model and returns the answer", async (
   const inference = calls.find((call) => call.type === "ai");
   assert.equal(response.status, 200);
   assert.equal(body.answer, "The portfolio explores interactive software.");
-  assert.equal(inference.model, "@cf/meta/llama-3.1-8b-instruct-fast");
+  assert.equal(inference.model, "@cf/google/gemma-4-26b-a4b-it");
   assert.equal(inference.input.messages[0].role, "system");
   assert.equal(inference.input.messages[1].role, "user");
-  assert.equal(inference.input.max_tokens, 360);
+  assert.equal(inference.input.max_completion_tokens, 360);
 });
 
 test("unknown routes return 404 without calling inference", async () => {
