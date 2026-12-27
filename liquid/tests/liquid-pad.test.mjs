@@ -17,9 +17,9 @@ function createField(width=900,height=650){
 }
 
 test("liquid page refreshes the drawing-pad CSS, app and physics module caches",()=>{
-  assert.match(html,/liquid\.css\?v=20261227-drawing-pad-v1/);
-  assert.match(html,/main\.js\?v=20261227-drawing-pad-v1/);
-  assert.match(main,/physics\.js\?v=20261227-drawing-pad-v1/);
+  assert.match(html,/liquid\.css\?v=20261227-paint-canvas-v2/);
+  assert.match(html,/main\.js\?v=20261227-paint-canvas-v2/);
+  assert.match(main,/physics\.js\?v=20261227-paint-canvas-v2/);
 });
 
 test("drawing pad exposes eight presets, custom colour and adjustable brush",()=>{
