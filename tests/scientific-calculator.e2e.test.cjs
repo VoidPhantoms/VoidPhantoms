@@ -154,6 +154,14 @@ test("settings and history persist, local data can be cleared and accessibility 
    await page.locator("#open-settings").click();
    await page.locator("#setting-theme").selectOption(theme);
    await page.locator("#close-settings").click();
+   const toastContrast=await page.locator("#toast").evaluate(element=>{
+    const styles=getComputedStyle(element);
+    const channels=value=>value.match(/[\\d.]+/g).map(Number).slice(0,3).map(channel=>channel/255<=.04045?channel/255/12.92:Math.pow((channel/255+.055)/1.055,2.4));
+    const luminance=rgb=>{const c=channels(rgb);return .2126*c[0]+.7152*c[1]+.0722*c[2];};
+    const foreground=luminance(styles.color),background=luminance(styles.backgroundColor);
+    return (Math.max(foreground,background)+.05)/(Math.min(foreground,background)+.05);
+   });
+   assert.ok(toastContrast>=4.5,theme+" theme feedback contrast "+toastContrast+" is below WCAG AA.");
    const axe=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21aa"]).analyze();
    const serious=axe.violations.filter(v=>v.impact==="serious"||v.impact==="critical");
    assert.deepEqual(serious.map(v=>({theme,id:v.id,help:v.help,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary,html:n.html}))})),[]);
