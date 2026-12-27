@@ -1,8 +1,13 @@
+import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
 /*
- * VOIDPHANTOMS / ECLIPSE FLUID
- * GPU semi-Lagrangian fluid field:
- * velocity advection → divergence → Jacobi pressure solve → projection
- * → dye advection → refractive displacement render.
+ * VOIDPHANTOMS / ECLIPSE TIDAL
+ * A genuinely displaced 3D Three.js surface.
+ *
+ * Physics: damped 2D wave equation on a discretised free surface,
+ * integrated with a stable fixed time step. Pointer impulses inject
+ * momentum; ripples propagate through the grid and displace mesh vertices.
  */
 (() => {
   "use strict";
@@ -10,672 +15,558 @@
   const canvas = document.getElementById("liquid-background");
   if (!canvas) return;
 
-  const motionControl = document.getElementById("motion-toggle");
-  const reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const smallScreen = window.matchMedia("(max-width: 760px)").matches;
+  const motionButton = document.getElementById("motion-toggle");
+  const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const compact = window.matchMedia("(max-width: 760px)").matches;
   const lowMemory = Number(navigator.deviceMemory || 8) <= 4;
   const saveData = Boolean(navigator.connection && navigator.connection.saveData);
-  const lowPower = smallScreen || lowMemory || saveData;
+  const lowPower = compact || lowMemory || saveData;
+  const FIXED_DT = 1 / 60;
 
-  let gl = null;
-  let linearFiltering = false;
-  let programs = {};
-  let velocity = null;
-  let pressure = null;
-  let dye = null;
-  let divergence = null;
-  let simWidth = 0;
-  let simHeight = 0;
-  let outputWidth = 0;
-  let outputHeight = 0;
-  let time = 0;
-  let raf = 0;
-  let interactionRaf = 0;
-  let lastFrame = 0;
-  let animationEnabled = !reduceQuery.matches;
-  let contextAvailable = false;
+  let renderer = null;
+  let scene = null;
+  let camera = null;
+  let surface = null;
+  let surfaceGeometry = null;
+  let surfaceMaterial = null;
+  let simScene = null;
+  let simCamera = null;
+  let simQuad = null;
+  let simGeometry = null;
+  let simMaterial = null;
+  let waveState = null;
+  let environmentTarget = null;
   let resizeObserver = null;
-  let pageActive = !document.hidden;
-  let pendingSplats = [];
+  let raycaster = null;
+  let interactionPlane = null;
+  let contextAvailable = false;
+  let running = !reducedMotionQuery.matches;
+  let pageVisible = !document.hidden;
+  let frameRequest = 0;
+  let settleRequest = 0;
+  let previousFrame = 0;
+  let accumulator = 0;
+  let elapsed = 0;
+  let ambientTimer = 0;
   let lastPointer = null;
-  let paletteIndex = 0;
+  let pendingImpulses = [];
+  let viewportAspect = 1;
+  let surfaceWidth = 40;
+  let surfaceHeight = 40;
+  let disposed = false;
 
-  const VERTEX = `#version 300 es
-  precision highp float;
+  const simulationSize = lowPower ? 192 : 320;
+  const segmentsX = lowPower ? 150 : 260;
+  const segmentsY = lowPower ? 96 : 176;
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.35);
+
+  const simulationVertex = `#version 300 es
+  in vec3 position;
+  in vec2 uv;
   out vec2 vUv;
   void main(){
-    vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));
-    vUv=p*.5;
-    gl_Position=vec4(p-1.0,0.0,1.0);
+    vUv=uv;
+    gl_Position=vec4(position.xy,0.0,1.0);
   }`;
 
-  const SAMPLE = `
-  vec4 sampleField(sampler2D source,vec2 uv){
-    vec2 size=vec2(textureSize(source,0));
-    vec2 p=clamp(uv,vec2(0.0),vec2(1.0))*size-0.5;
-    vec2 i=floor(p);
-    vec2 f=fract(p);
-    vec2 hi=size-1.0;
-    vec2 a=(clamp(i,vec2(0.0),hi)+0.5)/size;
-    vec2 b=(clamp(i+vec2(1.0,0.0),vec2(0.0),hi)+0.5)/size;
-    vec2 c=(clamp(i+vec2(0.0,1.0),vec2(0.0),hi)+0.5)/size;
-    vec2 d=(clamp(i+vec2(1.0),vec2(0.0),hi)+0.5)/size;
-    return mix(mix(texture(source,a),texture(source,b),f.x),
-               mix(texture(source,c),texture(source,d),f.x),f.y);
+  const waveFragment = `#version 300 es
+  precision highp float;
+  in vec2 vUv;
+  out vec4 outState;
+  uniform sampler2D uState;
+  uniform vec2 uTexel;
+  uniform float uDt;
+  uniform float uWaveSpeed;
+  uniform float uDamping;
+  void main(){
+    vec2 centre=texture(uState,vUv).rg;
+    float left=texture(uState,vUv-vec2(uTexel.x,0.0)).r;
+    float right=texture(uState,vUv+vec2(uTexel.x,0.0)).r;
+    float down=texture(uState,vUv-vec2(0.0,uTexel.y)).r;
+    float up=texture(uState,vUv+vec2(0.0,uTexel.y)).r;
+    float laplacian=left+right+down+up-4.0*centre.r;
+    float acceleration=uWaveSpeed*uWaveSpeed*laplacian-uDamping*centre.g;
+    float velocity=centre.g+acceleration*uDt;
+    float height=centre.r+velocity*uDt;
+    outState=vec4(clamp(height,-1.2,1.2),clamp(velocity,-90.0,90.0),0.0,1.0);
   }`;
 
-  const LINEAR_SAMPLE = `
-  vec4 sampleField(sampler2D source,vec2 uv){
-    return texture(source,clamp(uv,vec2(0.0),vec2(1.0)));
+  const impulseFragment = `#version 300 es
+  precision highp float;
+  in vec2 vUv;
+  out vec4 outState;
+  uniform sampler2D uState;
+  uniform vec2 uResolution;
+  uniform vec2 uCentre;
+  uniform float uRadius;
+  uniform float uImpulse;
+  void main(){
+    vec2 state=texture(uState,vUv).rg;
+    vec2 delta=(vUv-uCentre)*uResolution;
+    float radius=max(uRadius,1.0);
+    float distanceToCentre=length(delta);
+    float core=exp(-dot(delta,delta)/(radius*radius));
+    float ring=exp(-pow((distanceToCentre-radius*1.65)/(radius*.48),2.0))*.18;
+    float edge=core-ring;
+    float velocity=clamp(state.g+uImpulse*edge,-90.0,90.0);
+    outState=vec4(state.r,velocity,0.0,1.0);
   }`;
 
-  const SHADERS = {
-    velocity: `#version 300 es
-      precision highp float;
-      in vec2 vUv;
-      out vec4 outColor;
-      uniform sampler2D uVelocity;
-      uniform vec2 uResolution;
-      uniform float uDt;
-      uniform float uTime;
-      ${SAMPLE}
-      void main(){
-        vec2 current=sampleField(uVelocity,vUv).xy;
-        vec2 back=vUv-current*uDt/uResolution;
-        vec2 flow=sampleField(uVelocity,back).xy;
-        vec2 curl=vec2(cos(vUv.y*8.2+uTime*.19),sin(vUv.x*7.4-uTime*.16));
-        flow+=curl*(uDt*2.15);
-        flow*=exp(-uDt*.34);
-        outColor=vec4(clamp(flow,vec2(-180.0),vec2(180.0)),0.0,1.0);
-      }`,
-    splatVelocity: `#version 300 es
-      precision highp float;
-      in vec2 vUv;
-      out vec4 outColor;
-      uniform sampler2D uVelocity;
-      uniform vec2 uResolution;
-      uniform vec2 uPoint;
-      uniform vec2 uImpulse;
-      uniform float uRadius;
-      ${SAMPLE}
-      void main(){
-        ivec2 cell=ivec2(gl_FragCoord.xy);
-        vec2 flow=texelFetch(uVelocity,cell,0).xy;
-        vec2 delta=(vUv-uPoint)*uResolution;
-        float weight=exp(-dot(delta,delta)/(uRadius*uRadius));
-        flow+=uImpulse*weight;
-        outColor=vec4(clamp(flow,vec2(-180.0),vec2(180.0)),0.0,1.0);
-      }`,
-    divergence: `#version 300 es
-      precision highp float;
-      in vec2 vUv;
-      out vec4 outColor;
-      uniform sampler2D uVelocity;
-      uniform vec2 uTexel;
-      ${SAMPLE}
-      void main(){
-        ivec2 cell=ivec2(gl_FragCoord.xy);
-        ivec2 hi=textureSize(uVelocity,0)-1;
-        vec2 left=texelFetch(uVelocity,clamp(cell+ivec2(-1,0),ivec2(0),hi),0).xy;
-        vec2 right=texelFetch(uVelocity,clamp(cell+ivec2(1,0),ivec2(0),hi),0).xy;
-        vec2 bottom=texelFetch(uVelocity,clamp(cell+ivec2(0,-1),ivec2(0),hi),0).xy;
-        vec2 top=texelFetch(uVelocity,clamp(cell+ivec2(0,1),ivec2(0),hi),0).xy;
-        float div=.5*((right.x-left.x)+(top.y-bottom.y));
-        outColor=vec4(div,0.0,0.0,1.0);
-      }`,
-    pressure: `#version 300 es
-      precision highp float;
-      in vec2 vUv;
-      out vec4 outColor;
-      uniform sampler2D uPressure;
-      uniform sampler2D uDivergence;
-      uniform vec2 uTexel;
-      ${SAMPLE}
-      void main(){
-        ivec2 cell=ivec2(gl_FragCoord.xy);
-        ivec2 hi=textureSize(uPressure,0)-1;
-        float l=texelFetch(uPressure,clamp(cell+ivec2(-1,0),ivec2(0),hi),0).r;
-        float r=texelFetch(uPressure,clamp(cell+ivec2(1,0),ivec2(0),hi),0).r;
-        float b=texelFetch(uPressure,clamp(cell+ivec2(0,-1),ivec2(0),hi),0).r;
-        float t=texelFetch(uPressure,clamp(cell+ivec2(0,1),ivec2(0),hi),0).r;
-        float div=texelFetch(uDivergence,cell,0).r;
-        float p=(l+r+b+t-div)*.25;
-        outColor=vec4(p,0.0,0.0,1.0);
-      }`,
-    project: `#version 300 es
-      precision highp float;
-      in vec2 vUv;
-      out vec4 outColor;
-      uniform sampler2D uVelocity;
-      uniform sampler2D uPressure;
-      uniform vec2 uTexel;
-      ${SAMPLE}
-      void main(){
-        ivec2 cell=ivec2(gl_FragCoord.xy);
-        ivec2 hi=textureSize(uPressure,0)-1;
-        vec2 flow=texelFetch(uVelocity,cell,0).xy;
-        float l=texelFetch(uPressure,clamp(cell+ivec2(-1,0),ivec2(0),hi),0).r;
-        float r=texelFetch(uPressure,clamp(cell+ivec2(1,0),ivec2(0),hi),0).r;
-        float b=texelFetch(uPressure,clamp(cell+ivec2(0,-1),ivec2(0),hi),0).r;
-        float t=texelFetch(uPressure,clamp(cell+ivec2(0,1),ivec2(0),hi),0).r;
-        flow-=.5*vec2(r-l,t-b);
-        vec2 edge=min(vUv,1.0-vUv)*vec2(1.0/uTexel);
-        float boundary=clamp(min(edge.x,edge.y)/3.0,0.0,1.0);
-        flow*=boundary;
-        outColor=vec4(flow,0.0,1.0);
-      }`,
-    dye: `#version 300 es
-      precision highp float;
-      in vec2 vUv;
-      out vec4 outColor;
-      uniform sampler2D uDye;
-      uniform sampler2D uVelocity;
-      uniform vec2 uResolution;
-      uniform float uDt;
-      ${SAMPLE}
-      void main(){
-        vec2 flow=sampleField(uVelocity,vUv).xy;
-        vec2 back=vUv-flow*uDt/uResolution;
-        vec4 pigment=sampleField(uDye,back)*exp(-uDt*.115);
-        outColor=vec4(clamp(pigment.rgb,0.0,1.35),clamp(pigment.a,0.0,1.0));
-      }`,
-    splatDye: `#version 300 es
-      precision highp float;
-      in vec2 vUv;
-      out vec4 outColor;
-      uniform sampler2D uDye;
-      uniform vec2 uResolution;
-      uniform vec2 uPoint;
-      uniform vec3 uColor;
-      uniform float uRadius;
-      uniform float uStrength;
-      ${SAMPLE}
-      void main(){
-        ivec2 cell=ivec2(gl_FragCoord.xy);
-        vec4 pigment=texelFetch(uDye,cell,0);
-        vec2 delta=(vUv-uPoint)*uResolution;
-        float weight=exp(-dot(delta,delta)/(uRadius*uRadius))*uStrength;
-        pigment.rgb+=uColor*weight*.42;
-        pigment.a+=weight*.31;
-        outColor=vec4(clamp(pigment.rgb,0.0,1.35),clamp(pigment.a,0.0,1.0));
-      }`,
-    render: `#version 300 es
-      precision highp float;
-      in vec2 vUv;
-      out vec4 outColor;
-      uniform sampler2D uDye;
-      uniform sampler2D uVelocity;
-      uniform vec2 uSimResolution;
-      uniform float uTime;
-      uniform float uAspect;
-      ${SAMPLE}
-      vec3 substrate(vec2 uv){
-        float a=exp(-length((uv-vec2(.18,.20))*vec2(uAspect,1.0))*2.15);
-        float b=exp(-length((uv-vec2(.83,.73))*vec2(uAspect,1.0))*2.05);
-        float c=exp(-length((uv-vec2(.54,.48))*vec2(uAspect,1.0))*2.8);
-        vec3 col=vec3(.025,.018,.039);
-        col+=vec3(.105,.052,.16)*a;
-        col+=vec3(.11,.047,.031)*b;
-        col+=vec3(.035,.022,.075)*c;
-        float grain=sin(uv.x*11.0+uv.y*7.0+uTime*.035)*.5+.5;
-        col+=vec3(.012,.009,.02)*grain;
-        return col;
-      }
-      void main(){
-        vec2 texel=1.0/uSimResolution;
-        vec4 pigment=sampleField(uDye,vUv);
-        float density=pigment.a;
-        float left=sampleField(uDye,vUv-vec2(texel.x,0.0)).a;
-        float right=sampleField(uDye,vUv+vec2(texel.x,0.0)).a;
-        float bottom=sampleField(uDye,vUv-vec2(0.0,texel.y)).a;
-        float top=sampleField(uDye,vUv+vec2(0.0,texel.y)).a;
-        vec2 gradient=vec2(right-left,top-bottom);
-        vec3 normal=normalize(vec3(-gradient*4.2,1.0));
-        vec2 flow=sampleField(uVelocity,vUv).xy;
-        float liquid=smoothstep(.012,.23,density);
-        vec2 displacement=normal.xy*(.004+liquid*.033)+flow/uSimResolution*.12;
-        vec2 refracted=clamp(vUv+displacement,vec2(.001),vec2(.999));
-        vec3 col=substrate(refracted);
-
-        vec3 tint=pigment.rgb/max(density,.0005);
-        tint=clamp(tint,0.0,1.0);
-        float rim=exp(-abs(density-.16)*19.0)*smoothstep(.012,.075,density);
-        vec3 lightDir=normalize(vec3(-.42,.58,.78));
-        float specular=pow(max(dot(normal,lightDir),0.0),25.0);
-        float fresnel=pow(1.0-clamp(normal.z,0.0,1.0),2.4);
-        float caustic=pow(max(0.0,sin((refracted.x*12.0+refracted.y*8.0+uTime*.09)*3.14159)),16.0)*liquid;
-
-        col=mix(col,col+tint*(.09+rim*.42),liquid);
-        col+=vec3(.42,.28,.67)*rim*.32;
-        col+=vec3(.72,.64,1.0)*specular*liquid*.48;
-        col+=vec3(1.0,.58,.31)*fresnel*liquid*.22;
-        col+=vec3(.42,.29,.68)*caustic*.085;
-        float vignette=1.0-.20*pow(length((vUv-.5)*vec2(uAspect,1.0)),1.55);
-        col*=vignette;
-        outColor=vec4(col,1.0);
-      }`
-  };
-
-  function compileShader(type, source) {
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-      const message = gl.getShaderInfoLog(shader) || "Unknown shader compilation error";
-      gl.deleteShader(shader);
-      throw new Error(message);
-    }
-    return shader;
-  }
-
-  function createProgram(fragmentSource) {
-    const vertex = compileShader(gl.VERTEX_SHADER, VERTEX);
-    const fragment = compileShader(gl.FRAGMENT_SHADER, fragmentSource);
-    const program = gl.createProgram();
-    gl.attachShader(program, vertex);
-    gl.attachShader(program, fragment);
-    gl.linkProgram(program);
-    gl.deleteShader(vertex);
-    gl.deleteShader(fragment);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      const message = gl.getProgramInfoLog(program) || "Unknown shader link error";
-      gl.deleteProgram(program);
-      throw new Error(message);
-    }
-    return { handle: program, uniforms: new Map() };
-  }
-
-  function location(pass, name) {
-    if (!pass.uniforms.has(name)) pass.uniforms.set(name, gl.getUniformLocation(pass.handle, name));
-    return pass.uniforms.get(name);
-  }
-
-  function uniform1f(pass, name, value) {
-    const loc = location(pass, name);
-    if (loc !== null) gl.uniform1f(loc, value);
-  }
-  function uniform2f(pass, name, x, y) {
-    const loc = location(pass, name);
-    if (loc !== null) gl.uniform2f(loc, x, y);
-  }
-  function uniform3f(pass, name, x, y, z) {
-    const loc = location(pass, name);
-    if (loc !== null) gl.uniform3f(loc, x, y, z);
-  }
-  function bindTexture(pass, name, texture, unit) {
-    gl.activeTexture(gl.TEXTURE0 + unit);
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    const loc = location(pass, name);
-    if (loc !== null) gl.uniform1i(loc, unit);
-  }
-
-  function createTarget(width, height) {
-    const texture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    const filtering=linearFiltering?gl.LINEAR:gl.NEAREST;
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filtering);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filtering);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.HALF_FLOAT, null);
-    const framebuffer = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
-    const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
-    if (status !== gl.FRAMEBUFFER_COMPLETE) {
-      gl.deleteFramebuffer(framebuffer);
-      gl.deleteTexture(texture);
-      throw new Error("Float texture framebuffer unavailable: 0x" + status.toString(16));
-    }
-    return { texture, framebuffer, width, height };
-  }
-
-  function createPair(width, height) {
-    return {
-      read: createTarget(width, height),
-      write: createTarget(width, height),
-      swap() {
-        const old = this.read;
-        this.read = this.write;
-        this.write = old;
-      }
-    };
+  function makeTarget() {
+    const target = new THREE.WebGLRenderTarget(simulationSize, simulationSize, {
+      format: THREE.RGBAFormat,
+      type: THREE.HalfFloatType,
+      minFilter: THREE.NearestFilter,
+      magFilter: THREE.NearestFilter,
+      wrapS: THREE.ClampToEdgeWrapping,
+      wrapT: THREE.ClampToEdgeWrapping,
+      depthBuffer: false,
+      stencilBuffer: false,
+      generateMipmaps: false
+    });
+    target.texture.name = "VoidPhantoms wave state";
+    target.texture.generateMipmaps = false;
+    return target;
   }
 
   function clearTarget(target) {
-    gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
-    gl.viewport(0, 0, target.width, target.height);
-    gl.clearColor(0,0,0,0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
+    renderer.setRenderTarget(target);
+    renderer.clear(true, false, false);
+    renderer.setRenderTarget(null);
   }
 
-  function pass(program, target, drawWidth, drawHeight, setup) {
-    gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.framebuffer : null);
-    gl.viewport(0,0,drawWidth,drawHeight);
-    gl.useProgram(program.handle);
-    setup(program);
-    gl.drawArrays(gl.TRIANGLES,0,3);
-  }
-
-  let vao = null;
-
-  function destroyTargets() {
-    if (!gl || gl.isContextLost()) return;
-    const targets = [];
-    if (velocity) targets.push(velocity.read,velocity.write);
-    if (pressure) targets.push(pressure.read,pressure.write);
-    if (dye) targets.push(dye.read,dye.write);
-    if (divergence) targets.push(divergence);
-    targets.forEach(target => {
-      gl.deleteFramebuffer(target.framebuffer);
-      gl.deleteTexture(target.texture);
-    });
-    velocity = pressure = dye = divergence = null;
-  }
-
-  function resize() {
-    if (!gl || !contextAvailable) return;
-    const width = Math.max(1,window.innerWidth);
-    const height = Math.max(1,window.innerHeight);
-    const maxWidth = lowPower ? 224 : 440;
-    const maxHeight = lowPower ? 352 : 300;
-    const scale = Math.min(maxWidth/width,maxHeight/height,.46);
-    const nextWidth = Math.max(128,Math.round(width*scale));
-    const nextHeight = Math.max(128,Math.round(height*scale));
-    const ratio = Math.min(window.devicePixelRatio||1,lowPower?.58:(linearFiltering?.68:.54));
-    const nextOutputWidth = Math.max(1,Math.round(width*ratio));
-    const nextOutputHeight = Math.max(1,Math.round(height*ratio));
-    const changed = nextWidth!==simWidth || nextHeight!==simHeight;
-    simWidth=nextWidth;
-    simHeight=nextHeight;
-    outputWidth=nextOutputWidth;
-    outputHeight=nextOutputHeight;
-    if (canvas.width!==outputWidth || canvas.height!==outputHeight) {
-      canvas.width=outputWidth;
-      canvas.height=outputHeight;
+  function resetWaveState() {
+    if (waveState) {
+      waveState.read.dispose();
+      waveState.write.dispose();
     }
-    if (changed || !velocity) {
-      destroyTargets();
-      velocity=createPair(simWidth,simHeight);
-      pressure=createPair(simWidth,simHeight);
-      dye=createPair(simWidth,simHeight);
-      divergence=createTarget(simWidth,simHeight);
-      clearTarget(velocity.read);clearTarget(velocity.write);
-      clearTarget(pressure.read);clearTarget(pressure.write);
-      clearTarget(dye.read);clearTarget(dye.write);
-      clearTarget(divergence);
-      seedFluid();
-    }
-    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-    gl.viewport(0,0,outputWidth,outputHeight);
-    gl.bindVertexArray(vao);
-    drawBackground();
+    waveState = { read: makeTarget(), write: makeTarget() };
+    clearTarget(waveState.read);
+    clearTarget(waveState.write);
+    pendingImpulses.length = 0;
+    applyImpulse({ x:.18, y:.25, strength:11, radius:17 });
+    applyImpulse({ x:.78, y:.68, strength:-9, radius:21 });
+    applyImpulse({ x:.53, y:.52, strength:7, radius:14 });
+    for (let i=0;i<24;i++) simulateStep();
   }
 
-  function drawVelocitySplat(splat) {
-    const shader=programs.splatVelocity;
-    pass(shader,velocity.write,simWidth,simHeight,p=>{
-      bindTexture(p,"uVelocity",velocity.read.texture,0);
-      uniform2f(p,"uResolution",simWidth,simHeight);
-      uniform2f(p,"uPoint",splat.x,splat.y);
-      uniform2f(p,"uImpulse",splat.dx*simWidth*6.5,-splat.dy*simHeight*6.5);
-      uniform1f(p,"uRadius",splat.radius||24);
+  function renderSimulation(material) {
+    simQuad.material = material;
+    renderer.setRenderTarget(waveState.write);
+    renderer.render(simScene, simCamera);
+    renderer.setRenderTarget(null);
+    const old = waveState.read;
+    waveState.read = waveState.write;
+    waveState.write = old;
+  }
+
+  function applyImpulse(impulse) {
+    if (!waveState || !contextAvailable) return;
+    simMaterial.userData.impulse.uniforms.uState.value = waveState.read.texture;
+    simMaterial.userData.impulse.uniforms.uResolution.value.set(simulationSize, simulationSize);
+    simMaterial.userData.impulse.uniforms.uCentre.value.set(impulse.x, impulse.y);
+    simMaterial.userData.impulse.uniforms.uRadius.value = impulse.radius || 15;
+    simMaterial.userData.impulse.uniforms.uImpulse.value = impulse.strength;
+    renderSimulation(simMaterial.userData.impulse);
+  }
+
+  function simulateStep() {
+    if (!waveState || !contextAvailable) return;
+    const uniforms = simMaterial.userData.wave.uniforms;
+    uniforms.uState.value = waveState.read.texture;
+    uniforms.uTexel.value.set(1 / simulationSize, 1 / simulationSize);
+    uniforms.uDt.value = FIXED_DT;
+    uniforms.uWaveSpeed.value = 29.5;
+    uniforms.uDamping.value = .92;
+    renderSimulation(simMaterial.userData.wave);
+  }
+
+  function makeSimulation() {
+    simScene = new THREE.Scene();
+    simCamera = new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+    simGeometry = new THREE.PlaneGeometry(2,2);
+    simMaterial = new THREE.MeshBasicMaterial();
+    const makeRaw = (fragmentShader, uniforms) => new THREE.RawShaderMaterial({
+      glslVersion: THREE.GLSL3,
+      vertexShader: simulationVertex,
+      fragmentShader,
+      uniforms,
+      depthTest: false,
+      depthWrite: false,
+      blending: THREE.NoBlending
     });
-    velocity.swap();
+    simMaterial.userData.wave = makeRaw(waveFragment, {
+      uState:{value:null},
+      uTexel:{value:new THREE.Vector2(1/simulationSize,1/simulationSize)},
+      uDt:{value:FIXED_DT},
+      uWaveSpeed:{value:29.5},
+      uDamping:{value:.92}
+    });
+    simMaterial.userData.impulse = makeRaw(impulseFragment, {
+      uState:{value:null},
+      uResolution:{value:new THREE.Vector2(simulationSize,simulationSize)},
+      uCentre:{value:new THREE.Vector2(.5,.5)},
+      uRadius:{value:15},
+      uImpulse:{value:0}
+    });
+    simQuad = new THREE.Mesh(simGeometry, simMaterial.userData.wave);
+    simScene.add(simQuad);
   }
 
-  function drawDyeSplat(splat) {
-    const shader=programs.splatDye;
-    pass(shader,dye.write,simWidth,simHeight,p=>{
-      bindTexture(p,"uDye",dye.read.texture,0);
-      uniform2f(p,"uResolution",simWidth,simHeight);
-      uniform2f(p,"uPoint",splat.x,splat.y);
-      uniform3f(p,"uColor",splat.color[0],splat.color[1],splat.color[2]);
-      uniform1f(p,"uRadius",splat.radius||24);
-      uniform1f(p,"uStrength",splat.strength||1);
-    });
-    dye.swap();
-  }
-
-  function seedFluid() {
-    const seeds=[
-      {x:.19,y:.26,dx:.032,dy:-.009,color:[.64,.43,.96],radius:35,strength:.75},
-      {x:.80,y:.66,dx:-.026,dy:.012,color:[1.0,.58,.34],radius:32,strength:.72},
-      {x:.53,y:.88,dx:.012,dy:-.018,color:[.78,.49,.96],radius:29,strength:.54}
-    ];
-    seeds.forEach(seed=>{
-      drawVelocitySplat(seed);
-      drawDyeSplat(seed);
-    });
-    for(let i=0;i<9;i++) stepFluid(1/60,false);
-  }
-
-  function stepFluid(dt, renderAfter = true) {
-    if (!contextAvailable || !velocity) return;
-    const v=programs.velocity;
-    pass(v,velocity.write,simWidth,simHeight,p=>{
-      bindTexture(p,"uVelocity",velocity.read.texture,0);
-      uniform2f(p,"uResolution",simWidth,simHeight);
-      uniform1f(p,"uDt",dt);
-      uniform1f(p,"uTime",time);
-    });
-    velocity.swap();
-
-    const splats=pendingSplats.splice(0,3);
-    splats.forEach(drawVelocitySplat);
-
-    const div=programs.divergence;
-    pass(div,divergence,simWidth,simHeight,p=>{
-      bindTexture(p,"uVelocity",velocity.read.texture,0);
-      uniform2f(p,"uTexel",1/simWidth,1/simHeight);
+  function makeSurfaceMaterial() {
+    const material = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color("#765b9b"),
+      metalness: .24,
+      roughness: .115,
+      clearcoat: 1,
+      clearcoatRoughness: .035,
+      iridescence: .72,
+      iridescenceIOR: 1.32,
+      iridescenceThicknessRange: [110, 470],
+      envMapIntensity: 1.35,
+      side: THREE.DoubleSide
     });
 
-    clearTarget(pressure.read);
-    clearTarget(pressure.write);
-    const solve=programs.pressure;
-    const iterations=lowPower?7:12;
-    for(let i=0;i<iterations;i++){
-      pass(solve,pressure.write,simWidth,simHeight,p=>{
-        bindTexture(p,"uPressure",pressure.read.texture,0);
-        bindTexture(p,"uDivergence",divergence.texture,1);
-        uniform2f(p,"uTexel",1/simWidth,1/simHeight);
-      });
-      pressure.swap();
-    }
+    material.onBeforeCompile = shader => {
+      shader.uniforms.uWave = { value: waveState.read.texture };
+      shader.uniforms.uWaveTexel = { value: new THREE.Vector2(1/simulationSize,1/simulationSize) };
+      shader.uniforms.uWaveHeight = { value: 1.65 };
+      shader.uniforms.uNormalScale = { value: 8.5 };
 
-    const project=programs.project;
-    pass(project,velocity.write,simWidth,simHeight,p=>{
-      bindTexture(p,"uVelocity",velocity.read.texture,0);
-      bindTexture(p,"uPressure",pressure.read.texture,1);
-      uniform2f(p,"uTexel",1/simWidth,1/simHeight);
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <common>",
+        `#include <common>
+        uniform sampler2D uWave;
+        uniform vec2 uWaveTexel;
+        uniform float uWaveHeight;
+        uniform float uNormalScale;
+        varying float vFluidHeight;`
+      );
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <beginnormal_vertex>",
+        `#include <beginnormal_vertex>
+        float waveLeft=texture2D(uWave,uv-vec2(uWaveTexel.x,0.0)).r;
+        float waveRight=texture2D(uWave,uv+vec2(uWaveTexel.x,0.0)).r;
+        float waveDown=texture2D(uWave,uv-vec2(0.0,uWaveTexel.y)).r;
+        float waveUp=texture2D(uWave,uv+vec2(0.0,uWaveTexel.y)).r;
+        objectNormal=normalize(vec3(
+          -(waveRight-waveLeft)*uNormalScale,
+          -(waveUp-waveDown)*uNormalScale,
+          1.0
+        ));`
+      );
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+        float fluidHeight=texture2D(uWave,uv).r;
+        transformed.z+=fluidHeight*uWaveHeight;
+        vFluidHeight=fluidHeight;`
+      );
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <common>",
+        `#include <common>
+        varying float vFluidHeight;`
+      );
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        float crest=smoothstep(.045,.43,abs(vFluidHeight));
+        vec3 liquidTint=mix(vec3(.55,.42,.82),vec3(1.0,.63,.39),smoothstep(.08,.62,vFluidHeight));
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*liquidTint,crest*.22);`
+      );
+      material.userData.waveShader = shader;
+    };
+    material.customProgramCacheKey = () => "voidphantoms-3d-liquid-wave-surface-v1";
+    return material;
+  }
+
+  function updateSurfaceUniforms() {
+    const shader = surfaceMaterial?.userData.waveShader;
+    if (!shader || !waveState) return;
+    shader.uniforms.uWave.value = waveState.read.texture;
+  }
+
+  function resizeSurface() {
+    if (!renderer || !camera || !surface || !contextAvailable) return;
+    const width = Math.max(1, window.innerWidth);
+    const height = Math.max(1, window.innerHeight);
+    viewportAspect = width / height;
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(width, height, false);
+    camera.aspect = viewportAspect;
+    camera.updateProjectionMatrix();
+
+    const cameraDistance = camera.position.distanceTo(new THREE.Vector3(0,0,0));
+    const viewHeight = 2 * cameraDistance * Math.tan(THREE.MathUtils.degToRad(camera.fov * .5));
+    surfaceHeight = viewHeight * 1.48;
+    surfaceWidth = surfaceHeight * viewportAspect;
+    const nextGeometry = new THREE.PlaneGeometry(
+      surfaceWidth, surfaceHeight,
+      segmentsX, segmentsY
+    );
+    if (surfaceGeometry) surfaceGeometry.dispose();
+    surfaceGeometry = nextGeometry;
+    surface.geometry = surfaceGeometry;
+    if (raycaster) raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
+  }
+
+  function queueImpulse(clientX,clientY,strength,radius) {
+    if (!raycaster || !camera || !surface) return;
+    const ndc = new THREE.Vector2(
+      (clientX / Math.max(1,window.innerWidth)) * 2 - 1,
+      1 - (clientY / Math.max(1,window.innerHeight)) * 2
+    );
+    raycaster.setFromCamera(ndc,camera);
+    const point = new THREE.Vector3();
+    const hit = raycaster.ray.intersectPlane(interactionPlane,point);
+    if (!hit) return;
+    const u = (point.x / surfaceWidth) + .5;
+    const v = (point.y / surfaceHeight) + .5;
+    if (u<.015 || u>.985 || v<.015 || v>.985) return;
+    pendingImpulses.push({x:u,y:v,strength,radius});
+    if (pendingImpulses.length > 5) pendingImpulses.shift();
+    if (!running) settleInteraction();
+  }
+
+  function processImpulses() {
+    const batch = pendingImpulses.splice(0,4);
+    batch.forEach(applyImpulse);
+  }
+
+  function settleInteraction() {
+    if (!contextAvailable || !pageVisible || settleRequest || !pendingImpulses.length) return;
+    settleRequest = requestAnimationFrame(() => {
+      settleRequest = 0;
+      processImpulses();
+      for (let i=0;i<7;i++) simulateStep();
+      updateSurfaceUniforms();
+      renderer.render(scene,camera);
     });
-    velocity.swap();
-
-    const advectDye=programs.dye;
-    pass(advectDye,dye.write,simWidth,simHeight,p=>{
-      bindTexture(p,"uDye",dye.read.texture,0);
-      bindTexture(p,"uVelocity",velocity.read.texture,1);
-      uniform2f(p,"uResolution",simWidth,simHeight);
-      uniform1f(p,"uDt",dt);
-    });
-    dye.swap();
-    splats.forEach(drawDyeSplat);
-
-    time+=dt;
-    if(renderAfter)drawBackground();
-  }
-
-  function drawBackground() {
-    if (!contextAvailable || !programs.render || !dye || !velocity) return;
-    const shader=programs.render;
-    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-    gl.viewport(0,0,outputWidth,outputHeight);
-    gl.useProgram(shader.handle);
-    bindTexture(shader,"uDye",dye.read.texture,0);
-    bindTexture(shader,"uVelocity",velocity.read.texture,1);
-    uniform2f(shader,"uSimResolution",simWidth,simHeight);
-    uniform1f(shader,"uTime",time);
-    uniform1f(shader,"uAspect",outputWidth/outputHeight);
-    gl.drawArrays(gl.TRIANGLES,0,3);
-  }
-
-  function requestLoop() {
-    if (!contextAvailable || !pageActive || !animationEnabled || raf) return;
-    lastFrame=0;
-    raf=window.requestAnimationFrame(animate);
-  }
-
-  function stopLoop() {
-    if (raf) window.cancelAnimationFrame(raf);
-    raf=0;
-  }
-
-  function animate(timestamp) {
-    raf=0;
-    if (!contextAvailable || !pageActive || !animationEnabled) return;
-    const targetInterval=lowPower?1000/30:1000/48;
-    if (lastFrame && timestamp-lastFrame<targetInterval) {
-      raf=window.requestAnimationFrame(animate);
-      return;
-    }
-    const dt=lastFrame?Math.min((timestamp-lastFrame)/1000,1/30):1/60;
-    lastFrame=timestamp;
-    stepFluid(dt,true);
-    raf=window.requestAnimationFrame(animate);
-  }
-
-  function requestInteractionSettle() {
-    if (!contextAvailable || !pageActive || animationEnabled || interactionRaf || !pendingSplats.length) return;
-    interactionRaf=window.requestAnimationFrame(()=>{
-      interactionRaf=0;
-      for(let i=0;i<8&&pendingSplats.length;i++)stepFluid(1/60,false);
-      drawBackground();
-    });
-  }
-
-  function colorFor(x) {
-    const mix=Math.max(0,Math.min(1,.5+.5*Math.sin(x*8.4+paletteIndex*.73)));
-    paletteIndex++;
-    const violet=[.66,.44,.98],amber=[1.0,.58,.34];
-    return violet.map((v,i)=>v*(1-mix)+amber[i]*mix);
   }
 
   function onPointerMove(event) {
-    if (!contextAvailable || !event.isPrimary) return;
-    const x=Math.max(0,Math.min(1,event.clientX/Math.max(1,window.innerWidth)));
-    const y=1-Math.max(0,Math.min(1,event.clientY/Math.max(1,window.innerHeight)));
+    if (!event.isPrimary || !contextAvailable) return;
+    const x = event.clientX;
+    const y = event.clientY;
     if (lastPointer) {
-      const dx=x-lastPointer.x,dy=y-lastPointer.y;
-      if (Math.abs(dx)+Math.abs(dy)>.0007) {
-        pendingSplats.push({x,y,dx,dy,color:colorFor(x),radius:lowPower?22:27,strength:.9});
-        if(pendingSplats.length>5)pendingSplats.shift();
-        if(!animationEnabled)requestInteractionSettle();
+      const dx = (x-lastPointer.x) / Math.max(1,window.innerWidth);
+      const dy = (y-lastPointer.y) / Math.max(1,window.innerHeight);
+      const distance = Math.hypot(dx*simulationSize,dy*simulationSize);
+      if (distance > .7) {
+        queueImpulse(x,y,Math.min(23,Math.max(2.5,distance*1.35)),lowPower?11:15);
       }
     }
-    lastPointer={x,y};
-    if (animationEnabled) requestLoop();
+    lastPointer = {x,y};
+    if (running) requestFrame();
   }
 
   function onPointerDown(event) {
-    if (!contextAvailable || !event.isPrimary) return;
-    const x=Math.max(0,Math.min(1,event.clientX/Math.max(1,window.innerWidth)));
-    const y=1-Math.max(0,Math.min(1,event.clientY/Math.max(1,window.innerHeight)));
-    const angle=(x*17.3+y*11.7);
-    pendingSplats.push({
-      x,y,dx:Math.cos(angle)*.035,dy:Math.sin(angle)*.035,
-      color:colorFor(x),radius:lowPower?28:34,strength:1.15
-    });
-    if(pendingSplats.length>5)pendingSplats.shift();
-    lastPointer={x,y};
-    if(animationEnabled)requestLoop();else requestInteractionSettle();
+    if (!event.isPrimary || !contextAvailable) return;
+    queueImpulse(event.clientX,event.clientY,lowPower?12:17,lowPower?14:18);
+    lastPointer = {x:event.clientX,y:event.clientY};
+    if (running) requestFrame();
   }
 
-  function handleMotionToggle() {
-    if (!motionControl) return;
-    // Read after the existing Three.js listener has updated aria-pressed.
-    window.requestAnimationFrame(()=>{
-      animationEnabled=motionControl.getAttribute("aria-pressed")!=="true";
-      if(animationEnabled)requestLoop();else stopLoop();
-    });
+  function requestFrame() {
+    if (!contextAvailable || !pageVisible || !running || frameRequest) return;
+    frameRequest = requestAnimationFrame(animate);
   }
 
-  function handleMotionPreference(event) {
-    if(event.matches){
-      animationEnabled=false;
-      stopLoop();
-    }else{
-      animationEnabled=true;
-      requestLoop();
+  function stopFrame() {
+    if (frameRequest) cancelAnimationFrame(frameRequest);
+    frameRequest = 0;
+    previousFrame = 0;
+    accumulator = 0;
+  }
+
+  function animate(now) {
+    frameRequest = 0;
+    if (!contextAvailable || !pageVisible || !running) return;
+    if (!previousFrame) previousFrame = now;
+    const frameDelta = Math.min((now-previousFrame)/1000,.05);
+    previousFrame = now;
+    accumulator += frameDelta;
+    elapsed += frameDelta;
+    ambientTimer += frameDelta;
+
+    if (ambientTimer > (lowPower?5.5:4.1)) {
+      ambientTimer = 0;
+      const phase = elapsed * .17;
+      pendingImpulses.push({
+        x:.5+Math.sin(phase)*.28,
+        y:.5+Math.cos(phase*.73)*.29,
+        strength:lowPower?3.0:4.2,
+        radius:lowPower?14:18
+      });
     }
+
+    processImpulses();
+    let steps=0;
+    while (accumulator>=FIXED_DT && steps<3) {
+      simulateStep();
+      accumulator-=FIXED_DT;
+      steps++;
+    }
+    updateSurfaceUniforms();
+    renderer.render(scene,camera);
+    requestFrame();
   }
 
-  function handleVisibility() {
-    pageActive=!document.hidden;
-    if(!pageActive)stopLoop();
-    else if(animationEnabled)requestLoop();
+  function setRunning(next) {
+    running = Boolean(next);
+    if (running) requestFrame();
+    else stopFrame();
+  }
+
+  function onMotionToggle() {
+    requestAnimationFrame(() => {
+      if (!motionButton) return;
+      setRunning(motionButton.getAttribute("aria-pressed") !== "true" && !reducedMotionQuery.matches);
+    });
+  }
+
+  function onMotionPreference(event) {
+    if (event.matches) setRunning(false);
+    else setRunning(true);
+  }
+
+  function onVisibility() {
+    pageVisible = !document.hidden;
+    if (!pageVisible) stopFrame();
+    else if (running) requestFrame();
   }
 
   function onContextLost(event) {
     event.preventDefault();
-    contextAvailable=false;
-    stopLoop();
-    canvas.dataset.state="context-lost";
-    velocity=pressure=dye=divergence=null;
-    programs={};
-    vao=null;
-    simWidth=simHeight=0;
-    document.documentElement.classList.add("liquid-unavailable");
+    contextAvailable = false;
+    stopFrame();
     document.documentElement.classList.remove("liquid-ready");
+    document.documentElement.classList.add("liquid-unavailable");
+    canvas.dataset.state = "context-lost";
   }
 
-  function onContextRestored() {
+  async function onContextRestored() {
     try {
-      initialise();
-      if(animationEnabled)requestLoop();
+      if (!renderer) return;
+      contextAvailable = true;
+      resetWaveState();
+      await renderer.compileAsync(scene,camera);
+      updateSurfaceUniforms();
+      document.documentElement.classList.remove("liquid-unavailable");
+      document.documentElement.classList.add("liquid-ready");
+      canvas.dataset.state = "ready";
+      if (running) requestFrame();
+      else {
+        for (let i=0;i<8;i++) simulateStep();
+        updateSurfaceUniforms();
+        renderer.render(scene,camera);
+      }
     } catch(error) {
       fail(error);
     }
   }
 
   function fail(error) {
-    console.warn("[VoidPhantoms liquid] Background simulation unavailable:",error);
-    contextAvailable=false;
-    stopLoop();
+    console.warn("[VoidPhantoms 3D liquid] Renderer unavailable:",error);
+    contextAvailable = false;
+    stopFrame();
     document.documentElement.classList.remove("liquid-ready");
     document.documentElement.classList.add("liquid-unavailable");
-    canvas.dataset.state="fallback";
+    canvas.dataset.state = "fallback";
   }
 
-  function initialise() {
-    if(!gl){
-      gl=canvas.getContext("webgl2",{
-        alpha:false,antialias:false,depth:false,stencil:false,
-        premultipliedAlpha:false,preserveDrawingBuffer:false,
-        powerPreference:lowPower?"low-power":"default"
-      });
-    }
-    if(!gl)throw new Error("WebGL 2 is not available.");
-    if(!gl.getExtension("EXT_color_buffer_float"))throw new Error("Floating-point render targets are unavailable.");
+  async function initialise() {
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      alpha:false,
+      antialias:!lowPower,
+      depth:true,
+      stencil:false,
+      powerPreference:lowPower?"low-power":"high-performance"
+    });
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(window.innerWidth,window.innerHeight,false);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.setClearColor(0x090811,1);
 
-    gl.disable(gl.DEPTH_TEST);
-    gl.disable(gl.BLEND);
-    gl.disable(gl.CULL_FACE);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
-    gl.bindVertexArray(null);
-
-    linearFiltering=Boolean(gl.getExtension("OES_texture_float_linear"));
-    programs={};
-    for(const [name,source] of Object.entries(SHADERS)){
-      const fragmentSource=linearFiltering?source.replaceAll(SAMPLE,LINEAR_SAMPLE):source;
-      programs[name]=createProgram(fragmentSource);
+    if (!renderer.capabilities.isWebGL2 || !renderer.extensions.has("EXT_color_buffer_float")) {
+      throw new Error("WebGL2 floating-point render targets are required for 3D wave physics.");
     }
-    vao=gl.createVertexArray();
-    gl.bindVertexArray(vao);
-    contextAvailable=true;
-    canvas.dataset.state="ready";
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color("#090811");
+    camera = new THREE.PerspectiveCamera(40,viewportAspect,.1,180);
+    camera.position.set(0,-5.5,38);
+    camera.lookAt(0,0,0);
+
+    scene.add(new THREE.HemisphereLight(0xe5d7ff,0x110c1c,.92));
+    const key = new THREE.DirectionalLight(0xffe5cb,2.3);
+    key.position.set(-8,11,15);
+    scene.add(key);
+    const violet = new THREE.PointLight(0xb991ff,48,80,1.6);
+    violet.position.set(-16,8,12);
+    scene.add(violet);
+    const amber = new THREE.PointLight(0xffb879,35,75,1.8);
+    amber.position.set(17,-8,10);
+    scene.add(amber);
+    const rim = new THREE.PointLight(0x8064d6,22,60,1.7);
+    rim.position.set(0,18,-8);
+    scene.add(rim);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const room = new RoomEnvironment();
+    environmentTarget = pmrem.fromScene(room,.035);
+    scene.environment = environmentTarget.texture;
+    room.dispose();
+    pmrem.dispose();
+
+    makeSimulation();
+    resetWaveState();
+
+    surfaceGeometry = new THREE.PlaneGeometry(1,1,segmentsX,segmentsY);
+    surfaceMaterial = makeSurfaceMaterial();
+    surface = new THREE.Mesh(surfaceGeometry,surfaceMaterial);
+    surface.frustumCulled = false;
+    surface.position.z = 0;
+    scene.add(surface);
+
+    camera.updateProjectionMatrix();
+    raycaster = new THREE.Raycaster();
+    interactionPlane = new THREE.Plane(new THREE.Vector3(0,0,1),0);
+    resizeSurface();
+
+    await renderer.compileAsync(scene,camera);
+    updateSurfaceUniforms();
+    renderer.render(scene,camera);
+
+    contextAvailable = true;
+    canvas.dataset.state = "ready";
     document.documentElement.classList.remove("liquid-unavailable");
     document.documentElement.classList.add("liquid-ready");
-    resize();
+  }
+
+  function dispose() {
+    disposed = true;
+    stopFrame();
+    if (settleRequest) cancelAnimationFrame(settleRequest);
+    resizeObserver?.disconnect();
+    window.removeEventListener("pointermove",onPointerMove);
+    window.removeEventListener("pointerdown",onPointerDown);
+    window.removeEventListener("resize",resizeSurface);
+    document.removeEventListener("visibilitychange",onVisibility);
+    motionButton?.removeEventListener("click",onMotionToggle);
+    reducedMotionQuery.removeEventListener?.("change",onMotionPreference);
+    surfaceGeometry?.dispose();
+    surfaceMaterial?.dispose();
+    simGeometry?.dispose();
+    simMaterial?.userData.wave?.dispose();
+    simMaterial?.userData.impulse?.dispose();
+    waveState?.read.dispose();
+    waveState?.write.dispose();
+    environmentTarget?.dispose();
+    renderer?.dispose();
   }
 
   canvas.addEventListener("webglcontextlost",onContextLost,false);
@@ -684,26 +575,18 @@
   window.addEventListener("pointerdown",onPointerDown,{passive:true});
   window.addEventListener("pointerup",()=>{lastPointer=null;},{passive:true});
   window.addEventListener("blur",()=>{lastPointer=null;},{passive:true});
-  motionControl?.addEventListener("click",handleMotionToggle);
-  reduceQuery.addEventListener?.("change",handleMotionPreference);
-  document.addEventListener("visibilitychange",handleVisibility);
-  window.addEventListener("pagehide",()=>{
-    stopLoop();
-    if(interactionRaf)window.cancelAnimationFrame(interactionRaf);
-    resizeObserver?.disconnect();
-    window.removeEventListener("pointermove",onPointerMove);
-    window.removeEventListener("pointerdown",onPointerDown);
-  },{once:true});
-  window.addEventListener("resize",resize,{passive:true});
-  if("ResizeObserver" in window){
-    resizeObserver=new ResizeObserver(()=>resize());
+  window.addEventListener("resize",resizeSurface,{passive:true});
+  document.addEventListener("visibilitychange",onVisibility);
+  motionButton?.addEventListener("click",onMotionToggle);
+  reducedMotionQuery.addEventListener?.("change",onMotionPreference);
+  window.addEventListener("pagehide",dispose,{once:true});
+
+  if ("ResizeObserver" in window) {
+    resizeObserver = new ResizeObserver(resizeSurface);
     resizeObserver.observe(document.documentElement);
   }
 
-  try{
-    initialise();
-    if(animationEnabled)requestLoop();
-  }catch(error){
-    fail(error);
-  }
+  initialise().then(() => {
+    if (!disposed && running) requestFrame();
+  }).catch(fail);
 })();
