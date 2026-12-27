@@ -119,11 +119,13 @@ function runBasicAction(button){
 }
 
 /* Persistent preferences, import and export */
-function openSettings(){
+function syncSettingsUI(){
  $("setting-theme").value=state.settings.theme;$("setting-angle").value=state.settings.angleMode;
  $("setting-precision").value=String(state.settings.precision);$("setting-notation").value=state.settings.notation;
  $("setting-grouping").checked=!!state.settings.grouping;$("setting-haptics").checked=!!state.settings.haptics;$("setting-sound").checked=!!state.settings.sound;
- const dialog=$("settings-dialog");if(dialog.showModal)dialog.showModal();else dialog.setAttribute("open","");
+}
+function openSettings(){
+ syncSettingsUI();const dialog=$("settings-dialog");if(dialog.showModal)dialog.showModal();else dialog.setAttribute("open","");
 }
 function applySettings(){
  state.settings={
@@ -156,7 +158,7 @@ function importData(file){
    if(["standard","scientific","engineering"].includes(s.notation))state.settings.notation=s.notation;
    state.settings.grouping=!!s.grouping;state.settings.haptics=!!s.haptics;state.settings.sound=!!s.sound;
    safeWrite(STORAGE.history,state.history);safeWrite(STORAGE.memory,state.memory);safeWrite(STORAGE.settings,state.settings);
-   document.body.dataset.theme=state.settings.theme;renderHistory();renderMemory();openSettings();toast("Backup imported.");
+   document.body.dataset.theme=state.settings.theme;renderHistory();renderMemory();syncSettingsUI();all("[data-angle]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.angle===state.settings.angleMode)));toast("Backup imported.");
   }catch(err){toast(err.message||"Unable to import backup.");}
  };
  reader.onerror=()=>toast("The selected file could not be read.");reader.readAsText(file);
@@ -237,7 +239,7 @@ function resizeGraph(){
  if("ResizeObserver"in window){graphResize=new ResizeObserver(scheduleGraph);graphResize.observe($("graph-canvas"));}
  scheduleGraph();
 }
-function range(xmin,xmax,ymin,ymax){if(![xmin,xmax,ymin,ymax].every(Number.isFinite)||xmin>=xmax||ymin>=ymax)return;graphView={xmin,xmax,ymin,ymax};scheduleGraph();}
+function range(xmin,xmax,ymin,ymax){if(![xmin,xmax,ymin,ymax].every(Number.isFinite)||xmin>=xmax||ymin>=ymax)return false;graphView={xmin,xmax,ymin,ymax};["xmin","xmax","ymin","ymax"].forEach(k=>{$("graph-"+k).value=String(graphView[k]);});scheduleGraph();return true;}
 function graphAnalyze(){
  const visible=graphFunctions.filter(f=>f.visible);if(!visible.length){$("graph-analysis").textContent="Show at least one function to analyze.";return;}
  const xmin=graphView.xmin,xmax=graphView.xmax,steps=1200,dx=(xmax-xmin)/steps;
@@ -367,7 +369,10 @@ function runAdvanced(){
 }
 
 /* Mode and panel controls */
-all("[data-mode]").forEach(button=>button.addEventListener("click",()=>setMode(button.dataset.mode)));
+all("[data-mode]").forEach((button,index)=>{
+ button.addEventListener("click",()=>setMode(button.dataset.mode));
+ button.addEventListener("keydown",event=>{if(event.key!=="ArrowRight"&&event.key!=="ArrowLeft"&&event.key!=="Home"&&event.key!=="End")return;event.preventDefault();const tabs=all("[data-mode]");let next=index;if(event.key==="ArrowRight")next=(index+1)%tabs.length;else if(event.key==="ArrowLeft")next=(index+tabs.length-1)%tabs.length;else if(event.key==="Home")next=0;else next=tabs.length-1;setMode(tabs[next].dataset.mode);tabs[next].focus();});
+});
 $("mode-standard"); // keeps initial mode identifiers discoverable to accessibility tooling
 $("expression").addEventListener("input",()=>currentValue(false));
 $("keypad").addEventListener("click",event=>{const b=event.target.closest("button");if(b){runBasicAction(b);}});
@@ -398,13 +403,13 @@ $("clear-all-data").addEventListener("click",()=>{
  if(!confirm("Clear calculator history, memory and saved preferences from this device?"))return;
  Object.values(STORAGE).forEach(k=>localStorage.removeItem(k));state.history=[];state.memory=0;
  state.settings={theme:"dark",angleMode:"DEG",precision:12,notation:"standard",grouping:true,haptics:false,sound:false};
- document.body.dataset.theme="dark";renderHistory();renderMemory();openSettings();toast("Local calculator data cleared.");
+ document.body.dataset.theme="dark";renderHistory();renderMemory();syncSettingsUI();$("settings-dialog").close();openSettings();toast("Local calculator data cleared.");
 });
 all("[data-memory]").forEach(button=>button.addEventListener("click",()=>memoryAction(button.dataset.memory)));
 document.addEventListener("keydown",event=>{
  const dialog=$("settings-dialog");
  if(event.key==="Escape"&&dialog.open)return;
- if(event.key==="Escape"&&document.activeElement!==$("expression")){if(state.mode!=="standard"&&state.mode!=="scientific")setMode("standard");else clearAll();}
+ if(event.key==="Escape"){if(document.activeElement===$("expression"))clearAll();else if(state.mode!=="standard"&&state.mode!=="scientific")setMode("standard");else clearAll();return;}
  if(event.key==="Enter"&&document.activeElement===$("expression")){event.preventDefault();calculate();}
  if(event.key==="Backspace"&&document.activeElement!==$("expression")&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){event.preventDefault();clearEntry();}
 });
@@ -422,6 +427,7 @@ $("graph-add").addEventListener("click",()=>{if(graphFunctions.length>=8)return;
 $("graph-zoom-in").addEventListener("click",()=>{const x=(graphView.xmin+graphView.xmax)/2,y=(graphView.ymin+graphView.ymax)/2,dx=(graphView.xmax-graphView.xmin)*.38,dy=(graphView.ymax-graphView.ymin)*.38;range(x-dx,x+dx,y-dy,y+dy);});
 $("graph-zoom-out").addEventListener("click",()=>{const x=(graphView.xmin+graphView.xmax)/2,y=(graphView.ymin+graphView.ymax)/2,dx=(graphView.xmax-graphView.xmin)*.72,dy=(graphView.ymax-graphView.ymin)*.72;range(x-dx,x+dx,y-dy,y+dy);});
 $("graph-reset").addEventListener("click",()=>range(-10,10,-6,6));
+$("graph-apply-ranges").addEventListener("click",()=>{const values=["xmin","xmax","ymin","ymax"].map(k=>Number($("graph-"+k).value));if(!range(...values))toast("Each minimum must be smaller than its maximum.");});
 $("graph-trace-toggle").addEventListener("click",event=>{traceMode=!traceMode;event.currentTarget.setAttribute("aria-pressed",String(traceMode));event.currentTarget.textContent=traceMode?"Trace on":"Trace mode";if(!traceMode){graphPointer=null;$("graph-trace-readout").textContent="Move over the graph to inspect a coordinate.";scheduleGraph();}});
 $("graph-analyze").addEventListener("click",()=>{try{graphAnalyze();}catch(err){$("graph-analysis").textContent=err.message;}});
 const canvas=$("graph-canvas");
