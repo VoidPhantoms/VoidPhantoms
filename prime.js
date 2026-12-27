@@ -327,8 +327,8 @@
     const repos = state.repositories;
     const languages = new Map();
     repos.forEach(repo => {
-      const name = repo.language || "Not specified";
-      languages.set(name, (languages.get(name) || 0) + 1);
+      const name = repo.language;
+      if (name) languages.set(name, (languages.get(name) || 0) + 1);
     });
     const topLanguage = [...languages.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || "—";
     const latest = repos.map(repo => Date.parse(repo.pushed_at || "")).filter(Number.isFinite).sort((a, b) => b - a)[0];
@@ -370,6 +370,7 @@
     const signalResize = typeof ResizeObserver !== "undefined" ? new ResizeObserver(drawSignalChart) : null;
     signalResize?.observe(signalCanvasWrap || signalCanvas);
     window.addEventListener("resize", drawSignalChart, { passive: true });
+    window.addEventListener("pagehide", () => signalResize?.disconnect(), { once: true });
     drawSignalChart();
   }
 
