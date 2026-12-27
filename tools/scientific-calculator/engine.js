@@ -260,7 +260,7 @@ var VP_MATH_ENGINE = (function (root) {
     const v=variable||"x";
     function add(a,b,sign){if(!a||!b)return null;const out=Array(Math.max(a.length,b.length)).fill(0);for(let i=0;i<out.length;i++)out[i]=(a[i]||0)+sign*(b[i]||0);return trim(out);}
     function mul(a,b){if(!a||!b||a.length+b.length-2>2)return null;const out=Array(Math.min(3,a.length+b.length-1)).fill(0);for(let i=0;i<a.length;i++)for(let j=0;j<b.length&&i+j<3;j++)out[i+j]+=a[i]*b[j];return trim(out);}
-    function trim(a){while(a.length>1&&Math.abs(a[a.length-1])<1e-12)a.pop();return a;}
+    function trim(a){while(a.length>1&&a[a.length-1]===0)a.pop();return a;}
     function visit(n){
       if(n.type==="number")return [n.value];
       if(n.type==="variable")return n.name===v?[0,1]:null;
