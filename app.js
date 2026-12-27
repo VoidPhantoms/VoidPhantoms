@@ -589,7 +589,7 @@ if (secretWhatsapp) {
   secretWhatsapp.addEventListener("click", () => {
     window.location.assign("https://wa.me/919569407315?text=Hi%20%40VoidPhantoms");
   });
-  $(".brand-mark").forEach(mark => {
+  $$(".brand-mark").forEach(mark => {
     mark.addEventListener("contextmenu", event => event.preventDefault());
     let holdTimer = 0;
     let activated = false;
