@@ -91,7 +91,7 @@
       });
       const payload = await response.json();
       if (!response.ok || payload.ok !== true) throw new Error("health_failed");
-      setStatus("online", "Llama AI · Cloudflare Workers AI");
+      setStatus("online", "Gemma 4 AI · Cloudflare Workers AI");
     } catch (error) {
       setStatus("offline", "Cloudflare AI is not connected");
     } finally {
