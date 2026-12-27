@@ -185,11 +185,17 @@ test("application scripts parse, have a restrictive CSP and avoid dynamic code e
  assert.doesNotThrow(()=>new vm.Script(app));assert.doesNotThrow(()=>new vm.Script(sw));
  assert.doesNotMatch(app,/\beval\s*\(|\bnew\s+Function\s*\(/);
  assert.doesNotMatch(fs.readFileSync(path.join(root,"engine.js"),"utf8"),/\beval\s*\(|\bnew\s+Function\s*\(/);
- assert.match(html,/Content-Security-Policy/);assert.match(html,/script-src 'self'/);
+ assert.match(html,/Content-Security-Policy/);
+ assert.match(html,/script-src 'self' 'unsafe-inline' https:\\/\\/cdn\\.jsdelivr\\.net/);
+ assert.match(html,/style-src 'self' https:\\/\\/fonts\\.googleapis\\.com/);
+ assert.doesNotMatch(html,/unsafe-eval/);
  assert.match(app,/navigator\.serviceWorker\.register/);
  assert.match(html,/inputmode="none"/);assert.match(html,/id="backspace-entry"/);
  assert.match(html,/id="statistics-entry-table"/);assert.match(html,/id="probability-run"/);
- assert.match(sw,/CACHE_NAME=CACHE_PREFIX\+"v5"/);assert.match(sw,/await fetch\(request\)/);
+ assert.match(sw,/CACHE_NAME=CACHE_PREFIX\+"v6"/);assert.match(sw,/await fetch\(request\)/);
+ assert.match(html,/id="cosmic-background"/);assert.match(html,/id="argument-separator"/);
+ assert.match(html,/data-insert="npr\(" data-args="2"/);
+ assert.match(app,/function insertFunction\(button\)/);assert.match(app,/function insertArgumentSeparator\(\)/);
  assert.equal(manifest.scope,"./");assert.equal(manifest.display,"standalone");
 });
 
@@ -199,9 +205,13 @@ test("all literal DOM ids referenced by the application exist",()=>{
  const missing=[...references].filter(id=>!ids.has(id));assert.deepEqual(missing,[]);
 });
 
-test("offline cache precaches all local calculator modules and uses no external font or script CDN",()=>{
- for(const file of ["calculator.css?v=4","engine.js?v=4","modules.js?v=4","app.js?v=4","manifest.webmanifest"])assert.ok(sw.includes(file));
- assert.doesNotMatch(html,/https?:\/\/(?:cdn|unpkg|cdnjs|fonts\.googleapis)/i);
+test("offline cache includes local calculator modules and the optional shared portfolio renderer",()=>{
+ for(const file of ["calculator.css?v=5","engine.js?v=4","modules.js?v=4","app.js?v=5","cosmic-background-loader.js","manifest.webmanifest","../../cosmic-bg.js","../../cosmic-bg.css"])assert.ok(sw.includes(file));
+ assert.match(sw,/THREE_URL=/);assert.match(sw,/cache\.put\(THREE_URL/);
+ assert.match(html,/https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.188\.0/);
+ assert.match(html,/fonts\.googleapis\.com/);
+ const engine=fs.readFileSync(path.join(root,"engine.js"),"utf8");
+ assert.doesNotMatch(engine,/fetch\s*\(|XMLHttpRequest|https?:\/\//);
 });
 
 
