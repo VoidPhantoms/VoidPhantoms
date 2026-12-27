@@ -1,5 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js';
-import { FluidField } from './physics.js';
+import { FluidField } from './physics.js?v=20261227-drawing-pad-v1';
 
 const canvas=document.getElementById('liquid-canvas');
 const status=document.getElementById('status');
