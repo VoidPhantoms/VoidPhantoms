@@ -234,6 +234,7 @@ async function loadGithubData() {
     renderActivity(repositories);
     renderProjectIndex();
     renderProjectFilters();
+    window.dispatchEvent(new CustomEvent("vp:github-data", { detail: { profile, repositories } }));
   } catch (error) {
     console.warn("Public GitHub data could not be loaded:", error);
     status.textContent = "Live metrics unavailable · try again later";
@@ -241,6 +242,7 @@ async function loadGithubData() {
     $("#last-refreshed").textContent = "SYNC / OFFLINE";
     $$(".live-repo-meta").forEach(node => { node.textContent = "Live data unavailable"; });
     $("#activity-list").innerHTML = '<div class="activity-empty">GitHub data could not be reached. Project links remain available above.</div>';
+    window.dispatchEvent(new Event("vp:github-data-error"));
   }
 }
 loadGithubData();
@@ -570,7 +572,7 @@ if (!reducedMotion && "IntersectionObserver" in window) {
   });
 }
 
-const observedSections = ["top","work","about"].map(id => document.getElementById(id)).filter(Boolean);
+const observedSections = ["top","systems","work","process","about","contact"].map(id => document.getElementById(id)).filter(Boolean);
 if ("IntersectionObserver" in window) {
   const navObserver = new IntersectionObserver(entries => {
     entries.forEach(entry => {
