@@ -41,7 +41,7 @@ function renderHistory(){
 }
 async function copyText(text){
  try{await navigator.clipboard.writeText(String(text));toast("Copied to clipboard.");}
- catch(_){const input=document.createElement("textarea");input.value=String(text);input.style.position="fixed";input.style.opacity="0";document.body.append(input);input.select();const ok=document.execCommand("copy");input.remove();toast(ok?"Copied to clipboard.":"Clipboard access unavailable.");}
+ catch(_){const input=document.createElement("textarea");input.value=String(text);input.className="clipboard-fallback";document.body.append(input);input.select();const ok=document.execCommand("copy");input.remove();toast(ok?"Copied to clipboard.":"Clipboard access unavailable.");}
 }
 function currentValue(showError){
  const text=$("expression").value.trim(),result=$("result"),feedback=$("feedback");
@@ -183,7 +183,7 @@ function renderGraphRows(){
  const root=$("graph-functions");root.replaceChildren();
  graphFunctions.forEach((fn,index)=>{
   const row=document.createElement("div");row.className="graph-function-row";
-  const dot=document.createElement("span");dot.className="graph-colour";dot.setAttribute("aria-hidden","true");dot.style.backgroundColor=fn.color;
+  const dot=document.createElement("span");dot.className="graph-colour";dot.setAttribute("aria-hidden","true");dot.classList.add("colour-"+index);
   const input=document.createElement("input");input.value=fn.expression;input.dataset.graphExpression=fn.id;input.setAttribute("aria-label","Function "+(index+1)+" expression");
   const toggle=document.createElement("button");toggle.type="button";toggle.className="graph-visibility";toggle.dataset.graphToggle=fn.id;toggle.textContent=fn.visible?"Visible":"Hidden";toggle.setAttribute("aria-pressed",String(fn.visible));
   const remove=document.createElement("button");remove.type="button";remove.className="graph-remove";remove.dataset.graphRemove=fn.id;remove.textContent="×";remove.setAttribute("aria-label","Remove function "+(index+1));remove.disabled=graphFunctions.length===1;

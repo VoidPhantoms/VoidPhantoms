@@ -329,3 +329,24 @@ body[data-theme=light] .metric-item{background:#fbf9fe}
   html{scroll-behavior:auto}
   *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
+
+
+.graph-ranges{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:8px;align-items:end;margin:10px 0 12px;
+}
+.graph-ranges label{min-width:0;display:grid;gap:5px;color:var(--dim);font-size:9px}
+.graph-ranges .text-field{min-height:35px;padding:7px 8px;font:10px ui-monospace,monospace}
+.graph-ranges .small-button{min-height:35px}
+.graph-colour.colour-0{background:#b9a2ff}
+.graph-colour.colour-1{background:#ffc17e}
+.graph-colour.colour-2{background:#6ed7e8}
+.graph-colour.colour-3{background:#f28fab}
+.graph-colour.colour-4{background:#9cdb9b}
+.graph-colour.colour-5{background:#e6d18d}
+.graph-colour.colour-6{background:#a8bfff}
+.graph-colour.colour-7{background:#e1a7ff}
+.clipboard-fallback{position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:.01}
+@media(max-width:620px){
+  .graph-ranges{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .graph-ranges .small-button{grid-column:1/-1}
+}
