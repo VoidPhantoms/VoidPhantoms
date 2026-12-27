@@ -5,12 +5,34 @@ const $=id=>document.getElementById(id),all=(s,r)=>Array.from((r||document).quer
 const STORAGE={history:"vp-prime-history-v1",memory:"vp-prime-memory-v1",settings:"vp-prime-settings-v1"};
 const safeRead=(key,fallback)=>{try{const v=localStorage.getItem(key);return v===null?fallback:JSON.parse(v);}catch(_){return fallback;}};
 const safeWrite=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true;}catch(_){return false;}};
+const loadedMemory=Number(safeRead(STORAGE.memory,0));
+const loadedHistory=safeRead(STORAGE.history,[]);
+const loadedSettings=safeRead(STORAGE.settings,{});
+const defaultSettings={theme:"dark",angleMode:"DEG",precision:12,notation:"standard",grouping:true,haptics:false,sound:false};
+const validHistory=Array.isArray(loadedHistory)?loadedHistory.filter(item=>
+ item&&typeof item.expression==="string"&&item.expression.length<=1000&&
+ (typeof item.result==="string"||typeof item.result==="number")&&
+ (typeof item.result!=="number"||Number.isFinite(item.result))&&
+ String(item.id||"").length<=100&&String(item.source||"").length<=40
+).slice(0,100).map(item=>({
+ id:String(item.id||Date.now().toString(36)),
+ expression:item.expression,
+ result:item.result,
+ timestamp:Number.isFinite(Number(item.timestamp))?Number(item.timestamp):0,
+ source:String(item.source||"standard")
+})):[];
 const state={
- mode:"standard",ans:null,memory:Number(safeRead(STORAGE.memory,0))||0,history:safeRead(STORAGE.history,[]),
- settings:Object.assign({theme:"dark",angleMode:"DEG",precision:12,notation:"standard",grouping:true,haptics:false,sound:false},safeRead(STORAGE.settings,{}))
+ mode:"standard",ans:null,memory:Number.isFinite(loadedMemory)?loadedMemory:0,history:validHistory,
+ settings:{
+  theme:loadedSettings&&["dark","light"].includes(loadedSettings.theme)?loadedSettings.theme:defaultSettings.theme,
+  angleMode:loadedSettings&&["DEG","RAD","GRAD"].includes(loadedSettings.angleMode)?loadedSettings.angleMode:defaultSettings.angleMode,
+  precision:loadedSettings&&[6,9,12,15].includes(Number(loadedSettings.precision))?Number(loadedSettings.precision):defaultSettings.precision,
+  notation:loadedSettings&&["standard","scientific","engineering"].includes(loadedSettings.notation)?loadedSettings.notation:defaultSettings.notation,
+  grouping:loadedSettings&&typeof loadedSettings.grouping==="boolean"?loadedSettings.grouping:defaultSettings.grouping,
+  haptics:loadedSettings&&typeof loadedSettings.haptics==="boolean"?loadedSettings.haptics:defaultSettings.haptics,
+  sound:loadedSettings&&typeof loadedSettings.sound==="boolean"?loadedSettings.sound:defaultSettings.sound
+ }
 };
-if(!Array.isArray(state.history))state.history=[];
-state.history=state.history.slice(0,100);
 const format=n=>E.format(n,state.settings);
 let toastTimer=0,graphRAF=0,graphResize=null,traceMode=false,graphPointer=null;
 function announce(message){$("screen-reader-status").textContent=message;}
@@ -141,24 +163,45 @@ function exportData(){
  const a=document.createElement("a");a.href=url;a.download="voidphantoms-prime-calculator-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast("Calculator data exported.");
 }
 function importData(file){
- if(!file)return;const reader=new FileReader();
+ if(!file)return;
+ if(file.size>2*1024*1024){toast("Backup file exceeds the 2 MB limit.");return;}
+ const reader=new FileReader();
  reader.onload=()=>{
   try{
    const data=JSON.parse(String(reader.result));
-   if(data.format!=="voidphantoms-prime-calculator"||data.version!==1||!Array.isArray(data.history)||data.history.length>1000)throw new Error("Unsupported or invalid calculator backup.");
-   state.history=data.history.filter(x=>x&&typeof x.expression==="string"&&(typeof x.result==="string"||typeof x.result==="number")&&(typeof x.result!=="number"||Number.isFinite(x.result))).slice(0,100);
-   state.memory=Number.isFinite(data.memory)?data.memory:0;
-   const s=data.settings||{};
-   if(["dark","light"].includes(s.theme))state.settings.theme=s.theme;
-   if(["DEG","RAD","GRAD"].includes(s.angleMode))state.settings.angleMode=s.angleMode;
-   if([6,9,12,15].includes(Number(s.precision)))state.settings.precision=Number(s.precision);
-   if(["standard","scientific","engineering"].includes(s.notation))state.settings.notation=s.notation;
-   state.settings.grouping=!!s.grouping;state.settings.haptics=!!s.haptics;state.settings.sound=!!s.sound;
+   if(data.format!=="voidphantoms-prime-calculator"||data.version!==1||!Array.isArray(data.history)||data.history.length>1000)
+    throw new Error("Unsupported or invalid calculator backup.");
+   state.history=data.history.filter(item=>
+    item&&typeof item.expression==="string"&&item.expression.length<=1000&&
+    (typeof item.result==="string"||typeof item.result==="number")&&
+    (typeof item.result!=="number"||Number.isFinite(item.result))
+   ).slice(0,100).map(item=>({
+    id:String(item.id||Date.now().toString(36)).slice(0,100),
+    expression:item.expression,
+    result:item.result,
+    timestamp:Number.isFinite(Number(item.timestamp))?Number(item.timestamp):0,
+    source:String(item.source||"standard").slice(0,40)
+   }));
+   const importedMemory=Number(data.memory);
+   state.memory=Number.isFinite(importedMemory)?importedMemory:0;
+   const settings=data.settings&&typeof data.settings==="object"?data.settings:{};
+   state.settings={
+    theme:["dark","light"].includes(settings.theme)?settings.theme:"dark",
+    angleMode:["DEG","RAD","GRAD"].includes(settings.angleMode)?settings.angleMode:"DEG",
+    precision:[6,9,12,15].includes(Number(settings.precision))?Number(settings.precision):12,
+    notation:["standard","scientific","engineering"].includes(settings.notation)?settings.notation:"standard",
+    grouping:typeof settings.grouping==="boolean"?settings.grouping:true,
+    haptics:typeof settings.haptics==="boolean"?settings.haptics:false,
+    sound:typeof settings.sound==="boolean"?settings.sound:false
+   };
    safeWrite(STORAGE.history,state.history);safeWrite(STORAGE.memory,state.memory);safeWrite(STORAGE.settings,state.settings);
-   document.body.dataset.theme=state.settings.theme;renderHistory();renderMemory();syncSettingsUI();all("[data-angle]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.angle===state.settings.angleMode)));toast("Backup imported.");
+   document.body.dataset.theme=state.settings.theme;renderHistory();renderMemory();syncSettingsUI();
+   all("[data-angle]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.angle===state.settings.angleMode)));
+   currentValue(false);toast("Backup imported.");
   }catch(err){toast(err.message||"Unable to import backup.");}
  };
- reader.onerror=()=>toast("The selected file could not be read.");reader.readAsText(file);
+ reader.onerror=()=>toast("The selected file could not be read.");
+ reader.readAsText(file);
 }
 
 /* History and memory */
@@ -226,9 +269,25 @@ function drawGraph(){
   ctx.stroke();graphCompiled.push({id:fn.id,expression:fn.expression,ast,values,color:fn.color});
  }
  if(graphPointer&&traceMode){
-  ctx.strokeStyle="rgba(255,193,126,.85)";ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(graphPointer.x,0);ctx.lineTo(graphPointer.x,size.h);ctx.moveTo(0,graphPointer.y);ctx.lineTo(size.w,graphPointer.y);ctx.stroke();ctx.setLineDash([]);
-  const point=pointToValue(graphPointer,size),first=graphCompiled[0];let message="x = "+format(point.x);
-  if(first){try{message+="  ·  f(x) = "+format(E.evaluateAst(first.ast,{angleMode:state.settings.angleMode,variables:{x:point.x}}));}catch(_){message+="  ·  f(x) undefined";}}
+  const point=pointToValue(graphPointer,size),first=graphCompiled[0];
+  let traceY=NaN;
+  if(first){try{traceY=E.evaluateAst(first.ast,{angleMode:state.settings.angleMode,ans:state.ans,variables:{x:point.x}});}catch(_){traceY=NaN;}}
+  const markerY=Number.isFinite(traceY)?size.h-(traceY-graphView.ymin)/yr*size.h:graphPointer.y;
+  ctx.strokeStyle="rgba(255,193,126,.9)";ctx.setLineDash([4,4]);ctx.beginPath();
+  ctx.moveTo(graphPointer.x,0);ctx.lineTo(graphPointer.x,size.h);
+  if(Number.isFinite(traceY)&&markerY>=0&&markerY<=size.h){ctx.moveTo(0,markerY);ctx.lineTo(size.w,markerY);}
+  ctx.stroke();ctx.setLineDash([]);
+  if(Number.isFinite(traceY)&&markerY>=0&&markerY<=size.h){
+   ctx.beginPath();ctx.arc(graphPointer.x,markerY,4,0,Math.PI*2);ctx.fillStyle="#ffc17e";ctx.fill();
+  }
+  let message="x = "+format(point.x);
+  if(first){
+   message+="  ·  "+first.expression+" = "+(Number.isFinite(traceY)?format(traceY):"undefined");
+   for(const fn of graphCompiled.slice(1,4)){
+    try{message+="  ·  "+fn.expression+" = "+format(E.evaluateAst(fn.ast,{angleMode:state.settings.angleMode,ans:state.ans,variables:{x:point.x}}));}
+    catch(_){message+="  ·  "+fn.expression+" undefined";}
+   }
+  }
   $("graph-trace-readout").textContent=message;
  }
 }
@@ -298,8 +357,8 @@ function renderStatisticsTable(){
 function readStatisticsTable(){
  if(!statisticValues.length)return [];
  if(statisticValues.length>10000)throw new Error("Use at most 10,000 observations.");
- const values=statisticValues.map(value=>Number(value));
- if(values.some(value=>!Number.isFinite(value)))throw new Error("Every observation must be a finite number.");
+ const values=statisticValues.map(value=>value===null||value===""?NaN:Number(value));
+ if(values.some(value=>!Number.isFinite(value)))throw new Error("Every observation must contain a finite number; blank entries are not treated as zero.");
  return values;
 }
 function runStatistics(){
@@ -348,16 +407,24 @@ function runComplex(){
   addHistory("Complex "+$("complex-operation").value,M.complexFormat(r.value,state.settings),"complex");
  }catch(err){setOutput(out,err.message);}
 }
+function parseNumericVector(text,label){
+ const source=String(text).trim();if(!source)throw new Error((label||"Vector")+" needs finite numeric components.");
+ const parts=source.includes(",")?source.split(",").map(value=>value.trim()):source.split(/\s+/);
+ if(parts.some(part=>part===""))throw new Error((label||"Vector")+" cells cannot be blank.");
+ const values=parts.map(Number);
+ if(values.some(value=>!Number.isFinite(value)))throw new Error((label||"Vector")+" needs finite numeric components.");
+ return values;
+}
 function runMatrix(){
  const out=$("matrix-result");out.textContent="";$("matrix-meta").replaceChildren();
  try{
   const a=M.parseMatrix($("matrix-a").value),op=$("matrix-operation").value;
   const b=["add","subtract","multiply"].includes(op)?M.parseMatrix($("matrix-b").value):null;
-  const vector=op==="solve"?$("matrix-vector").value.split(/[,\s;]+/).map(Number):null;
+  const vector=op==="solve"?parseNumericVector($("matrix-vector").value,"Right-hand vector"):null;
   const value=M.matrixOperation(a,b,op,vector);
   out.textContent=M.matrixText(value,state.settings);
   metric($("matrix-meta"),"Output dimensions",value.length+" × "+value[0].length);
-  addHistory("Matrix "+op,value[0][0],"matrix");
+  addHistory("Matrix "+op,M.matrixText(value,state.settings),"matrix");
  }catch(err){out.textContent=err.message;}
 }
 function runVector(){
@@ -367,7 +434,7 @@ function runVector(){
   const r=M.vectorOperation(a,b,$("vector-operation").value),v=r.value;
   metric(out,"Result",Array.isArray(v)?"["+v.map(format).join(", ")+"]":format(v));
   metric(out,"|A|",format(Math.hypot(...a)));if(b.length===a.length&&b.every(Number.isFinite))metric(out,"|B|",format(Math.hypot(...b)));
-  addHistory("Vector "+$("vector-operation").value,Array.isArray(v)?Math.hypot(...v):v,"matrix");
+  addHistory("Vector "+$("vector-operation").value,Array.isArray(v)?"["+v.map(format).join(", ")+"]":v,"matrix");
  }catch(err){setOutput(out,err.message);}
 }
 function runProgrammer(){
@@ -505,10 +572,10 @@ canvas.addEventListener("wheel",event=>{
 $("equation-solve").addEventListener("click",solveEquation);
 $("equation-input").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();solveEquation();}});
 $("statistics-run").addEventListener("click",runStatistics);$("regression-run").addEventListener("click",runRegression);
-$("statistics-add-value").addEventListener("click",()=>{if(statisticValues.length<10000){statisticValues.push(0);renderStatisticsTable();const inputs=all("[data-stat-value]");inputs[inputs.length-1].focus();}});
+$("statistics-add-value").addEventListener("click",()=>{if(statisticValues.length<10000){statisticValues.push(null);renderStatisticsTable();const inputs=all("[data-stat-value]");inputs[inputs.length-1].focus();}});
 $("statistics-reset-sample").addEventListener("click",()=>{statisticValues=[4,7,7,9,12,15,18,20];renderStatisticsTable();$("statistics-result").replaceChildren();});
 $("statistics-import-values").addEventListener("click",()=>{try{const values=M.parseNumbers($("statistics-bulk").value);statisticValues=values;renderStatisticsTable();runStatistics();toast(values.length+" values loaded.");}catch(err){toast(err.message);}});
-$("statistics-entry-body").addEventListener("input",event=>{const input=event.target.closest("[data-stat-value]");if(input)statisticValues[Number(input.dataset.statValue)]=input.value===""?0:Number(input.value);});
+$("statistics-entry-body").addEventListener("input",event=>{const input=event.target.closest("[data-stat-value]");if(input)statisticValues[Number(input.dataset.statValue)]=input.value===""?null:Number(input.value);});
 $("statistics-entry-body").addEventListener("click",event=>{const button=event.target.closest("[data-stat-remove]");if(button){statisticValues.splice(Number(button.dataset.statRemove),1);renderStatisticsTable();}});
 $("probability-run").addEventListener("click",runProbability);
 $("complex-run").addEventListener("click",runComplex);$("matrix-run").addEventListener("click",runMatrix);

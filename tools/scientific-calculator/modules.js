@@ -89,12 +89,15 @@ function statistics(text){
     populationVariance:variance,populationSD:Math.sqrt(variance),sampleVariance:sample,sampleSD:sample===null?null:Math.sqrt(sample),frequency:regressionRows};
 }
 function regression(text){
-  const pairs=String(text).split(/[\n;]+/).map(s=>s.trim()).filter(Boolean).map(line=>line.split(/[,\s]+/).map(Number));
-  if(pairs.length<2||pairs.length>5000||pairs.some(p=>p.length!==2||p.some(v=>!Number.isFinite(v))))throw new Error("Enter 2–5,000 valid x,y pairs, one pair per line.");
+  const rows=String(text).split(/[\n;]+/).map(line=>line.trim()).filter(Boolean);
+  const pairs=rows.map(line=>line.includes(",")?line.split(",").map(part=>part.trim()):line.split(/\s+/)).map(parts=>parts.map(Number));
+  if(pairs.length<2||pairs.length>5000||pairs.some((pair,index)=>
+    pair.length!==2||(rows[index].includes(",")&&rows[index].split(",").some(part=>!part.trim()))||pair.some(value=>!Number.isFinite(value))
+  ))throw new Error("Enter 2–5,000 valid x,y pairs, one pair per line.");
   const n=pairs.length;let mx=0,my=0,sxx=0,syy=0,sxy=0,count=0;
   pairs.forEach(([x,y])=>{count++;const dx=x-mx,dy=y-my;mx+=dx/count;my+=dy/count;sxx+=dx*(x-mx);syy+=dy*(y-my);sxy+=dx*(y-my);});
   if(sxx===0||syy===0)throw new Error("Regression requires variation in both x and y.");
-  const slope=sxy/sxx,intercept=my-slope*mx,r=sxy/Math.sqrt(sxx*syy);
+  const slope=sxy/sxx,intercept=my-slope*mx,r=Math.max(-1,Math.min(1,sxy/Math.sqrt(sxx*syy)));
   return {count:n,slope,intercept,r,rSquared:r*r};
 }
 function C(re,im){const real=Number(re),imaginary=Number(im);if(!Number.isFinite(real)||!Number.isFinite(imaginary))throw new Error("Complex result exceeds the supported numeric range.");return {re:real,im:imaginary};}
@@ -120,9 +123,19 @@ function complexFormat(z,settings){
   return re+(z.im<0?" − ":" + ")+im+"i";
 }
 function parseMatrix(text){
-  const rows=String(text).trim().split(/[\n;]+/).map(r=>r.trim()).filter(Boolean).map(r=>r.split(/[,\s]+/).map(Number));
-  if(!rows.length||rows.length>10||rows[0].length<1||rows[0].length>10)throw new Error("Enter a matrix with 1–10 rows and columns.");
-  const w=rows[0].length;if(rows.some(r=>r.length!==w||r.some(v=>!Number.isFinite(v))))throw new Error("Matrix rows need equal length and finite values.");return rows;
+  const source=String(text).trim();
+  if(!source)throw new Error("Enter matrix rows and values.");
+  const rawRows=source.split(/[\n;]+/).map(row=>row.trim()).filter(Boolean);
+  if(!rawRows.length||rawRows.length>10)throw new Error("Enter a matrix with 1–10 rows.");
+  const rows=rawRows.map(row=>{
+    const cells=row.includes(",")?row.split(",").map(cell=>cell.trim()):row.split(/\s+/);
+    if(cells.some(cell=>cell===""))throw new Error("Matrix cells cannot be blank.");
+    return cells.map(Number);
+  });
+  if(rows[0].length<1||rows[0].length>10)throw new Error("Enter a matrix with 1–10 columns.");
+  const width=rows[0].length;
+  if(rows.some(row=>row.length!==width||row.some(value=>!Number.isFinite(value))))throw new Error("Matrix rows need equal length and finite values.");
+  return rows;
 }
 const clone=a=>a.map(r=>r.slice());
 function matrixScale(a){
