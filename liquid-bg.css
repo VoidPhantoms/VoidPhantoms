@@ -20,3 +20,12 @@ html.liquid-unavailable #liquid-background{display:none}
 @media(prefers-reduced-motion:reduce){
   #liquid-background{opacity:.78}
 }
+.liquid-hint{
+  display:flex;align-items:center;gap:.55rem;margin:.85rem 0 0;
+  color:var(--quiet);font-size:10px;line-height:1.5;
+}
+.liquid-hint span{
+  color:#d5b8ff;font-size:18px;line-height:1;
+  text-shadow:0 0 15px rgba(192,165,255,.24);
+}
+@media(max-width:760px){.liquid-hint{margin-top:.7rem;font-size:9px}}
