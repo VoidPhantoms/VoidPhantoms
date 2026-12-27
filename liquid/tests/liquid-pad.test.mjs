@@ -46,26 +46,23 @@ test("pointer drawing forwards the currently selected RGB pigment and brush scal
   assert.match(main,/brushSize\.addEventListener\('input'/);
 });
 
-test("FluidField deposits custom red pigment without contaminating green or blue channels",()=>{
-  const field=createField();
-  for(const channel of [field.r,field.g,field.b]) channel.fill(0);
-  field.u.fill(0);field.v.fill(0);
+test("FluidField deposits red pigment into premultiplied channels and records paint mass",()=>{
+  const field=createField();field.reset();
   field.splat(.5,.5,0,0,1,[1,0,0],1);
   const x=Math.floor(1+.5*(field.nx-2)),y=Math.floor(1+.5*(field.ny-2));
   const k=field.index(x,y);
   assert.ok(field.r[k]>0,"red pigment should be deposited");
   assert.equal(field.g[k],0,"green pigment should remain zero");
   assert.equal(field.b[k],0,"blue pigment should remain zero");
+  assert.ok(field.dye[k]>0,"paint mass should be recorded");
 });
 
-test("FluidField deposits custom blue pigment in the blue channel",()=>{
-  const field=createField();
-  for(const channel of [field.r,field.g,field.b]) channel.fill(0);
+test("FluidField deposits blue pigment in the blue channel",()=>{
+  const field=createField();field.reset();
   field.splat(.5,.5,0,0,1,[0,0,1],1);
   const x=Math.floor(1+.5*(field.nx-2)),y=Math.floor(1+.5*(field.ny-2));
   const k=field.index(x,y);
-  assert.equal(field.r[k],0);
-  assert.equal(field.g[k],0);
+  assert.equal(field.r[k],0);assert.equal(field.g[k],0);
   assert.ok(field.b[k]>0);
 });
 
@@ -93,6 +90,39 @@ test("texture packs displaced height and all three selected pigment channels",()
   assert.ok(field.pixels[offset+3]>field.pixels[offset+1],"blue pigment must remain distinct");
 });
 
+test("overlapping red and blue strokes mix to purple instead of additive white",()=>{
+  const field=createField();field.reset();
+  field.splat(.5,.5,0,0,1,[1,0,0],1);
+  field.splat(.5,.5,0,0,1,[0,0,1],1);
+  field.writeTexture(0);
+  const x=Math.floor(1+.5*(field.nx-2)),y=Math.floor(1+.5*(field.ny-2));
+  const offset=field.index(x,y)*4;
+  const red=field.pixels[offset+1],green=field.pixels[offset+2],blue=field.pixels[offset+3];
+  assert.ok(red>green*2,"mixed pigment should retain red");
+  assert.ok(blue>green*2,"mixed pigment should retain blue");
+  assert.ok(Math.abs(red-blue)<12,"equal red and blue paint should make balanced purple");
+  assert.ok(green<80,"overlapping pigment must not turn white");
+});
+
+test("reset clears paint pigment and restores a blank canvas",()=>{
+  const field=createField();
+  field.splat(.5,.5,0,0,1,[1,.2,.1],1);
+  assert.ok(field.dye.some(value=>value>0));
+  field.reset();
+  assert.equal(field.dye.some(value=>value>0),false);
+  assert.equal(field.r.some(value=>value>0),false);
+  assert.equal(field.g.some(value=>value>0),false);
+  assert.equal(field.b.some(value=>value>0),false);
+});
+
+test("higher resolution fluid grid and balanced mesh tessellation reduce visible cell stepping",()=>{
+  const field=createField(1536,864);
+  assert.ok(field.nx>=220,"tablet fluid grid should be wider than the old 128 cells");
+  assert.ok(field.nx*field.ny>128*86*2.5,"fluid grid should hold at least 2.5 times the old cells");
+  assert.ok(field.nx*field.ny<=42000,"simulation remains under its bounded cell budget");
+  assert.match(main,/meshBudget=57600/);
+});
+
 test("legacy splats without a colour keep a visible default colour palette",()=>{
   const field=createField();
   for(const channel of [field.r,field.g,field.b]) channel.fill(0);
@@ -104,8 +134,9 @@ test("legacy splats without a colour keep a visible default colour palette",()=>
 });
 
 test("shader reads RGB pigment while responsive and reduced-motion styling remain",()=>{
-  assert.match(main,/vec3 pigment=f\.gba/);
-  assert.match(main,/pigmentColor=pigment\/max\(pigmentPeak/);
+  assert.match(main,/vec3 base=f\.gba/);
+  assert.match(main,/spec\*\.19/);
+  assert.match(main,/antialias:true/);
   assert.match(css,/@media\(max-width:700px\)/);
   assert.match(css,/@media\(max-width:390px\)/);
   assert.match(css,/prefers-reduced-motion:\s*reduce/);

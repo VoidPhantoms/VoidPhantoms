@@ -117,3 +117,10 @@ h1 span{-webkit-text-stroke:1px rgba(226,215,255,.72);text-shadow:0 0 42px rgba(
 }
 @media(max-height:700px) and (min-width:701px){.copy{top:19vh}.drawing-dock{bottom:70px}.controls{bottom:18px}}
 @media(prefers-reduced-motion:reduce){.ink-swatch,.control{transition:none}.ink-swatch:hover{transform:none}}
+
+
+/* PAINT CANVAS POLISH — natural pigment surface and smoother rendering */
+#liquid-canvas{image-rendering:auto;touch-action:none}
+.liquid-stage{background:#080812}
+.drawing-dock{background:linear-gradient(145deg,rgba(13,13,27,.88),rgba(7,8,18,.9))}
+@media(prefers-reduced-motion:reduce){#liquid-canvas{scroll-behavior:auto}}

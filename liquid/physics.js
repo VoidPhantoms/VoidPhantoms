@@ -2,15 +2,22 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 export class FluidField {
   constructor(width,height){
-    this.nx=Math.max(72,Math.min(128,Math.round(width/9)));
-    this.ny=Math.max(48,Math.min(96,Math.round(this.nx*height/width)));
+    const safeWidth=Math.max(1,width),safeHeight=Math.max(1,height);
+    const aspect=safeWidth/safeHeight;
+    const targetCells=Math.min(42000,Math.max(18000,Math.round(safeWidth*safeHeight/42)));
+    this.nx=clamp(Math.round(Math.sqrt(targetCells*aspect)),144,272);
+    this.ny=clamp(Math.round(this.nx/aspect),88,192);
     const n=this.nx*this.ny;
+    this.pressureIterations=n>=32000?14:16;
     this.u=new Float32Array(n);this.v=new Float32Array(n);
     this.oldU=new Float32Array(n);this.oldV=new Float32Array(n);
     this.pressure=new Float32Array(n);this.pressureNext=new Float32Array(n);
     this.divergence=new Float32Array(n);this.curl=new Float32Array(n);
+    // RGB channels are premultiplied pigment; dye is the paint mass per cell.
     this.r=new Float32Array(n);this.g=new Float32Array(n);this.b=new Float32Array(n);
+    this.dye=new Float32Array(n);
     this.oldR=new Float32Array(n);this.oldG=new Float32Array(n);this.oldB=new Float32Array(n);
+    this.oldDye=new Float32Array(n);
     this.pixels=new Uint8Array(n*4);this.impulse=0;this.reset();
   }
   index(x,y){return y*this.nx+x;}
@@ -26,7 +33,7 @@ export class FluidField {
     const nx=this.nx,ny=this.ny,cx=1+xNorm*(nx-2),cy=1+(1-yNorm)*(ny-2);
     const hue=this.impulse++%3;
     const palette=hue===0?[.92,.46,1]:hue===1?[.28,.88,1]:[1,.62,.34];
-    const colors=Array.isArray(color)&&color.length===3?color:palette;
+    const colors=Array.isArray(color)&&color.length===3?color.map(channel=>clamp(channel,0,1)):palette;
     const radius=Math.max(4,Math.min(nx,ny)*.075)*clamp(size,.45,2.4),r2=radius*radius;
     const minX=Math.max(1,Math.floor(cx-radius*2)),maxX=Math.min(nx-2,Math.ceil(cx+radius*2));
     const minY=Math.max(1,Math.floor(cy-radius*2)),maxY=Math.min(ny-2,Math.ceil(cy+radius*2));
@@ -35,9 +42,10 @@ export class FluidField {
       const ox=x-cx,oy=y-cy,q=(ox*ox+oy*oy)/r2;if(q>4)continue;
       const w=Math.exp(-q*1.7),k=this.index(x,y);
       this.u[k]+=vx*w;this.v[k]+=vy*w;
-      this.r[k]=Math.min(1.8,this.r[k]+clamp(colors[0],0,1)*w*.52);
-      this.g[k]=Math.min(1.8,this.g[k]+clamp(colors[1],0,1)*w*.52);
-      this.b[k]=Math.min(1.8,this.b[k]+clamp(colors[2],0,1)*w*.52);
+      const amount=Math.min(w*.52*strength,Math.max(0,2.6-this.dye[k]));
+      if(amount<=0)continue;
+      this.dye[k]+=amount;
+      this.r[k]+=colors[0]*amount;this.g[k]+=colors[1]*amount;this.b[k]+=colors[2]*amount;
     }
   }
   project(){
@@ -47,7 +55,7 @@ export class FluidField {
       const k=idx(x,y);
       this.divergence[k]=.5*((this.u[idx(x+1,y)]-this.u[idx(x-1,y)])+(this.v[idx(x,y+1)]-this.v[idx(x,y-1)]));
     }
-    for(let it=0;it<20;it++){
+    for(let it=0;it<this.pressureIterations;it++){
       for(let y=1;y<ny-1;y++)for(let x=1;x<nx-1;x++){
         const k=idx(x,y);
         this.pressureNext[k]=(this.pressure[idx(x-1,y)]+this.pressure[idx(x+1,y)]+this.pressure[idx(x,y-1)]+this.pressure[idx(x,y+1)]-this.divergence[k])*.25;
@@ -80,31 +88,41 @@ export class FluidField {
       this.u[k]=clamp(this.u[k]+gy/mag*omega*force,-24,24);this.v[k]=clamp(this.v[k]-gx/mag*omega*force,-24,24);
     }
     this.project();
-    this.oldR.set(this.r);this.oldG.set(this.g);this.oldB.set(this.b);
+    this.oldR.set(this.r);this.oldG.set(this.g);this.oldB.set(this.b);this.oldDye.set(this.dye);
     const dyeDecay=Math.pow(.9993,dt*60);
     for(let y=1;y<ny-1;y++)for(let x=1;x<nx-1;x++){
       const k=idx(x,y),bx=x-this.u[k]*dt,by=y-this.v[k]*dt;
       this.r[k]=this.sample(this.oldR,bx,by)*dyeDecay;
       this.g[k]=this.sample(this.oldG,bx,by)*dyeDecay;
       this.b[k]=this.sample(this.oldB,bx,by)*dyeDecay;
+      this.dye[k]=this.sample(this.oldDye,bx,by)*dyeDecay;
     }
   }
   writeTexture(time){
     let p=0;const nx=this.nx,ny=this.ny;
     for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
-      const k=this.index(x,y),density=clamp((this.r[k]+this.g[k]+this.b[k])*.3,0,1);
-      const fx=x/nx,fy=y/ny,ambient=.5+.5*Math.sin(fx*8.2+Math.sin(fy*5.5+time*.13)*1.4+time*.08);
-      const wave=clamp(Math.abs(this.curl[k])*.003,0,.18)+ambient*.055,height=clamp(.19+density*.72+wave,0,1);
-      // RGBA texture packs surface height plus the three channels of user-selected pigment.
+      const k=this.index(x,y),mass=this.dye[k],coverage=1-Math.exp(-mass*1.65);
+      const inverseMass=mass>1e-5?1/mass:0;
+      const pigmentR=clamp(this.r[k]*inverseMass,0,1);
+      const pigmentG=clamp(this.g[k]*inverseMass,0,1);
+      const pigmentB=clamp(this.b[k]*inverseMass,0,1);
+      // Mass-weighted pigment averaging creates paint-like overlaps, not additive white.
+      const paintR=.022+(pigmentR-.022)*coverage;
+      const paintG=.018+(pigmentG-.018)*coverage;
+      const paintB=.045+(pigmentB-.045)*coverage;
+      const fx=x/nx,fy=y/ny;
+      const ambient=.5+.5*Math.sin(fx*5.4+Math.sin(fy*4.7+time*.11)*1.15+time*.065);
+      const wave=clamp(Math.abs(this.curl[k])*.0022,0,.11)+ambient*.022;
+      const height=clamp(.255+coverage*.33+wave,0,1);
       this.pixels[p++]=Math.round(height*255);
-      this.pixels[p++]=Math.round(clamp(this.r[k]*.9,0,1)*255);
-      this.pixels[p++]=Math.round(clamp(this.g[k]*.9,0,1)*255);
-      this.pixels[p++]=Math.round(clamp(this.b[k]*.9,0,1)*255);
+      this.pixels[p++]=Math.round(clamp(paintR,0,1)*255);
+      this.pixels[p++]=Math.round(clamp(paintG,0,1)*255);
+      this.pixels[p++]=Math.round(clamp(paintB,0,1)*255);
     }
     return this.pixels;
   }
   reset(){
-    for(const a of [this.u,this.v,this.oldU,this.oldV,this.pressure,this.pressureNext,this.divergence,this.curl,this.r,this.g,this.b,this.oldR,this.oldG,this.oldB])a.fill(0);
-    this.impulse=0;this.splat(.34,.48,.004,-.002,1);this.splat(.67,.55,-.003,.003,1);this.splat(.52,.32,.001,.003,.75);this.writeTexture(0);
+    for(const field of [this.u,this.v,this.oldU,this.oldV,this.pressure,this.pressureNext,this.divergence,this.curl,this.r,this.g,this.b,this.dye,this.oldR,this.oldG,this.oldB,this.oldDye])field.fill(0);
+    this.impulse=0;this.writeTexture(0);
   }
 }

@@ -1,5 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js';
-import { FluidField } from './physics.js?v=20261227-drawing-pad-v1';
+import { FluidField } from './physics.js?v=20261227-paint-canvas-v2';
 
 const canvas=document.getElementById('liquid-canvas');
 const status=document.getElementById('status');
@@ -26,7 +26,7 @@ const vertexShader=`
   void main(){
     vUv=uv;
     vec4 fluid=texture2D(uFluid,uv);
-    float h=(fluid.r-.35)*2.6;
+    float h=(fluid.r-.29)*1.95;
     vec3 p=position;
     p.z+=h;
     vHeight=h;
@@ -48,22 +48,17 @@ const fragmentShader=`
     if(!gl_FrontFacing)N=-N;
     vec3 V=normalize(cameraPosition-vWorld),L=normalize(vec3(-.42,.72,.88));
     float diffuse=max(dot(N,L),0.0);
-    float spec=pow(max(dot(reflect(-L,N),V),0.0),54.0);
-    float broad=pow(max(dot(reflect(-L,N),V),0.0),13.0);
-    float fresnel=pow(1.0-max(dot(N,V),0.0),3.0);
-    vec3 pigment=f.gba;
-    float pigmentPeak=max(max(pigment.r,pigment.g),pigment.b);
-    float dye=clamp(pigmentPeak*1.9,0.0,.9);
-    vec3 pigmentColor=pigment/max(pigmentPeak,.0001);
-    vec3 deep=vec3(.018,.014,.038),violet=vec3(.22,.13,.42);
-    vec3 base=mix(deep,violet,.18);
-    base=mix(base,pigmentColor,dye);
-    base+=vec3(.012,.018,.04)*(1.0-dye);
-    float contour=sin((vUv.x*3.0+vUv.y*2.0+uTime*.018)*18.0+vHeight*7.0)*.5+.5;
-    base+=vec3(.045,.035,.09)*contour*(.18+dye*.22);
-    vec3 color=base*(.52+diffuse*.52)+vec3(.30,.23,.50)*broad*.32;
-    color+=vec3(.68,.51,1.0)*spec*.92;
-    color+=mix(vec3(.20,.55,.72),vec3(.70,.46,.96),vUv.x)*fresnel*.42;
+    float reflected=max(dot(reflect(-L,N),V),0.0);
+    float spec=pow(reflected,76.0);
+    float broad=pow(reflected,18.0);
+    float fresnel=pow(1.0-max(dot(N,V),0.0),2.6);
+    // The fluid texture already contains mass-weighted pigment reflectance.
+    // Treat it as paint; never add overlapping pigment channels as light.
+    vec3 base=f.gba;
+    vec3 color=base*(.76+diffuse*.34);
+    color+=vec3(.20,.28,.36)*broad*.075;
+    color+=vec3(.52,.62,.72)*spec*.19;
+    color+=mix(vec3(.08,.27,.34),vec3(.23,.18,.40),vUv.x)*fresnel*.12;
     float edge=smoothstep(0.0,.12,min(min(vUv.x,1.0-vUv.x),min(vUv.y,1.0-vUv.y)));
     color*=.58+.42*edge;
     gl_FragColor=vec4(color,1.0);
@@ -141,7 +136,7 @@ function updateBrush(){
 }
 
 try{
-  renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});
+  renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));
   renderer.setSize(window.innerWidth,window.innerHeight,false);
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -152,7 +147,10 @@ try{
   texture=new THREE.DataTexture(fluid.pixels,fluid.nx,fluid.ny,THREE.RGBAFormat,THREE.UnsignedByteType);
   texture.minFilter=THREE.LinearFilter;texture.magFilter=THREE.LinearFilter;
   texture.generateMipmaps=false;texture.needsUpdate=true;texture.flipY=false;
-  const geometry=new THREE.PlaneGeometry(aspect*10.9,10.9,240,136);
+  const meshBudget=57600;
+  const widthSegments=Math.max(180,Math.min(420,Math.round(Math.sqrt(meshBudget*aspect))));
+  const heightSegments=Math.max(160,Math.min(360,Math.round(meshBudget/widthSegments)));
+  const geometry=new THREE.PlaneGeometry(aspect*10.9,10.9,widthSegments,heightSegments);
   material=new THREE.ShaderMaterial({uniforms:{uFluid:{value:texture},uTime:{value:0}},vertexShader,fragmentShader,side:THREE.DoubleSide,transparent:false,depthWrite:true});
   mesh=new THREE.Mesh(geometry,material);mesh.rotation.x=-.11;scene.add(mesh);
   ready=true;document.documentElement.classList.add('liquid-ready');
