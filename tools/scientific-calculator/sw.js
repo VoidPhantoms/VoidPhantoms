@@ -19,10 +19,13 @@ self.addEventListener("install",event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE_NAME);
     await cache.addAll(CORE);
+    const threeController=new AbortController();
+    const threeTimeout=setTimeout(()=>threeController.abort(),3500);
     try{
-      const three=await fetch(THREE_URL,{mode:"cors",cache:"no-cache"});
+      const three=await fetch(THREE_URL,{mode:"cors",cache:"no-cache",signal:threeController.signal});
       if(three.ok)await cache.put(THREE_URL,three.clone());
     }catch(_){/* The calculator remains functional without the optional 3D background. */}
+    finally{clearTimeout(threeTimeout);}
     await self.skipWaiting();
   })());
 });
