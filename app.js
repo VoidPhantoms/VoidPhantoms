@@ -344,14 +344,14 @@ async function init3D() {
     scene.environment = environment.texture;
     pmrem.dispose();
 
-    scene.add(new THREE.HemisphereLight(0xbcefff, 0x111b34, 1.45));
-    const keyLight = new THREE.DirectionalLight(0xc8f7ff, 3.2);
+    scene.add(new THREE.HemisphereLight(0xe8dcff, 0x111b34, 1.45));
+    const keyLight = new THREE.DirectionalLight(0xffe0bd, 3.2);
     keyLight.position.set(3.5, 4, 4);
     scene.add(keyLight);
-    const cyanLight = new THREE.PointLight(0x35dff5, 26, 8, 2);
+    const cyanLight = new THREE.PointLight(0xb894ff, 26, 8, 2);
     cyanLight.position.set(-2.5, 1.3, 1.4);
     scene.add(cyanLight);
-    const violetLight = new THREE.PointLight(0x8e8fff, 20, 8, 2);
+    const violetLight = new THREE.PointLight(0xffb778, 20, 8, 2);
     violetLight.position.set(2.3, -1.6, -1.2);
     scene.add(violetLight);
 
@@ -368,12 +368,12 @@ async function init3D() {
     coreGeometry.computeVertexNormals();
 
     const mobileSurface = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color("#8deeff"), metalness: .42, roughness: .22,
+      color: new THREE.Color("#c9aeff"), metalness: .42, roughness: .22,
       clearcoat: 1, clearcoatRoughness: .15, transparent: true, opacity: .82, envMapIntensity: 1.25
     });
     const desktopSurface = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color("#b8f7ff"), metalness: .12, roughness: .12, transmission: .78,
-      thickness: .36, ior: 1.43, attenuationColor: new THREE.Color("#49c9e1"),
+      color: new THREE.Color("#ffe0bf"), metalness: .12, roughness: .12, transmission: .78,
+      thickness: .36, ior: 1.43, attenuationColor: new THREE.Color("#a47ae2"),
       attenuationDistance: 1.75, clearcoat: 1, clearcoatRoughness: .1, envMapIntensity: 1.4
     });
     const shell = new THREE.Mesh(coreGeometry, isSmallDevice ? mobileSurface : desktopSurface);
@@ -381,8 +381,8 @@ async function init3D() {
     coreGroup.add(shell);
 
     const inner = new THREE.Mesh(new THREE.IcosahedronGeometry(.235,3), new THREE.MeshPhysicalMaterial({
-      color: 0x52dff2, metalness: .88, roughness: .17, clearcoat: 1, clearcoatRoughness: .12,
-      emissive: 0x063347, emissiveIntensity: 1.1, envMapIntensity: 1.5
+      color: 0xc2a0ff, metalness: .88, roughness: .17, clearcoat: 1, clearcoatRoughness: .12,
+      emissive: 0x34204b, emissiveIntensity: 1.1, envMapIntensity: 1.5
     }));
     coreGroup.add(inner);
 
@@ -393,7 +393,7 @@ async function init3D() {
 
     const chrome = new THREE.MeshPhysicalMaterial({ color: 0xc5d4e2, metalness: 1, roughness: .22, clearcoat: .5, envMapIntensity: 1.8 });
     const cyanMetal = new THREE.MeshPhysicalMaterial({
-      color: 0x66e9f8, metalness: .92, roughness: .2, emissive: 0x07313b, emissiveIntensity: .55, envMapIntensity: 1.5
+      color: 0xffc17e, metalness: .92, roughness: .2, emissive: 0x492d22, emissiveIntensity: .55, envMapIntensity: 1.5
     });
 
     function orbitTube(radiusX, radiusY, tiltX, tiltZ, material, width = .009, phase = 0) {
@@ -415,7 +415,7 @@ async function init3D() {
     const orbitB = orbitTube(.94,.64,-.83,.58,cyanMetal,.009,.7);
     const orbitC = orbitTube(.64,.97,1.1,.14,chrome,.008,1.3);
 
-    const filamentMaterial = new THREE.LineBasicMaterial({ color: 0x74e7f5, transparent: true, opacity: .24 });
+    const filamentMaterial = new THREE.LineBasicMaterial({ color: 0xd8c0ff, transparent: true, opacity: .24 });
     for (let strand = 0; strand < 8; strand++) {
       const points = [];
       const phase = strand * (Math.PI * 2 / 8);
