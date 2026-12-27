@@ -289,32 +289,48 @@ var VP_MATH_ENGINE = (function (root) {
     if(Math.sign(fa)===Math.sign(fb))fail("The interval does not bracket a sign change. Choose endpoints with opposite signs.","SOLVER_BRACKET");
     const tol=Math.max(1e-14,Math.min(1e-2,Number(tolerance)||1e-8)),limit=Math.max(1,Math.min(1000,Number(iterations)||100));
     for(let i=1;i<=limit;i++){
-      const m=(a+b)/2,fm=finite(fn(m));
-      if(fm===0||Math.abs(b-a)<=tol||Math.abs(fm)<=tol)return {root:m,iterations:i,residual:Math.abs(fm),converged:true,method:"bisection"};
-      if(fm===0||Math.sign(fa)!==Math.sign(fm)){b=m;fb=fm;}else{a=m;fa=fm;}
+      const mid=(a+b)/2,fm=finite(fn(mid));
+      if(fm===0||Math.abs(b-a)<=tol*(1+Math.abs(mid)))
+        return {root:mid,iterations:i,residual:Math.abs(fm),converged:true,method:"bisection"};
+      if(Math.sign(fa)!==Math.sign(fm)){b=mid;fb=fm;}else{a=mid;fa=fm;}
     }
-    return {root:(a+b)/2,iterations:limit,residual:Math.abs(fn((a+b)/2)),converged:false,method:"bisection"};
+    const root=(a+b)/2;
+    return {root,iterations:limit,residual:Math.abs(finite(fn(root))),converged:false,method:"bisection"};
   }
   function newton(fn,x0,tolerance,iterations,derivative){
     let x=finite(x0),tol=Math.max(1e-14,Math.min(1e-2,Number(tolerance)||1e-8)),limit=Math.max(1,Math.min(500,Number(iterations)||80));
+    const initialResidual=Math.abs(finite(fn(x)));
+    if(initialResidual===0)return {root:x,iterations:0,residual:0,converged:true,method:"newton"};
+    const residualTolerance=tol*Math.max(initialResidual,Number.MIN_VALUE);
     const d=derivative||((v)=>{const h=Math.max(1e-7,Math.abs(v)*1e-6);return (fn(v+h)-fn(v-h))/(2*h);});
     for(let i=1;i<=limit;i++){
       const y=finite(fn(x)),dy=finite(d(x));
-      if(Math.abs(y)<=tol)return {root:x,iterations:i-1,residual:Math.abs(y),converged:true,method:"newton"};
+      if(Math.abs(y)<=residualTolerance)return {root:x,iterations:i-1,residual:Math.abs(y),converged:true,method:"newton"};
       if(dy===0)fail("Newton–Raphson stopped because the derivative is zero at the current estimate.","SOLVER_DERIVATIVE");
-      const next=x-y/dy;if(!Number.isFinite(next))fail("Newton–Raphson diverged outside the supported range.","SOLVER_DIVERGED");
-      if(Math.abs(next-x)<=tol){const residual=Math.abs(finite(fn(next)));if(residual<=tol)return {root:next,iterations:i,residual,converged:true,method:"newton"};fail("Newton–Raphson stagnated before reaching the requested residual tolerance.","SOLVER_STAGNATION");}
+      const next=x-y/dy;
+      if(!Number.isFinite(next))fail("Newton–Raphson diverged outside the supported range.","SOLVER_DIVERGED");
+      const residual=Math.abs(finite(fn(next)));
+      if(Math.abs(next-x)<=tol*(1+Math.abs(next))){
+        if(residual<=residualTolerance)return {root:next,iterations:i,residual,converged:true,method:"newton"};
+        if(next===x)fail("Newton–Raphson stagnated before reaching the requested relative residual tolerance.","SOLVER_STAGNATION");
+      }
       x=next;
     }
-    return {root:x,iterations:limit,residual:Math.abs(fn(x)),converged:false,method:"newton"};
+    return {root:x,iterations:limit,residual:Math.abs(finite(fn(x))),converged:false,method:"newton"};
   }
   function secant(fn,x0,x1,tolerance,iterations){
     let a=finite(x0),b=finite(x1),fa=finite(fn(a)),fb=finite(fn(b));
+    if(fa===0)return {root:a,iterations:0,residual:0,converged:true,method:"secant"};
+    if(fb===0)return {root:b,iterations:0,residual:0,converged:true,method:"secant"};
     const tol=Math.max(1e-14,Math.min(1e-2,Number(tolerance)||1e-8)),limit=Math.max(1,Math.min(500,Number(iterations)||80));
+    const residualTolerance=tol*Math.max(Math.abs(fa),Math.abs(fb),Number.MIN_VALUE);
     for(let i=1;i<=limit;i++){
-      const den=fb-fa;if(den===0)fail("Secant method stopped because successive function values are equal.","SOLVER_SINGULAR");
-      const c=b-fb*(b-a)/den;if(!Number.isFinite(c))fail("Secant method diverged outside the supported range.","SOLVER_DIVERGED");
-      const fc=finite(fn(c));if(Math.abs(fc)<=tol)return {root:c,iterations:i,residual:Math.abs(fc),converged:true,method:"secant"};
+      const denominator=fb-fa;
+      if(denominator===0)fail("Secant method stopped because successive function values are equal.","SOLVER_SINGULAR");
+      const c=b-fb*(b-a)/denominator;
+      if(!Number.isFinite(c))fail("Secant method diverged outside the supported range.","SOLVER_DIVERGED");
+      const fc=finite(fn(c));
+      if(fc===0||Math.abs(fc)<=residualTolerance)return {root:c,iterations:i,residual:Math.abs(fc),converged:true,method:"secant"};
       a=b;fa=fb;b=c;fb=fc;
     }
     return {root:b,iterations:limit,residual:Math.abs(fb),converged:false,method:"secant"};

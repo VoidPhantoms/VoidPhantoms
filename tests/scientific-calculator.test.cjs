@@ -189,7 +189,7 @@ test("application scripts parse, have a restrictive CSP and avoid dynamic code e
  assert.match(app,/navigator\.serviceWorker\.register/);
  assert.match(html,/inputmode="none"/);assert.match(html,/id="backspace-entry"/);
  assert.match(html,/id="statistics-entry-table"/);assert.match(html,/id="probability-run"/);
- assert.match(sw,/CACHE_PREFIX\+"v3"/);assert.match(sw,/await fetch\(request\)/);
+ assert.match(sw,/CACHE_NAME=CACHE_PREFIX\+"v4"/);assert.match(sw,/await fetch\(request\)/);
  assert.equal(manifest.scope,"./");assert.equal(manifest.display,"standalone");
 });
 
@@ -200,7 +200,7 @@ test("all literal DOM ids referenced by the application exist",()=>{
 });
 
 test("offline cache precaches all local calculator modules and uses no external font or script CDN",()=>{
- for(const file of ["calculator.css?v=2","engine.js?v=2","modules.js?v=2","app.js?v=2","manifest.webmanifest"])assert.ok(sw.includes(file));
+ for(const file of ["calculator.css?v=3","engine.js?v=3","modules.js?v=3","app.js?v=3","manifest.webmanifest"])assert.ok(sw.includes(file));
  assert.doesNotMatch(html,/https?:\/\/(?:cdn|unpkg|cdnjs|fonts\.googleapis)/i);
 });
 
