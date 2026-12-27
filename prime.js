@@ -849,6 +849,235 @@
     }, { once: true });
   }
 
+
+  // Local Tic-Tac-Toe: accessible two-player mode and perfect-play computer opponent.
+  const gameRoot = $("#games");
+  if (gameRoot) {
+    const gameState = {
+      board: Array(9).fill(""),
+      mode: "computer",
+      human: "X",
+      turn: "X",
+      finished: false,
+      waiting: false,
+      winner: "",
+      winningCells: [],
+      scores: { X: 0, O: 0, draws: 0 },
+      timer: 0
+    };
+    const cellNames = ["Top left","Top middle","Top right","Middle left","Centre","Middle right","Bottom left","Bottom middle","Bottom right"];
+    const winningLines = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+    const cells = $$("[data-game-cell]", gameRoot);
+    const gameStatus = $("#prime-game-status", gameRoot);
+    const scoreX = $("#prime-game-wins-x", gameRoot);
+    const scoreO = $("#prime-game-wins-o", gameRoot);
+    const scoreDraws = $("#prime-game-draws", gameRoot);
+    const labelX = $("#prime-game-label-x", gameRoot);
+    const labelO = $("#prime-game-label-o", gameRoot);
+    const scoreCardX = $("#prime-game-score-x", gameRoot);
+    const scoreCardO = $("#prime-game-score-o", gameRoot);
+    const sideControl = $("#prime-game-side-control", gameRoot);
+
+    function getWinningLine(board) {
+      for (const line of winningLines) {
+        const mark = board[line[0]];
+        if (mark && mark === board[line[1]] && mark === board[line[2]]) {
+          return { mark, cells: line };
+        }
+      }
+      return null;
+    }
+
+    function minimax(board, turn, depth, aiMark, humanMark) {
+      const result = getWinningLine(board);
+      if (result?.mark === aiMark) return 10 - depth;
+      if (result?.mark === humanMark) return depth - 10;
+      const available = board.map((mark, index) => mark ? -1 : index).filter(index => index >= 0);
+      if (!available.length) return 0;
+      const maximizing = turn === aiMark;
+      let best = maximizing ? -Infinity : Infinity;
+      for (const index of available) {
+        board[index] = turn;
+        const value = minimax(board, turn === "X" ? "O" : "X", depth + 1, aiMark, humanMark);
+        board[index] = "";
+        best = maximizing ? Math.max(best, value) : Math.min(best, value);
+      }
+      return best;
+    }
+
+    function chooseComputerMove() {
+      const aiMark = gameState.human === "X" ? "O" : "X";
+      const humanMark = gameState.human;
+      let bestScore = -Infinity;
+      const bestMoves = [];
+      // Prefer the centre, then corners, when several moves are equally strong.
+      const preference = [4,0,2,6,8,1,3,5,7];
+      for (const index of preference) {
+        if (gameState.board[index]) continue;
+        gameState.board[index] = aiMark;
+        const score = minimax(gameState.board, humanMark, 1, aiMark, humanMark);
+        gameState.board[index] = "";
+        if (score > bestScore) {
+          bestScore = score;
+          bestMoves.length = 0;
+          bestMoves.push(index);
+        } else if (score === bestScore) {
+          bestMoves.push(index);
+        }
+      }
+      return bestMoves[0] ?? -1;
+    }
+
+    function renderGame(message) {
+      cells.forEach((cell, index) => {
+        const mark = gameState.board[index];
+        cell.textContent = mark;
+        cell.classList.toggle("mark-x", mark === "X");
+        cell.classList.toggle("mark-o", mark === "O");
+        cell.classList.toggle("is-winner", gameState.winningCells.includes(index));
+        cell.setAttribute("aria-label", cellNames[index] + ", " + (mark || "empty"));
+        cell.disabled = Boolean(mark) || gameState.finished || gameState.waiting ||
+          (gameState.mode === "computer" && gameState.turn !== gameState.human);
+      });
+      if (scoreX) scoreX.textContent = String(gameState.scores.X);
+      if (scoreO) scoreO.textContent = String(gameState.scores.O);
+      if (scoreDraws) scoreDraws.textContent = String(gameState.scores.draws);
+      if (labelX) labelX.textContent = gameState.mode === "computer"
+        ? (gameState.human === "X" ? "YOU / X" : "CPU / X")
+        : "PLAYER X";
+      if (labelO) labelO.textContent = gameState.mode === "computer"
+        ? (gameState.human === "O" ? "YOU / O" : "CPU / O")
+        : "PLAYER O";
+      scoreCardX?.classList.toggle("is-current", !gameState.finished && gameState.turn === "X");
+      scoreCardO?.classList.toggle("is-current", !gameState.finished && gameState.turn === "O");
+      if (gameStatus && message) gameStatus.textContent = message;
+      const live = $(".prime-game-live", gameRoot);
+      if (live) live.innerHTML = gameState.finished ? '<i aria-hidden="true"></i> ROUND COMPLETE' :
+        gameState.waiting ? '<i aria-hidden="true"></i> THINKING' : '<i aria-hidden="true"></i> IN PLAY';
+    }
+
+    function scheduleComputerMove() {
+      if (gameState.mode !== "computer" || gameState.finished ||
+          gameState.turn === gameState.human || gameState.waiting) return;
+      gameState.waiting = true;
+      renderGame("Computer is thinking…");
+      window.clearTimeout(gameState.timer);
+      gameState.timer = window.setTimeout(() => {
+        if (gameState.finished || gameState.mode !== "computer") return;
+        const index = chooseComputerMove();
+        gameState.waiting = false;
+        if (index >= 0) {
+          gameState.board[index] = gameState.human === "X" ? "O" : "X";
+          completeTurn("Computer played " + gameState.board[index] + ".");
+        } else {
+          completeTurn("");
+        }
+      }, 360);
+    }
+
+    function completeTurn(prefix) {
+      const result = getWinningLine(gameState.board);
+      if (result) {
+        gameState.finished = true;
+        gameState.winner = result.mark;
+        gameState.winningCells = result.cells;
+        gameState.scores[result.mark] += 1;
+        const winnerLabel = gameState.mode === "computer"
+          ? (result.mark === gameState.human ? "You" : "Computer")
+          : "Player " + result.mark;
+        renderGame(winnerLabel + " win — " + result.mark + " takes the line.");
+        return;
+      }
+      if (gameState.board.every(Boolean)) {
+        gameState.finished = true;
+        gameState.winner = "draw";
+        gameState.scores.draws += 1;
+        renderGame("It's a draw. Well played.");
+        return;
+      }
+      gameState.turn = gameState.turn === "X" ? "O" : "X";
+      if (gameState.mode === "computer" && gameState.turn !== gameState.human) {
+        scheduleComputerMove();
+        return;
+      }
+      const turnLabel = gameState.mode === "computer" ? "Your turn" : "Player " + gameState.turn + "'s turn";
+      renderGame(prefix ? prefix + " " + turnLabel + " — " + gameState.turn : turnLabel + " — " + gameState.turn);
+    }
+
+    function playCell(index) {
+      if (!Number.isInteger(index) || index < 0 || index > 8 ||
+          gameState.finished || gameState.waiting || gameState.board[index]) return;
+      if (gameState.mode === "computer" && gameState.turn !== gameState.human) return;
+      gameState.board[index] = gameState.turn;
+      completeTurn("");
+    }
+
+    function resetRound() {
+      window.clearTimeout(gameState.timer);
+      gameState.board = Array(9).fill("");
+      gameState.turn = "X";
+      gameState.finished = false;
+      gameState.waiting = false;
+      gameState.winner = "";
+      gameState.winningCells = [];
+      const firstMessage = gameState.mode === "computer" && gameState.human !== "X"
+        ? "Computer starts with X." : gameState.mode === "computer" ? "Your turn — X" : "Player X starts.";
+      renderGame(firstMessage);
+      if (gameState.mode === "computer" && gameState.human !== "X") scheduleComputerMove();
+    }
+
+    function resetScores() {
+      gameState.scores = { X: 0, O: 0, draws: 0 };
+      resetRound();
+      if (gameStatus) gameStatus.textContent = "Scores cleared. New round — X starts.";
+    }
+
+    $$("[data-game-mode]", gameRoot).forEach(button => {
+      button.addEventListener("click", () => {
+        const nextMode = button.dataset.gameMode === "local" ? "local" : "computer";
+        if (nextMode === gameState.mode) return;
+        gameState.mode = nextMode;
+        $$("[data-game-mode]", gameRoot).forEach(item =>
+          item.setAttribute("aria-pressed", String(item === button)));
+        if (sideControl) sideControl.hidden = nextMode !== "computer";
+        resetScores();
+        if (gameStatus) gameStatus.textContent = nextMode === "local"
+          ? "Two-player mode. Player X starts." : "Computer mode. You play as X.";
+      });
+    });
+
+    $$("[data-player-mark]", gameRoot).forEach(button => {
+      button.addEventListener("click", () => {
+        const nextMark = button.dataset.playerMark === "O" ? "O" : "X";
+        if (nextMark === gameState.human) return;
+        gameState.human = nextMark;
+        $$("[data-player-mark]", gameRoot).forEach(item =>
+          item.setAttribute("aria-pressed", String(item === button)));
+        resetScores();
+        if (gameStatus) gameStatus.textContent = nextMark === "O"
+          ? "Computer starts with X." : "Your turn — X";
+      });
+    });
+
+    cells.forEach(cell => cell.addEventListener("click", () => playCell(Number(cell.dataset.gameCell))));
+    $('[data-game-action="round"]', gameRoot)?.addEventListener("click", resetRound);
+    $('[data-game-action="scores"]', gameRoot)?.addEventListener("click", resetScores);
+    renderGame("Your turn — X");
+  }
+
+  // Some mobile browsers restore a stale horizontal offset after viewport changes.
+  function restoreHorizontalOrigin() {
+    if (Math.abs(window.scrollX || 0) > 0.5) {
+      window.scrollTo({ left: 0, top: window.scrollY, behavior: "instant" });
+    }
+  }
+  window.addEventListener("pageshow", restoreHorizontalOrigin);
+  window.requestAnimationFrame(restoreHorizontalOrigin);
+
   // One deliberate entrance reveal for the new sections.
   if (!reducedMotion && "IntersectionObserver" in window) {
     const revealObserver = new IntersectionObserver(entries => {
