@@ -1,8 +1,8 @@
-/* GPU liquid field — fixed backdrop, content remains on the page plane */
+/* TRUE 3D displaced liquid mesh — fixed behind page content */
 #liquid-background{
   position:fixed;inset:0;z-index:0;display:block;
   width:100%;height:100%;pointer-events:none;
-  opacity:.96;contain:strict;
+  opacity:1;contain:strict;
   background:
     radial-gradient(ellipse at 18% 22%,rgba(118,72,155,.15),transparent 39%),
     radial-gradient(ellipse at 82% 70%,rgba(174,105,78,.09),transparent 42%),
@@ -29,3 +29,7 @@ html.liquid-unavailable #liquid-background{display:none}
   text-shadow:0 0 15px rgba(192,165,255,.24);
 }
 @media(max-width:760px){.liquid-hint{margin-top:.7rem;font-size:9px}}
+
+/* The canvas now renders a depth-displaced Three.js liquid surface. */
+#liquid-background{background:#090811;transform:translateZ(0)}
+html.liquid-ready #liquid-background{background:#090811}
