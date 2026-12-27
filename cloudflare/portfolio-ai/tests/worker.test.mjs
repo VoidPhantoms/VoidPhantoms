@@ -95,7 +95,7 @@ test("chat enforces the per-IP rate limit before invoking AI", async () => {
   assert.equal(calls.some((call) => call.type === "ai"), false);
 });
 
-test("valid chat calls the selected Llama model and returns the answer", async () => {
+test("valid chat calls the selected Gemma model and returns the answer", async () => {
   const { env, calls } = makeEnv({ answer: "The portfolio explores interactive software." });
   const response = await worker.fetch(chatRequest(JSON.stringify({
     messages: [{ role: "user", content: "What does this portfolio explore?" }]
