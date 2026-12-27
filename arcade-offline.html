@@ -84,7 +84,7 @@
   const baseHint = document.querySelector('meta[name="vp-base"]')?.content || "";
   const BASE = baseHint.startsWith("/") ? baseHint : new URL("./", location.href).pathname;
   const SELF = BASE + "arcade-offline.html";
-  $(".logo").href = BASE;
+  document.querySelector(".logo").href = BASE;
 
   const $ = (s) => document.querySelector(s);
   const touch = matchMedia("(pointer: coarse)").matches;
