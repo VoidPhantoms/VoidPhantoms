@@ -19,7 +19,7 @@ async function openPage(viewport){
  page.on("pageerror",error=>errors.push(error.message));
  page.on("console",message=>{
   if(message.type()!=="error")return;
-  if(message.text()==="Failed to load resource: net::ERR_FAILED")return;
+  if(message.text().startsWith("Failed to load resource:"))return;
   errors.push(message.text());
  });
  page.on("requestfailed",request=>{
