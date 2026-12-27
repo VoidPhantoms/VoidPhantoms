@@ -768,3 +768,40 @@ body{margin:0;position:relative}
 .prime-arcade-launch:hover{transform:translateY(-2px);border-color:rgba(255,184,121,.7);background:linear-gradient(115deg,rgba(192,165,255,.23),rgba(255,184,121,.18))}
 .prime-arcade-launch:focus-visible{outline:2px solid #ffc27d;outline-offset:4px}
 @media(max-width:760px){.prime-arcade-heading-copy{margin-top:1rem}.prime-arcade-heading-copy>p{max-width:52ch}}
+
+
+/* ORRERY public release downloads — scoped to the ORRERY project card */
+.orrery-downloads{
+  width:100%;margin-top:1rem;padding:12px;
+  border:1px solid rgba(192,165,255,.22);border-radius:11px;
+  background:linear-gradient(145deg,rgba(192,165,255,.075),rgba(255,184,121,.035)),rgba(7,6,14,.42);
+}
+.orrery-download-heading{
+  display:flex;align-items:baseline;justify-content:space-between;gap:.55rem;
+  margin-bottom:9px;
+}
+.orrery-download-heading strong{color:#eee5ff;font:600 11px var(--vp-display)}
+.orrery-download-heading span{color:#988ba9;font:7px var(--vp-mono);text-align:right}
+.orrery-download-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.orrery-download-link{
+  position:relative;min-width:0;min-height:53px;display:grid;align-content:center;gap:4px;
+  padding:9px 29px 9px 10px;border:1px solid rgba(192,165,255,.15);border-radius:8px;
+  color:inherit;text-decoration:none;background:rgba(7,6,14,.42);
+  transition:border-color .18s,background .18s,transform .18s;
+}
+.orrery-download-link:hover{
+  transform:translateY(-1px);border-color:rgba(255,190,132,.48);
+  background:linear-gradient(110deg,rgba(192,165,255,.12),rgba(255,184,121,.07));
+}
+.orrery-download-link:focus-visible{outline:2px solid #ffc17e;outline-offset:3px}
+.orrery-download-platform{overflow:hidden;color:#f0e8ff;font:600 10px var(--vp-display);text-overflow:ellipsis;white-space:nowrap}
+.orrery-download-detail{overflow:hidden;color:#a79bb8;font:7px var(--vp-mono);text-overflow:ellipsis;white-space:nowrap}
+.orrery-download-arrow{position:absolute;right:10px;top:50%;color:#d8c5ff;font-size:14px;transform:translateY(-50%)}
+.orrery-download-footnote{margin:9px 0 0;color:#8e829e;font-size:8px;line-height:1.5}
+@media(max-width:360px){
+  .orrery-download-heading{align-items:flex-start;flex-direction:column;gap:4px}
+}
+@media(prefers-reduced-motion:reduce){
+  .orrery-download-link{transition:none}
+  .orrery-download-link:hover{transform:none}
+}
