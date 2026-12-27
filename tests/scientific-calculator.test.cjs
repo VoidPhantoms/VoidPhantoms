@@ -186,8 +186,8 @@ test("application scripts parse, have a restrictive CSP and avoid dynamic code e
  assert.doesNotMatch(app,/\beval\s*\(|\bnew\s+Function\s*\(/);
  assert.doesNotMatch(fs.readFileSync(path.join(root,"engine.js"),"utf8"),/\beval\s*\(|\bnew\s+Function\s*\(/);
  assert.match(html,/Content-Security-Policy/);
- assert.match(html,/script-src 'self' 'unsafe-inline' https:\\/\\/cdn\\.jsdelivr\\.net/);
- assert.match(html,/style-src 'self' https:\\/\\/fonts\\.googleapis\\.com/);
+ assert.ok(html.includes("script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net"));
+ assert.ok(html.includes("style-src 'self' https://fonts.googleapis.com"));
  assert.doesNotMatch(html,/unsafe-eval/);
  assert.match(app,/navigator\.serviceWorker\.register/);
  assert.match(html,/inputmode="none"/);assert.match(html,/id="backspace-entry"/);
@@ -208,7 +208,7 @@ test("all literal DOM ids referenced by the application exist",()=>{
 test("offline cache includes local calculator modules and the optional shared portfolio renderer",()=>{
  for(const file of ["calculator.css?v=5","engine.js?v=4","modules.js?v=4","app.js?v=5","cosmic-background-loader.js","manifest.webmanifest","../../cosmic-bg.js","../../cosmic-bg.css"])assert.ok(sw.includes(file));
  assert.match(sw,/THREE_URL=/);assert.match(sw,/cache\.put\(THREE_URL/);
- assert.match(html,/https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.188\.0/);
+ assert.ok(html.includes("https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js"));
  assert.match(html,/fonts\.googleapis\.com/);
  const engine=fs.readFileSync(path.join(root,"engine.js"),"utf8");
  assert.doesNotMatch(engine,/fetch\s*\(|XMLHttpRequest|https?:\/\//);
