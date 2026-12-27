@@ -592,8 +592,11 @@
 
   function handleMotionToggle() {
     if (!motionControl) return;
-    animationEnabled=motionControl.getAttribute("aria-pressed")!=="true";
-    if(animationEnabled)requestLoop();else stopLoop();
+    // Read after the existing Three.js listener has updated aria-pressed.
+    window.requestAnimationFrame(()=>{
+      animationEnabled=motionControl.getAttribute("aria-pressed")!=="true";
+      if(animationEnabled)requestLoop();else stopLoop();
+    });
   }
 
   function handleMotionPreference(event) {
