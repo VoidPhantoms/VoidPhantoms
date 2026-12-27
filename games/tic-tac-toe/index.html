@@ -131,8 +131,27 @@ h1 span{color:transparent;background:linear-gradient(105deg,#fff1e2 0%,#c0a5ff 4
  .play-panel{padding:12px}.game-tag{font-size:9px}.cell-mark{font-size:clamp(38px,14vw,58px)}
 }
 </style>
+<link rel="stylesheet" href="../../cosmic-bg.css?v=20261227-cosmic-v1">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
+<style>
+/* Keep the shared cosmic renderer behind the original Eclipse game UI. */
+html{background:#090811}
+body{position:relative;isolation:isolate;background:transparent}
+#cosmic-background{z-index:0}
+.topbar,main,.footer{position:relative;z-index:2}
+.topbar{z-index:30}
+.play-panel,.info-panel{
+  background:linear-gradient(150deg,rgba(29,22,43,.84),rgba(9,8,17,.88));
+  backdrop-filter:blur(13px);
+}
+.cell{background:linear-gradient(145deg,rgba(42,31,59,.72),rgba(15,11,25,.82))}
+@media(prefers-reduced-motion:reduce){
+  .play-panel,.info-panel{backdrop-filter:blur(8px)}
+}
+</style>
 </head>
 <body>
+<canvas id="cosmic-background" aria-hidden="true"></canvas>
 <header class="topbar">
   <a class="brand" href="../../" aria-label="VoidPhantoms profile"><span class="brand-mark"><img class="brand-logo" src="../../assets/voidphantoms-original-logo.svg" alt=""></span><span>VoidPhantoms</span></a>
   <a class="back-link" href="../../">← Back to portfolio</a>
@@ -451,5 +470,6 @@ gameBrandMark.closest("a").addEventListener("click",event => {
   }
 });
 </script>
+<script type="module" src="../../cosmic-bg.js?v=20261227-cosmic-v1"></script>
 </body>
 </html>
