@@ -757,3 +757,14 @@ body{margin:0;position:relative}
   .prime-game-cell,.prime-game-score{transition:none}
   .prime-game-cell:not(:disabled):hover{transform:none}
 }
+
+
+/* Direct route to the full Tic-Tac-Toe page */
+.button-arcade{color:#21142e!important;background:linear-gradient(118deg,#eadfff 0%,#bda0ff 48%,#ffc17e 100%)!important;border-color:rgba(192,165,255,.32)!important;box-shadow:0 9px 26px rgba(165,123,218,.18),inset 0 1px 0 rgba(255,255,255,.68)}
+.button-arcade:hover{box-shadow:0 13px 30px rgba(192,165,255,.25),0 0 20px rgba(255,184,121,.12)}
+.prime-arcade-heading-copy{display:grid;gap:.9rem;justify-items:start;max-width:390px}
+.prime-arcade-heading-copy>p{margin:0;color:var(--vp-muted);font-size:11px;line-height:1.8}
+.prime-arcade-launch{display:inline-flex;align-items:center;justify-content:center;gap:.7rem;min-height:42px;padding:0 1rem;border:1px solid rgba(255,184,121,.36);border-radius:9px;color:#fff0df;background:linear-gradient(115deg,rgba(192,165,255,.15),rgba(255,184,121,.12));font:600 9px var(--vp-mono);transition:transform .18s,border-color .18s,background .18s}
+.prime-arcade-launch:hover{transform:translateY(-2px);border-color:rgba(255,184,121,.7);background:linear-gradient(115deg,rgba(192,165,255,.23),rgba(255,184,121,.18))}
+.prime-arcade-launch:focus-visible{outline:2px solid #ffc27d;outline-offset:4px}
+@media(max-width:760px){.prime-arcade-heading-copy{margin-top:1rem}.prime-arcade-heading-copy>p{max-width:52ch}}
