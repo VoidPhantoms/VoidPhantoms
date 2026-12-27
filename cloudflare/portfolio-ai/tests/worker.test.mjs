@@ -18,6 +18,7 @@ function makeEnv(options = {}) {
       run: async (model, input) => {
         calls.push({ type: "ai", model, input });
         if (options.aiError) throw new Error("simulated inference failure");
+        if (options.result) return options.result;
         return { response: options.answer || "A grounded portfolio answer." };
       }
     }
@@ -108,6 +109,20 @@ test("valid chat calls the selected Gemma model and returns the answer", async (
   assert.equal(inference.input.messages[0].role, "system");
   assert.equal(inference.input.messages[1].role, "user");
   assert.equal(inference.input.max_completion_tokens, 360);
+});
+
+test("Gemma 4 chat-completion choices content is returned to the visitor", async () => {
+  const { env } = makeEnv({
+    result: {
+      choices: [{ message: { role: "assistant", content: "Hello from Gemma 4." } }]
+    }
+  });
+  const response = await worker.fetch(chatRequest(JSON.stringify({
+    messages: [{ role: "user", content: "Hello" }]
+  })), env);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.answer, "Hello from Gemma 4.");
 });
 
 test("unknown routes return 404 without calling inference", async () => {
