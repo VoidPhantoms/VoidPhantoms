@@ -11,6 +11,7 @@ const swatches=[...document.querySelectorAll('.ink-swatch')];
 const brushSize=document.getElementById('brush-size');
 const brushReadout=document.getElementById('brush-readout');
 const selectedInk=document.getElementById('selected-ink');
+const installButton=document.getElementById('install-app');
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 let selectedColor=[125/255,235/255,1];
 let brushScale=1;
@@ -134,6 +135,51 @@ function updateBrush(){
   brushScale=Number(brushSize.value);
   brushReadout.textContent=Math.round(brushScale*100)+'%';
 }
+
+let deferredInstallPrompt=null;
+const isFullscreenApp=()=>window.matchMedia('(display-mode: fullscreen)').matches;
+const isInstalledApp=()=>isFullscreenApp()||window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+if(isInstalledApp())installButton.hidden=true;
+
+function showInstallHint(message){
+  hint.textContent=message;
+  hint.classList.remove('hidden');
+  window.setTimeout(()=>hint.classList.add('hidden'),8500);
+}
+window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();
+  deferredInstallPrompt=event;
+  installButton.hidden=isInstalledApp();
+});
+window.addEventListener('appinstalled',()=>{
+  deferredInstallPrompt=null;
+  installButton.hidden=true;
+  status.textContent='FULLSCREEN APP INSTALLED · OPEN FROM HOME SCREEN';
+});
+installButton.addEventListener('click',async()=>{
+  if(!deferredInstallPrompt){
+    showInstallHint('OPEN BROWSER MENU ⋮ → INSTALL APP · THEN LAUNCH THE HOME-SCREEN ICON');
+    return;
+  }
+  installButton.disabled=true;
+  try{
+    await deferredInstallPrompt.prompt();
+    const choice=await deferredInstallPrompt.userChoice;
+    if(choice?.outcome==='accepted'){
+      installButton.textContent='APP INSTALLED';
+      installButton.hidden=true;
+      showInstallHint('INSTALLED · CLOSE THIS TAB AND OPEN LIQUID CANVAS FROM YOUR HOME SCREEN');
+    }else{
+      showInstallHint('INSTALL CANCELLED · YOU CAN INSTALL LATER FROM THE BROWSER MENU');
+    }
+  }catch(error){
+    console.warn('Liquid Canvas install prompt unavailable:',error);
+    showInstallHint('OPEN BROWSER MENU ⋮ → INSTALL APP');
+  }finally{
+    deferredInstallPrompt=null;
+    installButton.disabled=false;
+  }
+});
 
 try{
   renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});

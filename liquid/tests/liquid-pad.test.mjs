@@ -1,3 +1,37 @@
+const manifest=JSON.parse(readFileSync(new URL("../liquid.webmanifest",import.meta.url),"utf8"));
+
+test("Liquid Canvas declares an installable fullscreen PWA manifest",()=>{
+  assert.equal(manifest.name,"VoidPhantoms Liquid Canvas");
+  assert.equal(manifest.display,"fullscreen");
+  assert.deepEqual(manifest.display_override,["fullscreen","standalone"]);
+  assert.equal(manifest.id,"/VoidPhantoms/liquid/");
+  assert.equal(manifest.start_url,"/VoidPhantoms/liquid/?launch=fullscreen-app");
+  assert.equal(manifest.scope,"/VoidPhantoms/liquid/");
+  assert.equal(manifest.prefer_related_applications,false);
+  assert.ok(manifest.icons.some(icon=>icon.type==="image/svg+xml"&&icon.sizes==="any"&&icon.purpose==="any"));
+});
+
+test("Liquid page links its manifest and exposes a user-approved install action",()=>{
+  assert.match(html,/rel="manifest" href="\.\/liquid\.webmanifest\?v=20261227-fullscreen-app-v1"/);
+  assert.match(html,/id="install-app"/);
+  assert.match(html,/INSTALL FULLSCREEN/);
+  assert.match(html,/apple-mobile-web-app-capable/);
+});
+
+test("install action uses the browser install prompt and does not force fullscreen on page load",()=>{
+  assert.match(main,/beforeinstallprompt/);
+  assert.match(main,/deferredInstallPrompt\.prompt\(\)/);
+  assert.match(main,/userChoice/);
+  assert.match(main,/display-mode: fullscreen/);
+  assert.doesNotMatch(main,/requestFullscreen\(\)/);
+});
+
+test("installed app mode locks the experience to a fullscreen canvas",()=>{
+  assert.match(css,/@media\(display-mode:fullscreen\)/);
+  assert.match(css,/\.liquid-stage\{[^}]*height:100dvh/);
+  assert.match(css,/\.game-section\{display:none!important\}/);
+});
+
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
