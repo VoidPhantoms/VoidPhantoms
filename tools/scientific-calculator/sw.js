@@ -1,6 +1,6 @@
 "use strict";
 const CACHE_PREFIX="vp-prime-calculator-";
-const CACHE_NAME=CACHE_PREFIX+"v8";
+const CACHE_NAME=CACHE_PREFIX+"v9";
 const THREE_URL="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js";
 const CORE=[
   "./",
@@ -10,8 +10,11 @@ const CORE=[
   "./app.js?v=5",
   "./cosmic-background-loader.js",
   "./manifest.webmanifest",
+  "./portfolio-styles.css",
+  "./portfolio-prime.css",
   "./portfolio-cosmic-bg.js",
   "./portfolio-cosmic-bg.css",
+  "./portfolio-motion.css",
   "./portfolio-brand-identity.css",
   "./calculator-logo.svg"
 ];
