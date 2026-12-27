@@ -1,9 +1,9 @@
 /* VoidPhantoms independent offline fallback.
  * Caches one self-contained four-game page and serves it when a portfolio
  * navigation cannot reach GitHub Pages. Successful network navigations are
- * returned unchanged; the school website's service worker is not used.
+ * returned unchanged; this worker has an isolated cache and scope.
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE_PREFIX = "voidphantoms-offline-arcade-";
 const CACHE = CACHE_PREFIX + VERSION;
 const BASE = new URL("./", self.registration.scope).pathname;
