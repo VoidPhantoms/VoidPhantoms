@@ -260,5 +260,5 @@ test("app runtime handlers are defined before they are registered",()=>{
  for(const name of ["renderStatisticsTable","readStatisticsTable","runStatistics","runProbability","runRegression","runComplex","runMatrix","runVector","runProgrammer","runAdvanced","solveEquation"])
   assert.match(app,new RegExp("function\\s+"+name+"\\s*\\("),"Missing application handler: "+name);
  assert.match(app,/let statisticValues=/);
- assert.match(app,/renderStatisticsTable\\(\\);/);
+ assert.ok(app.includes("renderStatisticsTable();"),"Statistics table is not rendered during startup.");
 });
