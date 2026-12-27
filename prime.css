@@ -416,3 +416,24 @@ body{background-color:var(--vp-obsidian)}
   .prime-queue-item-top{font-size:6px}
 }
 
+
+
+/* Navigation tuning for compact tablets */
+@media(min-width:761px) and (max-width:1050px){
+  .topbar{gap:1rem;width:calc(100% - 40px)}
+  .main-nav{gap:.85rem}
+  .nav-link{font-size:11px}
+  .top-actions{gap:.4rem}
+  .top-actions>.motion-toggle{display:none}
+  .command-trigger{padding:0 .55rem}
+  .command-trigger kbd{display:none}
+  .top-actions>.button{min-height:36px;padding:0 .68rem;font-size:10px}
+}
+.prime-signal-chart-wrap:after{
+  content:"";position:absolute;z-index:1;top:0;bottom:0;left:-20%;width:16%;
+  pointer-events:none;background:linear-gradient(90deg,transparent,rgba(75,217,233,.055),transparent);
+  animation:prime-signal-sweep 8s ease-in-out infinite
+}
+@keyframes prime-signal-sweep{0%,100%{transform:translateX(0);opacity:0}12%,74%{opacity:1}88%{transform:translateX(760%);opacity:0}}
+@media(prefers-reduced-motion:reduce){.prime-signal-chart-wrap:after{animation:none;display:none}}
+
