@@ -154,8 +154,8 @@
       const count = state.commitSummary?.items?.length || 0;
       const limited = (state.commitSummary?.totalCount || 0) > count;
       emptyState.textContent = limited
-        ? "The curve groups the latest " + formatCount(count) + " commit records returned by GitHub into weeks. The all-time total above is GitHub's full matching public-search count."
-        : "The curve groups all " + formatCount(count) + " matching public commit records returned by GitHub into weeks.";
+        ? "The curve groups the latest " + formatCount(count) + " matching commit records returned by GitHub into weeks. The total above counts matching public default-branch commits."
+        : "The curve groups all " + formatCount(count) + " matching public default-branch commit records returned by GitHub into weeks.";
     } else if (emptyState) {
       emptyState.textContent = "Language distribution across the latest public repositories returned by GitHub.";
     }
@@ -247,7 +247,7 @@
       data.forEach((item, index) => {
         if (index % 2 === 0) ctx.fillText(item.label, xFor(index), height - 8);
       });
-      if (summary) summary.textContent = "Weekly commits attributed to @VoidPhantoms";
+      if (summary) summary.textContent = "Weekly public default-branch commits attributed to @VoidPhantoms";
       if (rangeLabel) rangeLabel.textContent = "12-WEEK HISTORY";
     } else if (data.length) {
       const labelWidth = Math.min(86, Math.max(64, width * .22));
@@ -560,7 +560,7 @@
     if (note) {
       if (!summaryData) note.textContent = "GitHub public commit search unavailable";
       else if (summaryData.incomplete) note.textContent = "GitHub returned an incomplete search; total withheld";
-      else note.textContent = "Commits attributed to @VoidPhantoms · public repositories";
+      else note.textContent = "Commits attributed to @VoidPhantoms · public default branches";
     }
   }
 
