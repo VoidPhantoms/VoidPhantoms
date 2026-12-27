@@ -23,11 +23,13 @@
 <link rel="stylesheet" href="cosmic-bg.css?v=20261227-cosmic-v1">
 <link rel="stylesheet" href="motion.css?v=20261227-motion-pro-v2">
 <link rel="stylesheet" href="assistant.css?v=20261227-gamer-v1">
+<link rel="stylesheet" href="offline-arcade-link.css?v=20261227-offline-v1">
 <script type="module" src="app.js?v=20261227-arcade"></script>
 <script type="module" src="prime.js?v=20261227-arcade-link"></script>
 <script type="module" src="cosmic-bg.js?v=20261227-cosmic-v1"></script>
 <script type="module" src="motion.js?v=20261227-motion-pro-v2"></script>
 <script type="module" src="assistant.js?v=20261227-mr-void-v2"></script>
+<script defer src="offline-arcade-register.js?v=20261227-offline-v1"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -288,6 +290,15 @@
       <p class="prime-game-footnote">The computer plays to avoid losing. A draw is a good result.</p>
     </div>
   </div>
+  <aside class="vp-offline-arcade" aria-label="Offline arcade fallback">
+    <div class="vp-offline-arcade-mark" aria-hidden="true">⌁</div>
+    <div class="vp-offline-arcade-copy">
+      <span>PORTFOLIO OFFLINE MODE / STORED ON THIS DEVICE</span>
+      <strong>Lost connection? The arcade stays open.</strong>
+      <p>Runner, Snake, Flappy and Breakout are cached as a self-contained fallback. They appear when a page cannot reach the network.</p>
+    </div>
+    <a class="vp-offline-arcade-link" href="arcade-offline.html">Open offline page <span aria-hidden="true">↗</span></a>
+  </aside>
 </section>
 
 <section class="prime-signal section-wrap prime-reveal" id="signal" data-nav-section="systems" aria-labelledby="prime-signal-title">
