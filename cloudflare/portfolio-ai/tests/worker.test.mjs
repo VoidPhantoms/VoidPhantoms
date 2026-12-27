@@ -1,0 +1,120 @@
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "../src/index.mjs";
+
+const origin = "https://voidphantoms.github.io";
+
+function makeEnv(options = {}) {
+  const calls = [];
+  const env = {
+    CHAT_LIMITER: {
+      limit: async ({ key }) => {
+        calls.push({ type: "limit", key });
+        return { success: options.rateAllowed !== false };
+      }
+    },
+    AI: {
+      run: async (model, input) => {
+        calls.push({ type: "ai", model, input });
+        if (options.aiError) throw new Error("simulated inference failure");
+        return { response: options.answer || "A grounded portfolio answer." };
+      }
+    }
+  };
+  return { env, calls };
+}
+
+function chatRequest(body, headers = {}) {
+  return new Request("https://worker.example/chat", {
+    method: "POST",
+    headers: {
+      Origin: origin,
+      "Content-Type": "application/json",
+      "CF-Connecting-IP": "203.0.113.10",
+      ...headers
+    },
+    body
+  });
+}
+
+test("health endpoint reports the configured model and allows the portfolio origin", async () => {
+  const { env } = makeEnv();
+  const response = await worker.fetch(new Request("https://worker.example/health", {
+    headers: { Origin: origin }
+  }), env);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.ok, true);
+  assert.equal(body.model, "@cf/meta/llama-3.1-8b-instruct-fast");
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), origin);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+});
+
+test("CORS preflight is restricted to the portfolio origin", async () => {
+  const { env } = makeEnv();
+  const allowed = await worker.fetch(new Request("https://worker.example/chat", {
+    method: "OPTIONS", headers: { Origin: origin }
+  }), env);
+  const denied = await worker.fetch(new Request("https://worker.example/chat", {
+    method: "OPTIONS", headers: { Origin: "https://example.com" }
+  }), env);
+  assert.equal(allowed.status, 204);
+  assert.equal(denied.status, 403);
+});
+
+test("chat rejects requests from other origins before inference", async () => {
+  const { env, calls } = makeEnv();
+  const response = await worker.fetch(chatRequest(JSON.stringify({
+    messages: [{ role: "user", content: "Hello" }]
+  }), { Origin: "https://example.com" }), env);
+  assert.equal(response.status, 403);
+  assert.equal(calls.some((call) => call.type === "ai"), false);
+});
+
+test("chat rejects malformed JSON", async () => {
+  const { env } = makeEnv();
+  const response = await worker.fetch(chatRequest("{not-json"), env);
+  assert.equal(response.status, 400);
+});
+
+test("chat rejects messages outside the accepted size", async () => {
+  const { env } = makeEnv();
+  const response = await worker.fetch(chatRequest(JSON.stringify({
+    messages: [{ role: "user", content: "x".repeat(1201) }]
+  })), env);
+  assert.equal(response.status, 400);
+});
+
+test("chat enforces the per-IP rate limit before invoking AI", async () => {
+  const { env, calls } = makeEnv({ rateAllowed: false });
+  const response = await worker.fetch(chatRequest(JSON.stringify({
+    messages: [{ role: "user", content: "Hello" }]
+  })), env);
+  assert.equal(response.status, 429);
+  assert.equal(calls.some((call) => call.type === "ai"), false);
+});
+
+test("valid chat calls the selected Llama model and returns the answer", async () => {
+  const { env, calls } = makeEnv({ answer: "The portfolio explores interactive software." });
+  const response = await worker.fetch(chatRequest(JSON.stringify({
+    messages: [{ role: "user", content: "What does this portfolio explore?" }]
+  })), env);
+  const body = await response.json();
+  const inference = calls.find((call) => call.type === "ai");
+  assert.equal(response.status, 200);
+  assert.equal(body.answer, "The portfolio explores interactive software.");
+  assert.equal(inference.model, "@cf/meta/llama-3.1-8b-instruct-fast");
+  assert.equal(inference.input.messages[0].role, "system");
+  assert.equal(inference.input.messages[1].role, "user");
+  assert.equal(inference.input.max_tokens, 360);
+});
+
+test("unknown routes return 404 without calling inference", async () => {
+  const { env, calls } = makeEnv();
+  const response = await worker.fetch(new Request("https://worker.example/nope", {
+    headers: { Origin: origin }
+  }), env);
+  assert.equal(response.status, 404);
+  assert.equal(calls.some((call) => call.type === "ai"), false);
+});
