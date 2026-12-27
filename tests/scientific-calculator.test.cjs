@@ -66,7 +66,7 @@ test("logarithms, powers, roots and combinatorics",()=>{
  assert.equal(Engine.evaluate("exp10(3)"),1000);assert.equal(Engine.evaluate("exp2(5)"),32);
  assert.equal(Engine.evaluate("sqrt(144)"),12);assert.equal(Engine.evaluate("cbrt(27)"),3);
  assert.equal(Engine.evaluate("root(-27,3)"),-3);assert.equal(Engine.evaluate("5!"),120);
- assert.equal(Engine.evaluate("171!"),Infinity);
+ assert.throws(()=>Engine.evaluate("171!"),/170/i);
 });
 
 test("percent, reciprocal, modulo and number helpers",()=>{
