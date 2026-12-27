@@ -28,14 +28,14 @@
 <div class="page-noise" aria-hidden="true"></div><div class="ambient ambient-a" aria-hidden="true"></div><div class="ambient ambient-b" aria-hidden="true"></div>
 <header class="topbar">
   <a class="brand" href="#top" aria-label="VoidPhantoms home"><span class="brand-mark"><img class="brand-logo" src="assets/voidphantoms-original-logo.svg" alt=""></span><span class="brand-name">VoidPhantoms</span></a>
-  <nav class="main-nav" aria-label="Main navigation"><a class="nav-link active" href="#top">Overview</a><a class="nav-link" href="#systems">Systems</a><a class="nav-link" href="#builds">Builds</a><a class="nav-link" href="#work">Projects</a><a class="nav-link" href="#process">Process</a><a class="nav-link" href="#about">About</a></nav>
+  <nav class="main-nav" aria-label="Main navigation"><a class="nav-link active" href="#top">Overview</a><a class="nav-link" href="#systems">Systems</a><a class="nav-link" href="#builds">Builds</a><a class="nav-link" href="#games">Arcade</a><a class="nav-link" href="#work">Projects</a><a class="nav-link" href="#process">Process</a><a class="nav-link" href="#about">About</a></nav>
   <div class="top-actions">
     <button class="command-trigger" id="command-open" type="button" aria-haspopup="dialog" aria-controls="command-dialog" aria-label="Open command palette"><span>⌘</span><kbd>CTRL K</kbd></button>
     <button class="icon-button motion-toggle" id="motion-toggle" type="button" aria-pressed="false" title="Pause 3D motion"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><span>Motion on</span></button>
     <a class="button button-small button-primary" href="https://github.com/VoidPhantoms" target="_blank" rel="noreferrer">GitHub profile <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
     <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Open navigation"><span></span><span></span></button>
   </div>
-  <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden><a href="#top">Overview</a><a href="#systems">Systems</a><a href="#builds">Builds</a><a href="#work">Projects</a><a href="#process">Process</a><a href="#about">About</a><a href="https://github.com/VoidPhantoms" target="_blank" rel="noreferrer">GitHub profile</a></nav>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden><a href="#top">Overview</a><a href="#systems">Systems</a><a href="#builds">Builds</a><a href="#games">Arcade</a><a href="#work">Projects</a><a href="#process">Process</a><a href="#about">About</a><a href="https://github.com/VoidPhantoms" target="_blank" rel="noreferrer">GitHub profile</a></nav>
 </header>
 
 <main id="main">
@@ -212,6 +212,76 @@
   </div>
 </section>
 
+
+<section class="prime-games section-wrap prime-reveal" id="games" aria-labelledby="prime-games-title">
+  <div class="prime-heading">
+    <div><p class="prime-eyebrow">VOIDPHANTOMS / MINI ARCADE</p><h2 id="prime-games-title">A little strategy goes a long way.</h2></div>
+    <p>A clean, quick round of Tic-Tac-Toe. Play locally with another person or challenge the computer. Your scores stay in this page session.</p>
+  </div>
+  <div class="prime-game-layout">
+    <aside class="prime-game-intro">
+      <div class="prime-game-emblem" aria-hidden="true"><span>X</span><i></i><b>O</b></div>
+      <p class="prime-game-kicker">THE CLASSIC / REBUILT</p>
+      <h3>Three in a row.<br>One clear winner.</h3>
+      <p>Take turns placing X and O. Complete a line horizontally, vertically or diagonally to win. The computer uses a perfect-play strategy.</p>
+      <div class="prime-game-facts">
+        <div><span>PLAY STYLE</span><strong>1 or 2 players</strong></div>
+        <div><span>CONTROLS</span><strong>Touch / mouse / keyboard</strong></div>
+        <div><span>SESSION</span><strong>Local · no sign-in</strong></div>
+      </div>
+    </aside>
+    <div class="prime-game-console" aria-label="Tic-Tac-Toe game">
+      <div class="prime-game-top">
+        <div><span class="prime-game-kicker">MATCH / 001</span><h3>Play a round</h3></div>
+        <span class="prime-game-live"><i aria-hidden="true"></i> READY</span>
+      </div>
+      <div class="prime-game-options">
+        <div class="prime-game-control">
+          <span>OPPONENT</span>
+          <div class="prime-game-toggle" role="group" aria-label="Choose opponent">
+            <button type="button" data-game-mode="computer" aria-pressed="true">Computer</button>
+            <button type="button" data-game-mode="local" aria-pressed="false">2 players</button>
+          </div>
+        </div>
+        <div class="prime-game-control" id="prime-game-side-control">
+          <span>PLAY AS</span>
+          <div class="prime-game-toggle prime-game-side" role="group" aria-label="Choose your mark">
+            <button type="button" data-player-mark="X" aria-pressed="true">X</button>
+            <button type="button" data-player-mark="O" aria-pressed="false">O</button>
+          </div>
+        </div>
+      </div>
+      <div class="prime-game-scores" aria-label="Match scores">
+        <div class="prime-game-score is-current" id="prime-game-score-x">
+          <span id="prime-game-label-x">YOU / X</span><strong id="prime-game-wins-x">0</strong>
+        </div>
+        <div class="prime-game-score prime-game-draws">
+          <span>DRAWS</span><strong id="prime-game-draws">0</strong>
+        </div>
+        <div class="prime-game-score" id="prime-game-score-o">
+          <span id="prime-game-label-o">CPU / O</span><strong id="prime-game-wins-o">0</strong>
+        </div>
+      </div>
+      <div class="prime-game-board" id="prime-game-board" role="group" aria-label="Tic-Tac-Toe board">
+        <button class="prime-game-cell" type="button" data-game-cell="0" aria-label="Top left, empty"></button>
+        <button class="prime-game-cell" type="button" data-game-cell="1" aria-label="Top middle, empty"></button>
+        <button class="prime-game-cell" type="button" data-game-cell="2" aria-label="Top right, empty"></button>
+        <button class="prime-game-cell" type="button" data-game-cell="3" aria-label="Middle left, empty"></button>
+        <button class="prime-game-cell" type="button" data-game-cell="4" aria-label="Centre, empty"></button>
+        <button class="prime-game-cell" type="button" data-game-cell="5" aria-label="Middle right, empty"></button>
+        <button class="prime-game-cell" type="button" data-game-cell="6" aria-label="Bottom left, empty"></button>
+        <button class="prime-game-cell" type="button" data-game-cell="7" aria-label="Bottom middle, empty"></button>
+        <button class="prime-game-cell" type="button" data-game-cell="8" aria-label="Bottom right, empty"></button>
+      </div>
+      <div class="prime-game-status" id="prime-game-status" role="status" aria-live="polite" aria-atomic="true">Your turn — X</div>
+      <div class="prime-game-actions">
+        <button class="prime-game-reset" type="button" data-game-action="round">New round</button>
+        <button class="prime-game-clear" type="button" data-game-action="scores">Reset scores</button>
+      </div>
+      <p class="prime-game-footnote">The computer plays to avoid losing. A draw is a good result.</p>
+    </div>
+  </div>
+</section>
 
 <section class="prime-signal section-wrap prime-reveal" id="signal" data-nav-section="systems" aria-labelledby="prime-signal-title">
   <div class="prime-heading">
@@ -411,6 +481,7 @@
       <button class="command-option" type="button" role="listitem" data-command-target="#systems" data-search="Systems dashboard">Systems dashboard <span>02 / LIVE DATA</span></button>
       <button class="command-option" type="button" role="listitem" data-command-target="#builds" data-search="Interactive builds 3d">Interactive builds <span>03 / 3D LAB</span></button>
       <button class="command-option" type="button" role="listitem" data-command-target="#signal" data-search="Signal intelligence repository activity data">Signal intelligence <span>04 / SIGNALS</span></button>
+      <button class="command-option" type="button" role="listitem" data-command-target="#games" data-search="Arcade Tic Tac Toe game">Tic-Tac-Toe <span>05 / ARCADE</span></button>
       <button class="command-option" type="button" role="listitem" data-command-target="#decisions" data-search="Engineering decisions control queue workflow">Decision centre <span>05 / QUEUE</span></button>
       <button class="command-option" type="button" role="listitem" data-command-target="#work" data-search="Selected work projects">Selected work <span>06 / PROJECTS</span></button>
       <button class="command-option" type="button" role="listitem" data-command-target="#process" data-search="Process workflow method">Engineering process <span>07 / METHOD</span></button>
