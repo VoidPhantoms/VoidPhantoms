@@ -155,7 +155,7 @@ test("shader reads RGB pigment while responsive and reduced-motion styling remai
 });
 
 
-function mockEventTarget(){
+// Small DOM event harness keeps the fullscreen API behavior tests deterministic in Node.\nfunction mockEventTarget(){
   const listeners=new Map();
   return {
     addEventListener(type,listener){
