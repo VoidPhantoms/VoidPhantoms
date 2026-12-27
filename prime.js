@@ -140,7 +140,8 @@
       ctx.fillStyle = gradient;
       ctx.beginPath();
       const radius = Math.min(4, barW / 2);
-      ctx.roundRect(x, y, barW, barH, [radius, radius, 1, 1]);
+      if (typeof ctx.roundRect === "function") ctx.roundRect(x, y, barW, barH, [radius, radius, 1, 1]);
+      else ctx.rect(x, y, barW, barH);
       ctx.fill();
       if (item.count > 0) {
         ctx.fillStyle = "rgba(235,246,255,.84)";
@@ -462,10 +463,8 @@
         }, { threshold: .08 })
       : null;
     fieldObserver?.observe(fieldCanvas);
-    if (!fieldObserver || !reducedMotion) {
-      resizeField();
-      if (!reducedMotion && !frame) frame = requestAnimationFrame(tick);
-    }
+    resizeField();
+    if (!reducedMotion && !frame) frame = requestAnimationFrame(tick);
     const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resizeField) : null;
     resizeObserver?.observe(fieldCanvas);
     document.addEventListener("visibilitychange", () => {
