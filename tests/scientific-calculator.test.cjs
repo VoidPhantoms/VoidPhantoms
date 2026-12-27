@@ -200,7 +200,7 @@ test("all literal DOM ids referenced by the application exist",()=>{
 });
 
 test("offline cache precaches all local calculator modules and uses no external font or script CDN",()=>{
- for(const file of ["calculator.css?v=3","engine.js?v=3","modules.js?v=3","app.js?v=3","manifest.webmanifest"])assert.ok(sw.includes(file));
+ for(const file of ["calculator.css?v=4","engine.js?v=4","modules.js?v=4","app.js?v=4","manifest.webmanifest"])assert.ok(sw.includes(file));
  assert.doesNotMatch(html,/https?:\/\/(?:cdn|unpkg|cdnjs|fonts\.googleapis)/i);
 });
 
