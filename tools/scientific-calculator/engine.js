@@ -286,12 +286,12 @@ var VP_MATH_ENGINE = (function (root) {
     if(a===b)fail("The interval endpoints must be different.","SOLVER_INTERVAL");
     if(fa===0)return {root:a,iterations:0,residual:0,converged:true,method:"bisection"};
     if(fb===0)return {root:b,iterations:0,residual:0,converged:true,method:"bisection"};
-    if(fa*fb>0)fail("The interval does not bracket a sign change. Choose endpoints with opposite signs.","SOLVER_BRACKET");
+    if(Math.sign(fa)===Math.sign(fb))fail("The interval does not bracket a sign change. Choose endpoints with opposite signs.","SOLVER_BRACKET");
     const tol=Math.max(1e-14,Math.min(1e-2,Number(tolerance)||1e-8)),limit=Math.max(1,Math.min(1000,Number(iterations)||100));
     for(let i=1;i<=limit;i++){
       const m=(a+b)/2,fm=finite(fn(m));
       if(fm===0||Math.abs(b-a)<=tol||Math.abs(fm)<=tol)return {root:m,iterations:i,residual:Math.abs(fm),converged:true,method:"bisection"};
-      if(fa*fm<=0){b=m;fb=fm;}else{a=m;fa=fm;}
+      if(fm===0||Math.sign(fa)!==Math.sign(fm)){b=m;fb=fm;}else{a=m;fa=fm;}
     }
     return {root:(a+b)/2,iterations:limit,residual:Math.abs(fn((a+b)/2)),converged:false,method:"bisection"};
   }
@@ -301,9 +301,9 @@ var VP_MATH_ENGINE = (function (root) {
     for(let i=1;i<=limit;i++){
       const y=finite(fn(x)),dy=finite(d(x));
       if(Math.abs(y)<=tol)return {root:x,iterations:i-1,residual:Math.abs(y),converged:true,method:"newton"};
-      if(Math.abs(dy)<1e-14)fail("Newton–Raphson stopped because the derivative is too close to zero.","SOLVER_DERIVATIVE");
+      if(dy===0)fail("Newton–Raphson stopped because the derivative is zero at the current estimate.","SOLVER_DERIVATIVE");
       const next=x-y/dy;if(!Number.isFinite(next))fail("Newton–Raphson diverged outside the supported range.","SOLVER_DIVERGED");
-      if(Math.abs(next-x)<=tol)return {root:next,iterations:i,residual:Math.abs(fn(next)),converged:Math.abs(fn(next))<=Math.sqrt(tol),method:"newton"};
+      if(Math.abs(next-x)<=tol){const residual=Math.abs(finite(fn(next)));if(residual<=tol)return {root:next,iterations:i,residual,converged:true,method:"newton"};fail("Newton–Raphson stagnated before reaching the requested residual tolerance.","SOLVER_STAGNATION");}
       x=next;
     }
     return {root:x,iterations:limit,residual:Math.abs(fn(x)),converged:false,method:"newton"};
@@ -312,7 +312,7 @@ var VP_MATH_ENGINE = (function (root) {
     let a=finite(x0),b=finite(x1),fa=finite(fn(a)),fb=finite(fn(b));
     const tol=Math.max(1e-14,Math.min(1e-2,Number(tolerance)||1e-8)),limit=Math.max(1,Math.min(500,Number(iterations)||80));
     for(let i=1;i<=limit;i++){
-      const den=fb-fa;if(Math.abs(den)<1e-15)fail("Secant method stopped because successive values are too similar.","SOLVER_SINGULAR");
+      const den=fb-fa;if(den===0)fail("Secant method stopped because successive function values are equal.","SOLVER_SINGULAR");
       const c=b-fb*(b-a)/den;if(!Number.isFinite(c))fail("Secant method diverged outside the supported range.","SOLVER_DIVERGED");
       const fc=finite(fn(c));if(Math.abs(fc)<=tol)return {root:c,iterations:i,residual:Math.abs(fc),converged:true,method:"secant"};
       a=b;fa=fb;b=c;fb=fc;

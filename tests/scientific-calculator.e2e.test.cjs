@@ -48,7 +48,7 @@ test("standard, scientific expressions, angle units, keyboard and memory work",a
   await page.locator('[data-angle="DEG"]').click();
   await input.fill("9");await page.locator('#panel-basic [data-memory="store"]').click();
   assert.equal((await page.locator("#memory-value").textContent()).trim(),"9");
-  await input.fill("");await page.locator('[data-memory="recall"]').click();
+  await input.fill("");await page.locator('#panel-basic [data-memory="recall"]').click();
   assert.equal(input.inputValue(),"9");
   await page.locator("#history-search").fill("log");
   assert.ok(await page.locator(".history-item").count()>=1);

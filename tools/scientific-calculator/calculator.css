@@ -379,3 +379,10 @@ body[data-theme=light] .hero h1 span{
 body[data-theme=light] .feedback[data-state=error],
 body[data-theme=light] #result.is-error{color:#a12836}
 body[data-theme=light] .danger-button{color:#9f2431}
+
+body[data-theme=light] .angle-switch{
+  border-color:rgba(81,54,133,.22);
+  background:#e5def1;
+}
+body[data-theme=light] .angle-switch button{color:#53416f}
+body[data-theme=light] .angle-switch button[aria-pressed=true]{color:#21162d}

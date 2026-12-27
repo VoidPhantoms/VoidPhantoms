@@ -304,3 +304,11 @@ test("local persistence loading is bounded and validates setting values",()=>{
  assert.match(app,/file\.size>2\*1024\*1024/);
 });
 
+test("root solvers preserve sign at tiny function scales and do not false-converge",()=>{
+ const tinyBisection=Engine.bisect(x=>1e-200*(x-1),0,2,1e-10,100);
+ approx(tinyBisection.root,1,1e-8);
+ const tinyNewton=Engine.newton(x=>1e-20*(x-1),0,1e-10,30);
+ approx(tinyNewton.root,1,1e-8);
+ assert.throws(()=>Engine.newton(x=>x*x+1,0,1e-8,5),/derivative/i);
+});
+
