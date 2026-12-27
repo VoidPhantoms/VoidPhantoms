@@ -229,6 +229,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       side: THREE.DoubleSide
     });
 
+    material.defines = { ...(material.defines || {}), USE_UV: "" };
     material.onBeforeCompile = shader => {
       shader.uniforms.uWave = { value: waveState.read.texture };
       shader.uniforms.uWaveTexel = { value: new THREE.Vector2(1/simulationSize,1/simulationSize) };
@@ -423,13 +424,13 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
   function onMotionToggle() {
     requestAnimationFrame(() => {
       if (!motionButton) return;
-      setRunning(motionButton.getAttribute("aria-pressed") !== "true" && !reducedMotionQuery.matches);
+      setRunning(motionButton.getAttribute("aria-pressed") !== "true");
     });
   }
 
   function onMotionPreference(event) {
     if (event.matches) setRunning(false);
-    else setRunning(true);
+    else if (!motionButton || motionButton.getAttribute("aria-pressed") !== "true") setRunning(true);
   }
 
   function onVisibility() {
@@ -522,7 +523,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
     const room = new RoomEnvironment();
     environmentTarget = pmrem.fromScene(room,.035);
     scene.environment = environmentTarget.texture;
-    room.dispose();
+    room.dispose?.();
     pmrem.dispose();
 
     makeSimulation();
