@@ -1,7 +1,10 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js';
 import { FluidField } from './physics.js?v=20261227-paint-canvas-v2';
+import { setupLiquidFullscreen } from './fullscreen.mjs?v=20261227-fullscreen-v1';
 
 const canvas=document.getElementById('liquid-canvas');
+const stage=document.querySelector('.liquid-stage');
+const fullscreenButton=document.getElementById('fullscreen-toggle');
 const status=document.getElementById('status');
 const hint=document.getElementById('hint');
 const pauseButton=document.getElementById('pause');
@@ -166,6 +169,7 @@ try{
   colorPicker.addEventListener('input',()=>selectInk(colorPicker.value,'Custom ink'));
   brushSize.addEventListener('input',updateBrush);
   updateBrush();
+  setupLiquidFullscreen({stage,canvas,button:fullscreenButton,documentRef:document,onChange:resize});
   selectInk(colorPicker.value,'Ice glow',swatches[0]);
   document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;}else if(!paused)setRunning();});
   reducedMotion.addEventListener?.('change',e=>{paused=e.matches;setRunning();});

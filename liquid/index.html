@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./liquid.css?v=20261227-paint-canvas-v2">
+  <link rel="stylesheet" href="./liquid.css?v=20261227-fullscreen-v1">
 </head>
 <body>
   <section class="liquid-stage" aria-label="Interactive Liquid Field">
@@ -56,6 +56,7 @@
 <nav class="controls" aria-label="Fluid simulation controls">
   <button class="control primary" id="pause" type="button" aria-pressed="false">Pause field</button>
   <button class="control" id="reset" type="button">Reset fluid</button>
+  <button class="control" id="fullscreen-toggle" type="button" aria-label="Enter fullscreen mode" aria-pressed="false" hidden>Full screen</button>
 </nav>
   <footer class="foot"><span>LIQUID CANVAS / REAL-TIME FLUID DYNAMICS</span><span>TOUCH · STYLUS · POINTER</span></footer>
   </section>
@@ -90,6 +91,6 @@
       }
     }, 6500);
   </script>
-  <script type="module" src="./main.js?v=20261227-paint-canvas-v2"></script>
+  <script type="module" src="./main.js?v=20261227-fullscreen-v1"></script>
 </body>
 </html>

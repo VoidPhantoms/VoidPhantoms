@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { setupLiquidFullscreen } from "../fullscreen.mjs";
 
 const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
 const main=readFileSync(new URL("../main.js",import.meta.url),"utf8");
@@ -151,4 +152,102 @@ test("shader reads RGB pigment while responsive and reduced-motion styling remai
   assert.match(css,/@media\(max-width:390px\)/);
   assert.match(css,/prefers-reduced-motion:\s*reduce/);
   assert.match(css,/\.drawing-dock/);
+});
+
+
+function mockEventTarget(){
+  const listeners=new Map();
+  return {
+    addEventListener(type,listener){
+      if(!listeners.has(type))listeners.set(type,new Set());
+      listeners.get(type).add(listener);
+    },
+    removeEventListener(type,listener){
+      listeners.get(type)?.delete(listener);
+    },
+    dispatch(type){
+      return [...(listeners.get(type)||[])].map(listener=>listener());
+    }
+  };
+}
+
+function createFullscreenMocks(){
+  const documentRef=mockEventTarget();
+  documentRef.fullscreenEnabled=true;
+  documentRef.fullscreenElement=null;
+  documentRef.exitFullscreen=async()=>{
+    documentRef.fullscreenElement=null;
+    documentRef.dispatch("fullscreenchange");
+  };
+  const stage=mockEventTarget();
+  const canvas=mockEventTarget();
+  const button=mockEventTarget();
+  button.hidden=true;
+  button.textContent="";
+  button.attributes={};
+  button.setAttribute=(name,value)=>{button.attributes[name]=value;};
+  return {documentRef,stage,canvas,button};
+}
+
+test("Liquid Canvas exposes an accessible fullscreen toggle and refreshes its own assets",()=>{
+  assert.match(html,/liquid\.css\?v=20261227-fullscreen-v1/);
+  assert.match(html,/id="fullscreen-toggle"[^>]*aria-label="Enter fullscreen mode"[^>]*hidden/);
+  assert.match(main,/fullscreen\.mjs\?v=20261227-fullscreen-v1/);
+  assert.match(main,/setupLiquidFullscreen\(\{stage,canvas,button:fullscreenButton,documentRef:document,onChange:resize\}\)/);
+  assert.match(css,/\.liquid-stage:fullscreen\{[^}]*min-height:0/);
+});
+
+test("fullscreen controller attempts entry on load and keeps the shrink control synchronized",async()=>{
+  const mocks=createFullscreenMocks();
+  let requestedOptions=null;
+  mocks.stage.requestFullscreen=async options=>{
+    requestedOptions=options;
+    mocks.documentRef.fullscreenElement=mocks.stage;
+    mocks.documentRef.dispatch("fullscreenchange");
+  };
+  const changes=[];
+  const controller=setupLiquidFullscreen({...mocks,onChange:active=>changes.push(active)});
+  assert.equal(mocks.button.hidden,false);
+  assert.equal(await controller.initialAttempt,true);
+  assert.deepEqual(requestedOptions,{navigationUI:"hide"});
+  assert.equal(mocks.button.textContent,"Shrink view");
+  assert.equal(mocks.button.attributes["aria-label"],"Exit fullscreen mode");
+  assert.equal(mocks.button.attributes["aria-pressed"],"true");
+  const clickResults=mocks.button.dispatch("click");
+  await Promise.all(clickResults);
+  assert.equal(mocks.documentRef.fullscreenElement,null);
+  assert.equal(mocks.button.textContent,"Full screen");
+  assert.equal(mocks.button.attributes["aria-pressed"],"false");
+  assert.deepEqual(changes,[false,true,false]);
+  controller.destroy();
+});
+
+test("a rejected automatic attempt retries once on the first canvas gesture",async()=>{
+  const mocks=createFullscreenMocks();
+  let calls=0;
+  mocks.stage.requestFullscreen=async()=>{
+    calls++;
+    if(calls===1)throw new Error("User activation required");
+    mocks.documentRef.fullscreenElement=mocks.stage;
+    mocks.documentRef.dispatch("fullscreenchange");
+  };
+  const controller=setupLiquidFullscreen(mocks);
+  assert.equal(await controller.initialAttempt,false);
+  assert.equal(calls,1);
+  mocks.canvas.dispatch("pointerdown");
+  assert.equal(calls,2);
+  assert.equal(mocks.documentRef.fullscreenElement,mocks.stage);
+  mocks.canvas.dispatch("pointerdown");
+  assert.equal(calls,2,"the gesture fallback must run only once");
+  controller.destroy();
+});
+
+test("fullscreen control stays hidden when the browser does not support the API",async()=>{
+  const mocks=createFullscreenMocks();
+  mocks.documentRef.fullscreenEnabled=false;
+  const controller=setupLiquidFullscreen(mocks);
+  assert.equal(controller.supported,false);
+  assert.equal(await controller.initialAttempt,false);
+  assert.equal(mocks.button.hidden,true);
+  controller.destroy();
 });

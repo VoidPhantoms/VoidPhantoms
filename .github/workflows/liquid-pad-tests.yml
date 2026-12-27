@@ -6,6 +6,7 @@ on:
     paths:
       - "liquid/index.html"
       - "liquid/main.js"
+      - "liquid/fullscreen.mjs"
       - "liquid/physics.js"
       - "liquid/liquid.css"
       - "liquid/tests/liquid-pad.test.mjs"
@@ -14,6 +15,7 @@ on:
     paths:
       - "liquid/index.html"
       - "liquid/main.js"
+      - "liquid/fullscreen.mjs"
       - "liquid/physics.js"
       - "liquid/liquid.css"
       - "liquid/tests/liquid-pad.test.mjs"
