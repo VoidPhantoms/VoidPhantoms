@@ -1,0 +1,22 @@
+/* GPU liquid field — fixed backdrop, content remains on the page plane */
+#liquid-background{
+  position:fixed;inset:0;z-index:0;display:block;
+  width:100%;height:100%;pointer-events:none;
+  opacity:.96;contain:strict;
+  background:
+    radial-gradient(ellipse at 18% 22%,rgba(118,72,155,.15),transparent 39%),
+    radial-gradient(ellipse at 82% 70%,rgba(174,105,78,.09),transparent 42%),
+    #090811;
+}
+html.liquid-ready #liquid-background{background:#090811}
+html.liquid-unavailable #liquid-background{display:none}
+#main{position:relative;z-index:2}
+.site-footer{position:relative;z-index:2}
+.topbar{z-index:30}
+.page-noise{z-index:1;opacity:.018}
+@media(max-width:760px){
+  #liquid-background{opacity:.9}
+}
+@media(prefers-reduced-motion:reduce){
+  #liquid-background{opacity:.78}
+}
