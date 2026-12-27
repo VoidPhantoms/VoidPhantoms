@@ -81,7 +81,7 @@ test("scientific function buttons guide one- and two-argument entry without exte
   assert.equal(await input.evaluate(el=>el.selectionStart),4);
   await page.keyboard.type("30");
   await input.press("Enter");
-  assert.match((await page.locator("#result").textContent()).trim(),/^0\\.5$/);
+  assert.match((await page.locator("#result").textContent()).trim(),/^0[.]5$/);
   await input.fill("gcd(12,8)");
   await input.press("Enter");
   assert.equal((await page.locator("#result").textContent()).trim(),"4");
