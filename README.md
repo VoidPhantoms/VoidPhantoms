@@ -1,8 +1,15 @@
-<!-- VoidPhantoms | dark portfolio profile | violet + cyan identity -->
+<!-- VoidPhantoms | Eclipse cosmic profile | obsidian + violet + amber -->
 
 <div align="center">
 
+  <img src="https://raw.githubusercontent.com/VoidPhantoms/VoidPhantoms/main/assets/eclipse-cosmic-profile.svg?v=1" alt="VoidPhantoms Eclipse 3D cosmic identity: obsidian space, violet and amber nebula clouds, stars and a distant ringed planet" width="100%">
+
   <a href="https://voidphantoms.github.io/VoidPhantoms/games/tic-tac-toe/">
+    <img src="https://raw.githubusercontent.com/VoidPhantoms/VoidPhantoms/main/assets/tic-tac-toe-feature.svg?v=5" alt="Tic-Tac-Toe by VoidPhantoms. Click to play against the computer or a friend." width="100%">
+  </a>
+
+  <img src="https://raw.githubusercontent.com/VoidPhantoms/VoidPhantoms/main/assets/profile-divider.svg?v=5" alt="VoidPhantoms original logo between violet and cyan light bars" width="100%">
+
     <img src="https://raw.githubusercontent.com/VoidPhantoms/VoidPhantoms/main/assets/tic-tac-toe-feature.svg?v=5" alt="Tic-Tac-Toe by VoidPhantoms. Click to play against the computer or a friend." width="100%">
   </a>
 
