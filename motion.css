@@ -269,3 +269,64 @@ body::before {
   }
   .vp-motion-ready .main-nav .nav-link::after { transition: none; }
 }
+
+/* Existing project-art orbit and layered parallax motions retained. */
+@keyframes vp-orbit-library-a {
+  from { transform: rotate(-32deg) rotate(0deg); }
+  to { transform: rotate(-32deg) rotate(360deg); }
+}
+@keyframes vp-orbit-library-b {
+  from { transform: rotate(49deg) rotate(0deg); }
+  to { transform: rotate(49deg) rotate(-360deg); }
+}
+@keyframes vp-orbit-campus {
+  from { transform: rotate(-24deg) rotate(0deg); }
+  to { transform: rotate(-24deg) rotate(360deg); }
+}
+@keyframes vp-orrery-one {
+  from { transform: rotateX(67deg) rotateZ(-25deg); }
+  to { transform: rotateX(67deg) rotateZ(335deg); }
+}
+@keyframes vp-orrery-two {
+  from { transform: rotateX(67deg) rotateZ(46deg); }
+  to { transform: rotateX(67deg) rotateZ(406deg); }
+}
+@keyframes vp-orrery-three {
+  from { transform: rotateY(70deg) rotateZ(-40deg); }
+  to { transform: rotateY(70deg) rotateZ(320deg); }
+}
+.vp-motion-ready .art-library .art-orbit {
+  animation: vp-orbit-library-a 34s linear infinite;
+}
+.vp-motion-ready .art-library .art-orbit-two {
+  animation: vp-orbit-library-b 42s linear infinite;
+}
+.vp-motion-ready .art-campus .campus-orbit {
+  animation: vp-orbit-campus 46s linear infinite;
+}
+.vp-motion-ready .art-orrery .ring-one {
+  animation: vp-orrery-one 42s linear infinite;
+}
+.vp-motion-ready .art-orrery .ring-two {
+  animation: vp-orrery-two 54s linear infinite;
+}
+.vp-motion-ready .art-orrery .ring-three {
+  animation: vp-orrery-three 62s linear infinite;
+}
+.vp-motion-ready .project-art .art-core,
+.vp-motion-ready .project-art .campus-building,
+.vp-motion-ready .project-art .orrery-sun,
+.vp-motion-ready .project-art .console-window {
+  translate: var(--vp-art-core-x, 0px) var(--vp-art-core-y, 0px);
+  transition: translate .22s var(--vp-motion-ease);
+}
+.vp-motion-ready .project-art .art-orbit,
+.vp-motion-ready .project-art .campus-orbit,
+.vp-motion-ready .project-art .orrery-ring {
+  translate: var(--vp-art-ring-x, 0px) var(--vp-art-ring-y, 0px);
+  transition: translate .28s var(--vp-motion-ease);
+}
+.vp-motion-ready .project-card:focus-within .project-art .art-core,
+.vp-motion-ready .project-card:hover .project-art .art-core {
+  filter: brightness(1.12);
+}
