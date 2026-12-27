@@ -1,6 +1,6 @@
 
 const ALLOWED_ORIGIN = "https://voidphantoms.github.io";
-const MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
+const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const MAX_BODY_BYTES = 12288;
 const MAX_MESSAGES = 8;
 const MAX_MESSAGE_CHARS = 1200;
@@ -155,7 +155,7 @@ export default {
     try {
       const result = await env.AI.run(MODEL, {
         messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages],
-        max_tokens: 360,
+        max_completion_tokens: 360,
         temperature: 0.45,
         top_p: 0.9
       });
