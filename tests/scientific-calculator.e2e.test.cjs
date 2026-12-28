@@ -235,7 +235,7 @@ test("complex, matrix/vector, programmer and advanced tools execute",async()=>{
   await page.locator("#programmer-a").fill("1");await page.locator("#programmer-b").fill("256");
   await page.locator("#programmer-operation").selectOption("left");
   await page.locator("#programmer-run").click();
-  assert.match(await page.locator("#programmer-result").textContent(),/Binary \\(compact\\)0b0/);
+  assert.ok((await page.locator("#programmer-result").textContent()).includes("Binary (compact)0b0"));
 
   await page.locator('[data-mode="advanced"]').click();
   await page.locator("#advanced-task").selectOption("integrate");
