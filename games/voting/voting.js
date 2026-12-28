@@ -784,7 +784,7 @@
   }
 
   function handleSubmit(event) {
-    if (event.target.id === "vote-form") submitVote(event);
+    if (event.target.id === "vote-form") { event.preventDefault(); submitVote(event.target); }
     else if (event.target.id === "admin-login-form") loginAdmin(event);
     else if (event.target.id === "create-poll-form") createPoll(event);
   }
