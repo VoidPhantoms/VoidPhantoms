@@ -10,10 +10,30 @@ const heroStart=html.indexOf('<div class="hero-actions">');
 const heroEnd=html.indexOf("</div>",heroStart);
 const heroActions=html.slice(heroStart,heroEnd);
 
-test("hero keeps Tic-Tac-Toe and adds both requested destinations",()=>{
+test("hero retains existing Tic-Tac-Toe and project shortcuts",()=>{
   assert.match(heroActions,/href="games\/tic-tac-toe\/"/);
   assert.match(heroActions,/href="https:\/\/voidphantoms\.github\.io\/VoidPhantoms\/liquid\/"/);
   assert.match(heroActions,/href="https:\/\/voidphantoms\.github\.io\/AETHER-DRIFT\/"/);
+});
+
+
+test("Community Space leads and Explore selected work follows Play AETHER-DRIFT",()=>{
+  const community=heroActions.indexOf('href="games/voting/"');
+  const drift=heroActions.indexOf('href="https://voidphantoms.github.io/AETHER-DRIFT/"');
+  const explore=heroActions.indexOf('href="#work"');
+  assert.ok(community>=0 && drift>=0 && explore>=0);
+  assert.ok(community<drift,"Community Space should appear first");
+  assert.ok(explore>drift,"Explore selected work must follow Play AETHER-DRIFT");
+  assert.equal((heroActions.match(/href="#work"/g)||[]).length,1);
+});
+
+test("Community Space is an accessible same-tab link to the existing voting page",()=>{
+  const href='href="games/voting/"';
+  const start=heroActions.lastIndexOf("<a ",heroActions.indexOf(href));
+  const end=heroActions.indexOf("</a>",start)+4;
+  const link=heroActions.slice(start,end);
+  assert.ok(link.includes('aria-label="Open VoidPhantoms Community Space"'));
+  assert.ok(!link.includes('target="_blank"'));
 });
 
 test("both new shortcuts reuse the existing arcade button design",()=>{
