@@ -1,4 +1,4 @@
-/* VOID AI — cosmic arcade companion skin */
+/* Mr Void — portfolio assistant skin */
 .vp-ai-shell {
   --ai-ink: #100c19;
   --ai-panel: #171225;
@@ -30,7 +30,7 @@
   border-radius: 22px;
   color: #fbf8ff;
   background:
-    radial-gradient(circle at 8% 0%, rgba(111, 239, 255, .16), transparent 46%),
+    radial-gradient(circle at 8% 0%, rgba(185,154,255,.14), transparent 46%),
     linear-gradient(135deg, rgba(34, 29, 67, .98), rgba(13, 16, 36, .98));
   box-shadow: 0 13px 34px rgba(0,0,0,.42), 0 0 0 4px rgba(165,140,255,.075), 0 0 30px rgba(185,154,255,.12), inset 0 1px 0 rgba(255,255,255,.13);
   cursor: pointer;
@@ -250,7 +250,7 @@
 .vp-ai-message.is-error { border-color: rgba(255,146,157,.4); color: #ffd7dc; background: rgba(106,49,71,.28); }
 .vp-ai-message.is-error::before { content: "SYSTEM TIP"; color: #ffabb4; }
 .vp-ai-typing { display: inline-flex; align-items: center; gap: 5px; padding: 2px 1px; }
-.vp-ai-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--ai-cyan); box-shadow: 0 0 8px rgba(116,239,255,.7); animation: vp-ai-dot 1.1s ease-in-out infinite; }
+.vp-ai-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--ai-cyan); box-shadow: 0 0 8px rgba(255,193,126,.7); animation: vp-ai-dot 1.1s ease-in-out infinite; }
 .vp-ai-typing i:nth-child(2) { background: var(--ai-violet); animation-delay: .14s; }
 .vp-ai-typing i:nth-child(3) { background: var(--ai-pink); animation-delay: .28s; }
 @keyframes vp-ai-mascot-float { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-2px) rotate(-1deg); } }
@@ -325,7 +325,7 @@
   border-radius: 14px;
   color: #15152e;
   background: linear-gradient(145deg, #cbb0ff, #b99aff 55%, #ffc17e);
-  box-shadow: 0 5px 15px rgba(116,239,255,.17), inset 0 1px 0 rgba(255,255,255,.9);
+  box-shadow: 0 5px 15px rgba(255,193,126,.17), inset 0 1px 0 rgba(255,255,255,.9);
   cursor: pointer;
   transition: transform .18s, filter .18s, box-shadow .18s;
 }
