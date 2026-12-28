@@ -248,7 +248,9 @@ function programmer(aText,bText,base,bits,op){
   const x=((a%mod)+mod)%mod&mask,y=((b%mod)+mod)%mod&mask;let z;
   if(op==="and")z=x&y;else if(op==="or")z=x|y;else if(op==="xor")z=x^y;
   else if(op==="not")z=(~x)&mask;else if(op==="left")z=b>=BigInt(bits)?0n:(x<<b)&mask;else if(op==="right")z=b>=BigInt(bits)?0n:x>>b;else z=x;
-  return {value:z,binary:"0b"+z.toString(2).padStart(bits,"0"),octal:"0o"+z.toString(8),decimal:z.toString(10),hex:"0x"+z.toString(16).toUpperCase(),bits};
+  const compactBinary="0b"+z.toString(2);
+  const bitPattern=z.toString(2).padStart(bits,"0");
+  return {value:z,binary:compactBinary,bitPattern,octal:"0o"+z.toString(8),decimal:z.toString(10),hex:"0x"+z.toString(16).toUpperCase(),bits};
 }
 function differentiate(source,x,h,angleMode){
   if(!Number.isFinite(x)||!Number.isFinite(h)||h<=0)throw new Error("Derivative point and step must be finite; the step must be positive.");
