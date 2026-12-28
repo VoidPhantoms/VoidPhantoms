@@ -1,0 +1,42 @@
+name: Voting Regression Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "games/voting/**"
+      - "games/guess-the-number/index.html"
+      - "cloudflare/voting-api/**"
+      - "tests/voting/**"
+      - ".github/workflows/voting-regression-tests.yml"
+  pull_request:
+    paths:
+      - "games/voting/**"
+      - "games/guess-the-number/index.html"
+      - "cloudflare/voting-api/**"
+      - "tests/voting/**"
+      - ".github/workflows/voting-regression-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  voting-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify JavaScript syntax
+        run: |
+          node --check games/voting/voting.js
+          node --check cloudflare/voting-api/src/index.mjs
+          node --check tests/voting/backend.test.mjs
+          node --check tests/voting/mr-void-mascot.test.mjs
+      - name: Run voting backend and mascot regression tests
+        run: node --test tests/voting/*.test.mjs
