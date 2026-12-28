@@ -24,7 +24,7 @@ permissions:
 jobs:
   voting-regression:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -38,5 +38,24 @@ jobs:
           node --check cloudflare/voting-api/src/index.mjs
           node --check tests/voting/backend.test.mjs
           node --check tests/voting/mr-void-mascot.test.mjs
-      - name: Run voting backend and mascot regression tests
+      - name: Run voting backend and mascot source regression tests
         run: node --test tests/voting/*.test.mjs
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Start static voting page
+        run: |
+          python3 -m http.server 4174 --bind 127.0.0.1 --directory . > /tmp/voting-http.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4174/games/voting/ > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/voting-http.log
+          exit 1
+      - name: Run mascot viewport and reduced-motion browser test
+        env:
+          VOTING_URL: http://127.0.0.1:4174/games/voting/
+        run: node --test tests/voting/mr-void-mascot.e2e.cjs
