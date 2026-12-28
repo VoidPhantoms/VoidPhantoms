@@ -40,15 +40,15 @@
                     <ellipse cx="79" cy="81" rx="3.1" ry="4.1"/><ellipse cx="101" cy="81" rx="3.1" ry="4.1"/>
                     <circle cx="80" cy="79.5" r="1" fill="#fff"/><circle cx="102" cy="79.5" r="1" fill="#fff"/>
                   </g>
-                  <g fill="none" stroke="#3a2945" stroke-width="2.8" stroke-linecap="round">
+                  <g opacity="0" fill="none" stroke="#3a2945" stroke-width="2.8" stroke-linecap="round">
                     <path d="M73 82q6-8 12 0M95 82q6-8 12 0"/>
                   </g>
                   <circle cx="68" cy="90" r="4" fill="#e9979a" opacity=".38"/>
                   <circle cx="112" cy="90" r="4" fill="#e9979a" opacity=".38"/>
                   <path d="M83 94q7 8 14 0" fill="none" stroke="#8b536b" stroke-width="2.5" stroke-linecap="round"/>
-                  <ellipse cx="90" cy="95" rx="4" ry="5" fill="#8b536b"/>
-                  <path d="M83 98q7-8 14 0" fill="none" stroke="#8b536b" stroke-width="2.5" stroke-linecap="round"/>
-                  <path d="M84 96h12" fill="none" stroke="#8b536b" stroke-width="2.5" stroke-linecap="round"/>
+                  <ellipse opacity="0" cx="90" cy="95" rx="4" ry="5" fill="#8b536b"/>
+                  <path opacity="0" d="M83 98q7-8 14 0" fill="none" stroke="#8b536b" stroke-width="2.5" stroke-linecap="round"/>
+                  <path opacity="0" d="M84 96h12" fill="none" stroke="#8b536b" stroke-width="2.5" stroke-linecap="round"/>
                   <path d="M82 106q8 4 16 0" fill="none" stroke="#fff0e7" stroke-width="2" stroke-linecap="round" opacity=".65"/>
                   <path d="M123 49l6-5 6 5-6 5z" fill="#ffc17e" stroke="#fff0d7" stroke-width="1"/>
                 </g>
