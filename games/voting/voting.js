@@ -1,116 +1,195 @@
 "use strict";
 
 (() => {
-  const STORAGE_KEY = "voidphantoms.voting.preview.v1";
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
-  const now = () => new Date();
-  const isoFromLocal = (value) => value ? new Date(value).toISOString() : null;
-  const safeText = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
-  const uid = () => `demo-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  const root = $("#main");
+  if (!root) return;
 
-  const seed = {
-    polls: [
-      {
-        id: "vp-next-build", title: "The next build", question: "What should VoidPhantoms build next?",
-        description: "Help set the direction for the next community-facing project. Choose the idea you'd most like to see brought to life.",
-        category: "PROJECT DIRECTION", mode: "single", maxSelections: 1, status: "active",
-        startsAt: "2026-12-20T09:00:00.000Z", endsAt: "2027-01-12T18:30:00.000Z", visibility: "live",
-        totalBallots: 128, options: [
-          {id:"next-mobile",label:"A VoidPhantoms companion app",votes:48},
-          {id:"next-3d",label:"A deeper interactive 3D experience",votes:36},
-          {id:"next-games",label:"More original browser games",votes:27},
-          {id:"next-open",label:"An open-source starter toolkit",votes:17}
-        ], createdBy: "VoidPhantoms"
-      },
-      {
-        id: "vp-design-language", title: "Visual language", question: "Which visual direction should guide our next release?",
-        description: "Select up to two directions. This is a multi-select example, so option percentages are measured against submitted ballots and may total more than 100%.",
-        category: "DESIGN", mode: "multiple", maxSelections: 2, status: "active",
-        startsAt: "2026-12-22T09:00:00.000Z", endsAt: "2027-01-18T18:30:00.000Z", visibility: "live",
-        totalBallots: 75, options: [
-          {id:"design-eclipse",label:"Eclipse — lavender and warm gold",votes:44},
-          {id:"design-cosmic",label:"Cosmic — deep blue and cool cyan",votes:31},
-          {id:"design-minimal",label:"Minimal — quiet contrast and space",votes:28},
-          {id:"design-vivid",label:"Vivid — expressive colour and motion",votes:19}
-        ], createdBy: "VoidPhantoms"
-      },
-      {
-        id: "vp-arcade", title: "Arcade favourites", question: "Which kind of browser game should join the arcade?",
-        description: "A closed example poll to demonstrate the results experience after voting ends.",
-        category: "ARCADE", mode: "single", maxSelections: 1, status: "closed",
-        startsAt: "2026-12-01T09:00:00.000Z", endsAt: "2026-12-20T18:30:00.000Z", visibility: "after_close",
-        totalBallots: 94, options: [
-          {id:"arcade-puzzle",label:"A strategy and puzzle game",votes:41},
-          {id:"arcade-racing",label:"A fast arcade racer",votes:29},
-          {id:"arcade-rhythm",label:"A rhythm and timing game",votes:24}
-        ], createdBy: "VoidPhantoms"
-      }
-    ],
-    ballots: []
-  };
-
-  let state = loadState();
-  let selectedPollId = state.polls.find(poll => poll.status === "active")?.id || state.polls[0]?.id || null;
+  const endpoint = normalizeEndpoint(root.dataset.apiEndpoint || "");
+  const storageKey = "voidphantoms.voting.browser-key.v1";
+  const state = { polls: [], ballots: [], adminPolls: [], selectedPollId: null };
+  let adminToken = null;
   let toastTimer = 0;
+  let busy = false;
 
-  function clone(value) { return JSON.parse(JSON.stringify(value)); }
-  function loadState() {
+  function normalizeEndpoint(value) {
+    if (!value) return "";
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      if (!saved || !Array.isArray(saved.polls) || !Array.isArray(saved.ballots)) return clone(seed);
-      const validPolls = saved.polls.filter(poll => poll && typeof poll.id === "string" && Array.isArray(poll.options));
-      return {polls: validPolls.length ? validPolls : clone(seed.polls), ballots: saved.ballots.filter(ballot => ballot && typeof ballot.pollId === "string" && Array.isArray(ballot.optionIds))};
-    } catch { return clone(seed); }
+      const url = new URL(value);
+      if (url.protocol !== "https:" && !(url.protocol === "http:" && /^(localhost|127\.0\.0\.1)$/.test(url.hostname))) return "";
+      return url.href.replace(/\/+$/, "");
+    } catch {
+      return "";
+    }
   }
-  function saveState() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); return true; }
-    catch { showToast("Browser storage is unavailable. This change may not persist after refresh."); return false; }
+
+  function makeBrowserKey() {
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    return Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
   }
-  function getPoll(id) { return state.polls.find(poll => poll.id === id) || null; }
-  function getBallot(pollId) { return state.ballots.find(ballot => ballot.pollId === pollId) || null; }
-  function effectiveStatus(poll) {
-    const current = now().getTime();
-    const starts = poll.startsAt ? new Date(poll.startsAt).getTime() : 0;
-    const ends = poll.endsAt ? new Date(poll.endsAt).getTime() : Infinity;
-    if (["draft","paused","closed","archived"].includes(poll.status)) return poll.status;
-    if (Number.isFinite(starts) && current < starts) return "upcoming";
-    if (Number.isFinite(ends) && current >= ends) return "closed";
-    return "active";
+
+  function getVoterKey() {
+    try {
+      const stored = localStorage.getItem(storageKey) || "";
+      if (/^[a-f0-9]{64}$/i.test(stored)) return stored.toLowerCase();
+      const key = makeBrowserKey();
+      localStorage.setItem(storageKey, key);
+      return key;
+    } catch {
+      return makeBrowserKey();
+    }
   }
-  function statusLabel(status) { return ({active:"Active",upcoming:"Upcoming",closed:"Closed",paused:"Paused",archived:"Archived",draft:"Draft"})[status] || "Unknown"; }
-  function dateLabel(value, includeTime = false) {
+
+  const voterKey = getVoterKey();
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+  }
+
+  function safeColor(value) {
+    const color = String(value || "").trim().toUpperCase();
+    return /^#[0-9A-F]{6}$/.test(color) ? color : "#B99AFF";
+  }
+
+  function showToast(message, kind = "info") {
+    const toast = $("#toast");
+    toast.textContent = message;
+    toast.dataset.kind = kind;
+    toast.classList.add("is-visible");
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 3200);
+  }
+
+  function setServiceState(mode, title, description) {
+    const notice = $("#service-notice");
+    notice.dataset.state = mode;
+    $("#service-title").textContent = title;
+    $("#service-description").textContent = description;
+    $("#service-state").textContent = mode === "online" ? "CONNECTED" : mode === "checking" ? "CONNECTING" : "UNAVAILABLE";
+  }
+
+  async function request(path, options = {}) {
+    if (!endpoint) throw new Error("The voting backend has not been connected yet.");
+    const headers = new Headers({ "Accept": "application/json" });
+    if (options.body !== undefined) headers.set("Content-Type", "application/json");
+    if (options.voter !== false) headers.set("X-Voter-Key", voterKey);
+    if (options.admin && adminToken) headers.set("Authorization", "Bearer " + adminToken);
+
+    let response;
+    try {
+      response = await fetch(endpoint + path, {
+        method: options.method || "GET",
+        headers,
+        body: options.body === undefined ? undefined : JSON.stringify(options.body),
+        cache: "no-store",
+        credentials: "omit",
+        mode: "cors",
+        redirect: "error"
+      });
+    } catch {
+      throw new Error("The voting service could not be reached. Check the connection and try again.");
+    }
+
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const message = typeof payload.error === "string" ? payload.error : "The request could not be completed.";
+      if (response.status === 401 && options.admin) {
+        adminToken = null;
+        state.adminPolls = [];
+        renderAdminLocked();
+        setView("explore");
+        openAdminDialog();
+      }
+      throw new Error(message);
+    }
+    return payload;
+  }
+
+  function statusOf(poll) {
+    return poll.effectiveStatus || poll.status || "unknown";
+  }
+
+  function statusLabel(status) {
+    return ({
+      active: "Active",
+      upcoming: "Upcoming",
+      paused: "Paused",
+      draft: "Draft",
+      closed: "Closed",
+      archived: "Archived"
+    })[status] || "Unavailable";
+  }
+
+  function formatDate(value, includeTime = false) {
     if (!value) return "Not set";
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return "Not set";
-    return new Intl.DateTimeFormat(undefined, includeTime ? {day:"numeric",month:"short",hour:"numeric",minute:"2-digit"} : {day:"numeric",month:"short",year:"numeric"}).format(date);
+    return new Intl.DateTimeFormat(undefined, includeTime
+      ? { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }
+      : { day: "numeric", month: "short", year: "numeric" }).format(date);
   }
+
   function relativeClose(poll) {
     if (!poll.endsAt) return "No closing date";
     const end = new Date(poll.endsAt).getTime();
     if (!Number.isFinite(end)) return "Closing date unavailable";
-    const days = Math.ceil((end - now().getTime()) / 86400000);
+    const days = Math.ceil((end - Date.now()) / 86400000);
     if (days < 0) return "Closed";
     if (days === 0) return "Closes today";
-    return `Closes in ${days} day${days === 1 ? "" : "s"}`;
+    return "Closes in " + days + " day" + (days === 1 ? "" : "s");
   }
-  function totalSelections(poll) { return poll.options.reduce((sum, option) => sum + Math.max(0, Number(option.votes) || 0), 0); }
+
+  function getPoll(id) {
+    return state.polls.find(poll => poll.id === id) || null;
+  }
+
+  function getBallot(pollId) {
+    return state.ballots.find(ballot => ballot.pollId === pollId) || null;
+  }
+
   function canSeeResults(poll) {
-    const status = effectiveStatus(poll);
-    if (poll.visibility === "live") return true;
-    if (poll.visibility === "after_vote") return Boolean(getBallot(poll.id)) || ["closed","archived"].includes(status);
-    return ["closed","archived"].includes(status);
+    return poll.resultsVisible === true;
   }
-  function showToast(message) {
-    const toast = $("#toast");
-    toast.textContent = message;
-    toast.classList.add("is-visible");
-    window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 2800);
+
+  async function loadPublic() {
+    setServiceState("checking", "Connecting to the voting service", "Checking poll availability and loading the community board.");
+    if (!endpoint) {
+      setServiceState("offline", "Voting service is not connected yet", "The page is ready, but the server and database still need deployment.");
+      renderAll();
+      return;
+    }
+    try {
+      const health = await request("/api/v1/health", { voter: false });
+      if (!health.configured) {
+        setServiceState("offline", "Voting service needs configuration", "The API is online, but its database or required secrets are not configured.");
+        renderAll();
+        return;
+      }
+      const payload = await request("/api/v1/polls");
+      state.polls = Array.isArray(payload.polls) ? payload.polls : [];
+      state.ballots = Array.isArray(payload.ballots) ? payload.ballots : [];
+      if (!getPoll(state.selectedPollId)) {
+        const first = state.polls.find(poll => statusOf(poll) === "active") || state.polls[0] || null;
+        state.selectedPollId = first ? first.id : null;
+      }
+      setServiceState("online", "Voting service connected", "Polls and ballots are synced with the community voting service.");
+      renderAll();
+    } catch (error) {
+      setServiceState("offline", "Voting service is unavailable", error.message);
+      renderAll();
+    }
   }
+
   function setView(view) {
-    const validViews = ["explore","results","activity","admin"];
-    if (!validViews.includes(view)) return;
+    const valid = ["explore", "results", "activity", "admin"];
+    if (!valid.includes(view)) return;
+    if (view === "admin" && !adminToken) {
+      openAdminDialog();
+      return;
+    }
     $$(".view-tab").forEach(tab => {
       const active = tab.dataset.view === view;
       tab.classList.toggle("is-active", active);
@@ -118,226 +197,624 @@
       tab.tabIndex = active ? 0 : -1;
     });
     $$(".app-view").forEach(section => {
-      const active = section.id === `view-${view}`;
+      const active = section.id === "view-" + view;
       section.classList.toggle("is-visible", active);
       section.hidden = !active;
     });
-    renderAll();
+    if (view === "admin") renderAdmin();
+    else renderAll();
   }
+
   function renderAll() {
-    renderFeatured(); renderPollList(); renderResults(); renderActivity(); renderAdmin();
-    $("#active-count").textContent = `${state.polls.filter(poll => effectiveStatus(poll) === "active").length} active polls`;
+    renderFeatured();
+    renderPollList();
+    renderResults();
+    renderActivity();
+    $("#active-count").textContent = state.polls.filter(poll => statusOf(poll) === "active").length + " active polls";
+    renderAdminLocked();
   }
+
+  function questionGuide(question) {
+    return '<div class="question-guide">' +
+      '<span class="vp-ai-mark" aria-hidden="true"><span class="vp-ai-mascot"><i></i><i></i><b></b></span></span>' +
+      '<div class="question-bubble"><span class="question-speaker">VOID AI ASKS</span>' +
+      '<p>' + escapeHtml(question) + '</p></div></div>';
+  }
+
   function renderFeatured() {
     const container = $("#featured-poll");
-    const poll = getPoll(selectedPollId);
+    const poll = getPoll(state.selectedPollId);
     if (!poll) {
-      container.innerHTML = '<div class="empty-state"><strong>No poll selected.</strong><p>Choose a question from the community board.</p></div>';
+      container.innerHTML = '<div class="empty-state featured-empty">' +
+        questionGuide("No community question is open yet. Check back when the next poll is published.") +
+        '<strong>No open poll right now.</strong><p>When an administrator publishes a question, it will appear here.</p></div>';
       return;
     }
-    const status = effectiveStatus(poll);
+
+    const status = statusOf(poll);
     const ballot = getBallot(poll.id);
-    const resultVisible = canSeeResults(poll);
-    const modeLabel = poll.mode === "multiple" ? `Choose up to ${poll.maxSelections} options` : "Choose one option";
+    const options = Array.isArray(poll.options) ? poll.options : [];
+    const modeLabel = poll.mode === "multiple"
+      ? "Choose up to " + Number(poll.maxSelections || 1) + " options"
+      : "Choose one option";
     let actionBlock = "";
+
     if (ballot) {
-      actionBlock = `<div class="vote-success"><span class="success-icon" aria-hidden="true">✓</span><div><strong>Your demo ballot is recorded.</strong><p>You selected ${ballot.optionIds.length} option${ballot.optionIds.length === 1 ? "" : "s"}. This confirmation is stored only in this browser.</p>${resultVisible ? `<button class="button button-quiet" type="button" data-action="go-results" data-poll-id="${safeText(poll.id)}">View results</button>` : `<p class="vote-help">Results will appear after the poll closes or becomes available.</p>`}</div></div>`;
+      actionBlock = '<div class="vote-success"><span class="success-icon" aria-hidden="true">✓</span>' +
+        '<div><strong>Your vote has been recorded.</strong><p>You selected ' + ballot.optionIds.length +
+        ' option' + (ballot.optionIds.length === 1 ? "" : "s") + '.</p>' +
+        (canSeeResults(poll) ? '<button class="button button-quiet" type="button" data-action="go-results">View results</button>' :
+          '<p class="vote-help">Results will appear when the poll settings allow them to be shared.</p>') +
+        '</div></div>';
     } else if (status === "active") {
       const inputType = poll.mode === "multiple" ? "checkbox" : "radio";
-      const options = poll.options.map((option,index) => `<label class="vote-option"><input type="${inputType}" name="vote-choice" value="${safeText(option.id)}"><span class="option-copy"><strong>${safeText(option.label)}</strong><small>Option ${String.fromCharCode(65 + index)}</small></span><span class="selection-mark" aria-hidden="true">✓</span></label>`).join("");
-      actionBlock = `<form class="vote-form" id="vote-form" data-poll-id="${safeText(poll.id)}"><fieldset style="border:0;padding:0;margin:0;min-width:0"><legend>${safeText(modeLabel)}</legend><div class="vote-options">${options}</div></fieldset><p class="vote-help">You can submit one demo ballot for this poll in this browser.</p><div class="vote-actions"><button class="button button-primary" type="submit">Submit demo vote <span aria-hidden="true">↗</span></button><span class="vote-footnote">No network request is made.</span></div></form>`;
+      const rows = options.map((option, index) => {
+        const color = safeColor(option.color);
+        const letter = String.fromCharCode(65 + index);
+        return '<label class="vote-option" style="--option-color:' + color + '">' +
+          '<input type="' + inputType + '" name="vote-choice" value="' + escapeHtml(option.id) + '">' +
+          '<span class="option-swatch" aria-hidden="true"></span>' +
+          '<span class="option-copy"><strong>' + escapeHtml(option.label) + '</strong>' +
+          '<small>Option ' + letter + '</small></span><span class="selection-mark" aria-hidden="true">✓</span></label>';
+      }).join("");
+      actionBlock = '<form class="vote-form" id="vote-form" data-poll-id="' + escapeHtml(poll.id) + '">' +
+        '<fieldset class="vote-fieldset"><legend>' + escapeHtml(modeLabel) + '</legend>' +
+        '<div class="vote-options">' + rows + '</div></fieldset>' +
+        '<p class="vote-help">One ballot is accepted per browser profile for this poll.</p>' +
+        '<div class="vote-actions"><button class="button button-primary" type="submit">Submit vote <span aria-hidden="true">↗</span></button>' +
+        '<span class="vote-footnote">Your selection is sent securely to the voting service.</span></div></form>';
     } else {
-      const message = status === "upcoming" ? "This poll hasn't opened yet." : status === "paused" ? "Voting is temporarily paused." : status === "draft" ? "This poll is still a draft." : "This poll is closed.";
-      const explanation = status === "upcoming" ? `Opens ${safeText(dateLabel(poll.startsAt,true))}.` : status === "paused" ? "Check back when the poll resumes." : status === "draft" ? "Publish this poll in Admin preview before accepting demo votes." : "New ballots are no longer accepted.";
-      actionBlock = `<div class="vote-success"><span class="success-icon" aria-hidden="true">${status === "closed" ? "✓" : "i"}</span><div><strong>${safeText(message)}</strong><p>${explanation}</p>${resultVisible ? `<button class="button button-quiet" type="button" data-action="go-results" data-poll-id="${safeText(poll.id)}">View results</button>` : ""}</div></div>`;
+      const descriptions = {
+        upcoming: "Voting opens " + formatDate(poll.startsAt, true) + ".",
+        paused: "This poll is temporarily paused by the administrator.",
+        draft: "This poll has not been published.",
+        closed: "This poll is closed and no longer accepts ballots.",
+        archived: "This poll has been archived."
+      };
+      actionBlock = '<div class="vote-success"><span class="success-icon" aria-hidden="true">i</span><div>' +
+        '<strong>' + escapeHtml(statusLabel(status)) + '</strong><p>' + escapeHtml(descriptions[status] || "Voting is not available.") + '</p>' +
+        (canSeeResults(poll) ? '<button class="button button-quiet" type="button" data-action="go-results">View results</button>' : "") +
+        '</div></div>';
     }
-    container.innerHTML = `<div class="featured-content"><div class="poll-meta-line"><span class="status-chip ${safeText(status)}">${safeText(statusLabel(status))}</span><span class="category-chip">${safeText(poll.category || "COMMUNITY")}</span></div><h2 class="featured-title">${safeText(poll.question || poll.title)}</h2><p class="featured-description">${safeText(poll.description || "Cast your vote and help shape the conversation.")}</p><div class="poll-facts"><span>◉ <b>${Number(poll.totalBallots) || 0}</b> ballots</span><span>◷ <b>${safeText(relativeClose(poll))}</b></span><span>▤ <b>${poll.mode === "multiple" ? "Multiple choice" : "Single choice"}</b></span></div>${actionBlock}</div>`;
+
+    const facts = '<div class="poll-facts"><span>◉ <b>' +
+      (poll.totalBallots === null ? "Hidden" : Number(poll.totalBallots || 0)) +
+      '</b> ballots</span><span>◷ <b>' + escapeHtml(relativeClose(poll)) +
+      '</b></span><span>▤ <b>' + (poll.mode === "multiple" ? "Multiple choice" : "Single choice") + '</b></span></div>';
+
+    container.innerHTML = '<div class="featured-content"><div class="poll-meta-line">' +
+      '<span class="status-chip ' + escapeHtml(status) + '">' + escapeHtml(statusLabel(status)) + '</span>' +
+      '<span class="category-chip">' + escapeHtml(poll.category || "COMMUNITY") + '</span></div>' +
+      '<h2 class="featured-title">' + escapeHtml(poll.title) + '</h2>' +
+      questionGuide(poll.question) +
+      '<p class="featured-description">' + escapeHtml(poll.description || "Choose the option that best reflects your view.") + '</p>' +
+      facts + actionBlock + '</div>';
   }
+
   function renderPollList() {
     const container = $("#poll-list");
     const filter = $("#poll-filter").value;
     const polls = state.polls.filter(poll => {
-      const status = effectiveStatus(poll);
+      const status = statusOf(poll);
       return filter === "all" || status === filter;
-    }).filter(poll => poll.id !== selectedPollId);
+    }).filter(poll => poll.id !== state.selectedPollId);
+
     if (!polls.length) {
-      container.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><strong>No polls in this view.</strong><p>Try another filter or create a demo poll in Admin preview.</p></div>';
+      container.innerHTML = '<div class="empty-state poll-empty"><strong>No other questions to show.</strong>' +
+        '<p>New community polls will appear here when they are published.</p></div>';
       return;
     }
     container.innerHTML = polls.map(poll => {
-      const status = effectiveStatus(poll);
-      const voted = Boolean(getBallot(poll.id));
-      return `<article class="poll-card"><div class="poll-card-top"><span class="status-chip ${safeText(status)}">${safeText(statusLabel(status))}</span><span class="category-chip">${safeText(poll.category || "COMMUNITY")}</span></div><h4>${safeText(poll.title)}</h4><p>${safeText(poll.description || poll.question)}</p><div class="poll-card-bottom"><span>${Number(poll.totalBallots)||0} ballots${voted ? " · Voted" : ""}</span><button class="card-action" type="button" data-action="select-poll" data-poll-id="${safeText(poll.id)}">Open poll ↗</button></div></article>`;
+      const status = statusOf(poll);
+      const ballot = getBallot(poll.id);
+      return '<article class="poll-card"><div class="poll-card-top">' +
+        '<span class="status-chip ' + escapeHtml(status) + '">' + escapeHtml(statusLabel(status)) + '</span>' +
+        '<span class="category-chip">' + escapeHtml(poll.category || "COMMUNITY") + '</span></div>' +
+        '<h4>' + escapeHtml(poll.title) + '</h4><p>' + escapeHtml(poll.question) + '</p>' +
+        '<div class="poll-card-bottom"><span>' +
+        (poll.totalBallots === null ? "Results hidden" : Number(poll.totalBallots || 0) + " ballots") +
+        (ballot ? " · Voted" : "") + '</span>' +
+        '<button class="card-action" type="button" data-action="select-poll" data-poll-id="' +
+        escapeHtml(poll.id) + '">Open poll ↗</button></div></article>';
     }).join("");
   }
+
   function renderResults() {
     const container = $("#results-list");
     const eligible = state.polls.filter(canSeeResults);
-    $("#results-count").textContent = `${eligible.length} poll${eligible.length === 1 ? "" : "s"}`;
+    $("#results-count").textContent = eligible.length + " poll" + (eligible.length === 1 ? "" : "s");
     if (!eligible.length) {
-      container.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><strong>Results are waiting.</strong><p>Results will appear here when the poll settings allow them to be shared.</p></div>';
+      container.innerHTML = '<div class="empty-state"><strong>Results are not public yet.</strong>' +
+        '<p>Results will appear here when the poll settings allow them to be shared.</p></div>';
       return;
     }
     container.innerHTML = eligible.map(poll => {
       const total = Math.max(0, Number(poll.totalBallots) || 0);
-      const options = poll.options.map(option => {
+      const options = (poll.options || []).map(option => {
         const votes = Math.max(0, Number(option.votes) || 0);
         const percent = total ? Math.round((votes / total) * 100) : 0;
-        return {label:option.label,votes,percent};
-      }).sort((a,b) => b.votes-a.votes);
-      const rows = options.map((option,index) => `<div class="result-bar-row"><div class="result-bar-meta"><span>${safeText(option.label)}${index===0 && option.votes>0 ? " · Leading" : ""}</span><span>${option.votes} <b>(${option.percent}%)</b></span></div><div class="bar-track" role="img" aria-label="${safeText(option.label)}: ${option.votes} votes, ${option.percent} percent"><div class="bar-fill" style="--bar-width:${Math.max(0,Math.min(100,option.percent))}%"></div></div></div>`).join("");
-      return `<article class="result-card"><div class="result-card-head"><h3>${safeText(poll.title)}</h3><span class="status-chip ${safeText(effectiveStatus(poll))}">${safeText(statusLabel(effectiveStatus(poll)))}</span></div><p>${safeText(poll.question)}</p><div class="result-summary"><span><strong>${total}</strong> submitted ballots</span><span>${poll.mode === "multiple" ? "Multi-select" : "Single choice"}</span></div><div class="result-bars">${rows || '<p class="vote-help">No options available.</p>'}</div><div class="result-card-foot"><span>${poll.mode === "multiple" ? "Percentages use ballots as the denominator; totals may exceed 100%." : "Share of submitted ballots"}</span><strong>${poll.options.length} options</strong></div></article>`;
+        return { label: option.label, votes, percent, color: safeColor(option.color) };
+      }).sort((a, b) => b.votes - a.votes);
+      const rows = options.map((option, index) =>
+        '<div class="result-bar-row"><div class="result-bar-meta"><span>' +
+        escapeHtml(option.label) + (index === 0 && option.votes > 0 ? " · Leading" : "") +
+        '</span><span>' + option.votes + ' <b>(' + option.percent + '%)</b></span></div>' +
+        '<div class="bar-track" role="img" aria-label="' + escapeHtml(option.label) + ': ' +
+        option.votes + ' votes, ' + option.percent + ' percent"><div class="bar-fill" style="--bar-width:' +
+        Math.max(0, Math.min(100, option.percent)) + '%;--bar-color:' + option.color + '"></div></div></div>'
+      ).join("");
+      return '<article class="result-card"><div class="result-card-head"><h3>' +
+        escapeHtml(poll.title) + '</h3><span class="status-chip ' + escapeHtml(statusOf(poll)) + '">' +
+        escapeHtml(statusLabel(statusOf(poll))) + '</span></div><p>' + escapeHtml(poll.question) +
+        '</p><div class="result-summary"><span><strong>' + total + '</strong> submitted ballots</span>' +
+        '<span>' + (poll.mode === "multiple" ? "Multi-select" : "Single choice") +
+        '</span></div><div class="result-bars">' + rows +
+        '</div><div class="result-card-foot"><span>' +
+        (poll.mode === "multiple" ? "Percentages use submitted ballots as the denominator; totals may exceed 100%." : "Share of submitted ballots") +
+        '</span><strong>' + options.length + ' options</strong></div></article>';
     }).join("");
   }
+
   function renderActivity() {
     const container = $("#activity-list");
-    const ballots = [...state.ballots].sort((a,b) => new Date(b.submittedAt)-new Date(a.submittedAt));
-    $("#activity-count").textContent = `${ballots.length} ballot${ballots.length === 1 ? "" : "s"}`;
+    const ballots = state.ballots.slice().sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt));
+    $("#activity-count").textContent = ballots.length + " ballot" + (ballots.length === 1 ? "" : "s");
     if (!ballots.length) {
-      container.innerHTML = '<div class="activity-empty"><span class="empty-symbol" aria-hidden="true">◷</span><h3>Your voting history starts here.</h3><p>When you submit a demo ballot, this page will keep a record on this browser.</p><button class="button button-primary" type="button" data-action="go-explore">Explore polls <span aria-hidden="true">↗</span></button></div>';
+      container.innerHTML = '<div class="activity-empty"><span class="empty-symbol" aria-hidden="true">◷</span>' +
+        '<h3>Your voting history starts here.</h3><p>When you submit a ballot, this page will show it on this browser.</p>' +
+        '<button class="button button-primary" type="button" data-action="go-explore">Explore polls <span aria-hidden="true">↗</span></button></div>';
       return;
     }
     container.innerHTML = ballots.map(ballot => {
       const poll = getPoll(ballot.pollId);
-      const labels = ballot.optionIds.map(id => poll?.options.find(option => option.id === id)?.label).filter(Boolean);
-      return `<article class="activity-item"><div><h3>${safeText(poll?.title || "Archived demo poll")}</h3><p>${safeText(labels.join(" · ") || "Selection details unavailable")}</p></div><time datetime="${safeText(ballot.submittedAt)}">Submitted ${safeText(dateLabel(ballot.submittedAt,true))}</time></article>`;
+      const labels = (ballot.optionIds || []).map(id => poll && poll.options
+        ? poll.options.find(option => option.id === id)?.label : "").filter(Boolean);
+      return '<article class="activity-item"><div><h3>' + escapeHtml(poll?.title || "Archived poll") +
+        '</h3><p>' + escapeHtml(labels.join(" · ") || "Selection details unavailable") +
+        '</p></div><time datetime="' + escapeHtml(ballot.submittedAt) + '">Submitted ' +
+        escapeHtml(formatDate(ballot.submittedAt, true)) + '</time></article>';
     }).join("");
   }
-  function renderAdmin() {
-    const container = $("#manage-list");
-    $("#manage-count").textContent = String(state.polls.length);
-    if (!state.polls.length) { container.innerHTML = '<div class="manage-empty">No demo polls yet. Create your first question.</div>'; return; }
-    container.innerHTML = state.polls.map(poll => {
-      const status = effectiveStatus(poll);
-      const controls = status === "active" ? `<button class="mini-action" data-action="pause-poll" data-poll-id="${safeText(poll.id)}">Pause</button><button class="mini-action" data-action="close-poll" data-poll-id="${safeText(poll.id)}">Close</button>` : status === "paused" ? `<button class="mini-action" data-action="resume-poll" data-poll-id="${safeText(poll.id)}">Resume</button><button class="mini-action" data-action="close-poll" data-poll-id="${safeText(poll.id)}">Close</button>` : status === "closed" ? `<button class="mini-action" data-action="archive-poll" data-poll-id="${safeText(poll.id)}">Archive</button>` : status === "archived" ? `<span class="optional">Archived</span>` : status === "draft" ? `<button class="mini-action" data-action="publish-poll" data-poll-id="${safeText(poll.id)}">Publish</button>` : `<button class="mini-action" data-action="close-poll" data-poll-id="${safeText(poll.id)}">Close</button>`;
-      return `<article class="manage-item"><div class="manage-item-head"><h4>${safeText(poll.title)}</h4><span class="status-chip ${safeText(status)}">${safeText(statusLabel(status))}</span></div><p>${Number(poll.totalBallots)||0} ballots · ${poll.options.length} options</p><div class="manage-actions">${controls}</div></article>`;
-    }).join("");
-  }
-  function selectPoll(id) {
-    if (!getPoll(id)) return;
-    selectedPollId = id;
-    $("#poll-filter").value = "all";
-    setView("explore");
-    $("#featured-poll").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",block:"center"});
-  }
-  function submitVote(form) {
-    const pollId = form.dataset.pollId;
-    const poll = getPoll(pollId);
-    if (!poll) { showToast("That poll could not be found."); return; }
-    if (effectiveStatus(poll) !== "active") { showToast("Voting is not open for this poll."); renderAll(); return; }
-    if (getBallot(pollId)) { showToast("A demo ballot has already been submitted for this poll in this browser."); renderAll(); return; }
-    const selected = $$('input[name="vote-choice"]:checked', form).map(input => input.value);
-    const max = poll.mode === "multiple" ? Math.max(1, Number(poll.maxSelections) || 1) : 1;
-    if (!selected.length) { showToast("Choose at least one option before submitting."); return; }
-    if (selected.length > max) { showToast(`Choose no more than ${max} option${max===1?"":"s"}.`); return; }
-    const validIds = new Set(poll.options.map(option => option.id));
-    if (selected.some(id => !validIds.has(id))) { showToast("One of those options is no longer available."); return; }
-    // Demo-only behavior: this updates local browser state, not a trusted server database.
-    selected.forEach(id => { const option = poll.options.find(item => item.id === id); option.votes = (Number(option.votes) || 0) + 1; });
-    poll.totalBallots = (Number(poll.totalBallots) || 0) + 1;
-    state.ballots.push({id:uid(),pollId,optionIds:selected,submittedAt:now().toISOString()});
-    const persisted = saveState(); renderAll(); showToast(persisted ? "Your demo ballot has been recorded." : "Ballot recorded for this page session; browser storage is unavailable.");
-  }
-  function updateOptionRows() {
-    const rows = $$(".admin-option-row", $("#admin-options"));
-    rows.forEach((row,index) => {
-      const letter = String.fromCharCode(65 + index);
-      $(".option-index",row).textContent = letter;
-      const input = $("input",row); input.setAttribute("aria-label",`Option ${letter}`); input.placeholder = index===0 ? "First option" : index===1 ? "Second option" : `Option ${letter}`;
-      $(".remove-option",row).disabled = rows.length <= 2;
+
+  function setViewTabs(view) {
+    $$(".view-tab").forEach(tab => {
+      const active = tab.dataset.view === view;
+      tab.classList.toggle("is-active", active);
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
     });
-    $("#add-option").disabled = rows.length >= 8;
-    $("#add-option").style.opacity = rows.length >= 8 ? ".45" : "1";
+    $$(".app-view").forEach(section => {
+      const active = section.id === "view-" + view;
+      section.classList.toggle("is-visible", active);
+      section.hidden = !active;
+    });
   }
-  function addOptionRow() {
-    const rows = $$(".admin-option-row", $("#admin-options"));
-    if (rows.length >= 8) return;
-    const row = document.createElement("div"); row.className = "admin-option-row";
-    row.innerHTML = '<span class="option-index"></span><input name="option" maxlength="90" placeholder="New option" required><button type="button" class="remove-option" aria-label="Remove option">×</button>';
-    $("#admin-options").append(row); updateOptionRows(); $("input",row).focus();
+
+  function openAdminDialog() {
+    const dialog = $("#admin-dialog");
+    if (!dialog.open) {
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open", "");
+    }
+    window.setTimeout(() => $("#admin-code").focus(), 40);
   }
-  function createPoll(event) {
-    event.preventDefault();
-    const form = event.currentTarget; const data = new FormData(form);
-    const title = String(data.get("title") || "").trim(); const question = String(data.get("question") || "").trim();
-    const options = data.getAll("option").map(value => String(value).trim()).filter(Boolean);
-    const mode = data.get("mode"); const max = mode === "multiple" ? Number(data.get("limit")) || 2 : 1;
-    const startRaw = String(data.get("starts") || ""); const endRaw = String(data.get("ends") || "");
-    const startDate = startRaw ? new Date(startRaw) : now(); const endDate = endRaw ? new Date(endRaw) : null;
-    let error = "";
-    if (title.length < 3) error = "Add a poll title with at least 3 characters.";
-    else if (question.length < 8) error = "Write a question with at least 8 characters.";
-    else if (options.length < 2 || options.length > 8) error = "Add between 2 and 8 non-empty answer options.";
-    else if (new Set(options.map(value => value.toLocaleLowerCase())).size !== options.length) error = "Each answer option must be unique.";
-    else if (Number.isNaN(startDate.getTime())) error = "Choose a valid opening date.";
-    else if (endDate && Number.isNaN(endDate.getTime())) error = "Choose a valid closing date.";
-    else if (endDate && endDate <= startDate) error = "The closing time must be after the opening time.";
-    const errorBox = $("#admin-error"); errorBox.textContent = error; errorBox.hidden = !error;
-    if (error) return;
-    const startsAt = startDate.toISOString(); const endsAt = endDate ? endDate.toISOString() : null;
-    const poll = {id:uid(),title,question,description:String(data.get("description")||"").trim(),category:"COMMUNITY",mode,maxSelections:max,status:String(data.get("publication")||"active"),startsAt,endsAt,visibility:String(data.get("visibility")||"live"),totalBallots:0,options:options.map((label,index)=>({id:uid(),label,votes:0})),createdBy:"Local demo"};
-    state.polls.unshift(poll); saveState(); form.reset(); $("#admin-options").innerHTML='<div class="admin-option-row"><span class="option-index">A</span><input name="option" aria-label="Option A" maxlength="90" placeholder="First option" required><button type="button" class="remove-option" aria-label="Remove option" disabled>×</button></div><div class="admin-option-row"><span class="option-index">B</span><input name="option" aria-label="Option B" maxlength="90" placeholder="Second option" required><button type="button" class="remove-option" aria-label="Remove option" disabled>×</button></div>';
-    $("#new-limit").disabled = true; updateOptionRows(); selectedPollId = poll.id; renderAll(); showToast("Demo poll created in this browser.");
+
+  function closeAdminDialog() {
+    const dialog = $("#admin-dialog");
+    if (typeof dialog.close === "function" && dialog.open) dialog.close();
+    else dialog.removeAttribute("open");
   }
-  function resetDemo() {
-    if (!window.confirm("Reset all local voting preview changes and restore the example polls?")) return;
-    state = clone(seed); selectedPollId = state.polls.find(poll => effectiveStatus(poll) === "active")?.id || state.polls[0]?.id || null;
-    try { localStorage.removeItem(STORAGE_KEY); } catch { /* The page can still reset in memory. */ }
-    setView("explore"); showToast("The preview has been reset to its example data.");
+
+  function renderAdminLocked() {
+    if (!adminToken && $("#admin-workspace")) {
+      $("#admin-workspace").innerHTML = "";
+    }
   }
-  function managePoll(action,pollId) {
-    const poll = getPoll(pollId); if (!poll) return;
-    const transitions = {
-      "pause-poll": ["active","paused"], "resume-poll": ["paused","active"], "close-poll": [["active","paused","upcoming"],"closed"],
-      "archive-poll": ["closed","archived"], "publish-poll": [["draft","upcoming"],"active"]
-    };
-    const transition = transitions[action]; if (!transition) return;
-    const current = effectiveStatus(poll); const allowed = Array.isArray(transition[0]) ? transition[0].includes(current) : transition[0] === current;
-    if (!allowed) { showToast("That status change is not available."); return; }
-    poll.status = transition[1]; saveState(); renderAll(); showToast(`Poll ${statusLabel(transition[1]).toLowerCase()} in this demo.`);
+
+  function optionEditorRow(label = "", color = "#B99AFF", index = 0) {
+    const letter = String.fromCharCode(65 + index);
+    return '<div class="admin-option-row">' +
+      '<span class="option-index">' + letter + '</span>' +
+      '<label class="admin-option-label"><span class="sr-only">Option ' + letter + ' label</span>' +
+      '<input class="admin-option-text" name="option-label" maxlength="90" placeholder="Option ' + letter + '" value="' +
+      escapeHtml(label) + '" required></label>' +
+      '<label class="admin-option-colour"><span class="sr-only">Option ' + letter + ' colour</span>' +
+      '<input class="admin-option-color" name="option-color" type="color" value="' + safeColor(color) + '" aria-label="Colour for option ' + letter + '"></label>' +
+      '<button type="button" class="remove-option" data-admin-action="remove-option" aria-label="Remove option ' + letter + '">×</button></div>';
   }
-  function handleClick(event) {
-    const viewButton = event.target.closest("[data-view]");
-    if (viewButton) { setView(viewButton.dataset.view); return; }
-    const actionButton = event.target.closest("[data-action]");
-    if (actionButton) {
-      const action = actionButton.dataset.action; const pollId = actionButton.dataset.pollId;
-      if (action === "reset-demo") { resetDemo(); return; }
-      if (action === "select-poll") selectPoll(pollId);
-      else if (action === "go-results") { setView("results"); }
-      else if (action === "go-explore") setView("explore");
-      else managePoll(action,pollId);
+
+  function renderAdmin() {
+    if (!adminToken) return renderAdminLocked();
+    const workspace = $("#admin-workspace");
+    const activeCount = state.adminPolls.filter(poll => statusOf(poll) === "active").length;
+    workspace.innerHTML = '<div class="section-heading admin-section-heading"><div><p class="eyebrow">PRIVATE POLL WORKSPACE</p>' +
+      '<h2>Shape the next question.</h2><p class="section-subtitle">Create a poll, tune every answer and manage what is open to the community.</p></div>' +
+      '<div class="admin-session-actions"><span class="admin-preview-badge">AUTHENTICATED SESSION</span>' +
+      '<button class="button button-quiet" type="button" data-admin-action="logout">End session</button></div></div>' +
+      '<div class="admin-session-note"><span class="admin-live-dot" aria-hidden="true"></span><p><strong>Private session active.</strong> Access expires after inactivity or when you end this session. Reloading this page clears the session.</p></div>' +
+      '<div class="admin-overview"><div><span>ALL POLLS</span><strong>' + state.adminPolls.length + '</strong></div>' +
+      '<div><span>ACTIVE</span><strong>' + activeCount + '</strong></div>' +
+      '<div><span>OPTION COLOURS</span><strong>Custom</strong></div></div>' +
+      '<div class="admin-grid"><section class="panel admin-form-panel">' +
+      '<div class="panel-heading"><div><p class="eyebrow">NEW POLL</p><h3>Create a question</h3></div><span class="step-chip">POLL BUILDER</span></div>' +
+      '<form id="create-poll-form" novalidate>' +
+      '<label class="field-label" for="admin-title">Poll title</label><input id="admin-title" maxlength="80" placeholder="e.g. The next community build" required>' +
+      '<label class="field-label" for="admin-question">Question asked by Void AI</label><textarea id="admin-question" rows="3" maxlength="240" placeholder="Write the question your community will answer…" required></textarea>' +
+      '<label class="field-label" for="admin-description">Description <span class="optional">Optional</span></label><textarea id="admin-description" rows="2" maxlength="400" placeholder="Add context for the choices."></textarea>' +
+      '<div class="field-row"><div><label class="field-label" for="admin-mode">Voting type</label><select id="admin-mode"><option value="single">Single choice</option><option value="multiple">Multiple choice</option></select></div>' +
+      '<div><label class="field-label" for="admin-limit">Selection limit</label><select id="admin-limit" disabled><option value="2">Up to 2</option></select></div></div>' +
+      '<div class="options-field-head"><div><span class="field-label">Answer options</span><small class="option-range">Choose between 2 and 12 options.</small></div>' +
+      '<button class="text-button" type="button" data-admin-action="add-option">+ Add option</button></div>' +
+      '<div class="admin-options" id="admin-options">' + optionEditorRow("", "#B99AFF", 0) + optionEditorRow("", "#FFC17E", 1) + '</div>' +
+      '<div class="field-row date-row"><div><label class="field-label" for="admin-start">Opens</label><input id="admin-start" type="datetime-local"></div>' +
+      '<div><label class="field-label" for="admin-end">Closes</label><input id="admin-end" type="datetime-local"></div></div>' +
+      '<div class="field-row"><div><label class="field-label" for="admin-publication">Publication</label><select id="admin-publication"><option value="active">Publish after creation</option><option value="draft">Save as draft</option></select></div>' +
+      '<div><label class="field-label" for="admin-visibility">Results visibility</label><select id="admin-visibility"><option value="live">Live results</option><option value="after_vote">After a person votes</option><option value="after_close">After poll closes</option></select></div></div>' +
+      '<div class="form-error" id="admin-error" role="alert" hidden></div>' +
+      '<button class="button button-primary create-button" type="submit">Create poll <span aria-hidden="true">↗</span></button>' +
+      '<p class="form-footnote">The server validates option counts, labels, colours and poll settings.</p></form></section>' +
+      '<section class="panel manage-panel"><div class="panel-heading"><div><p class="eyebrow">YOUR POLLS</p><h3>Manage questions</h3></div>' +
+      '<span class="manage-total">' + state.adminPolls.length + '</span></div><div class="manage-list" id="manage-list"></div></section></div>';
+    updateOptionRows();
+    renderManageList();
+  }
+
+  function renderManageList() {
+    const container = $("#manage-list");
+    if (!container) return;
+    if (!state.adminPolls.length) {
+      container.innerHTML = '<div class="manage-empty">No polls yet. Create the first community question.</div>';
       return;
     }
-    if (event.target.closest("#add-option")) { addOptionRow(); return; }
-    const remove = event.target.closest(".remove-option");
-    if (remove && !remove.disabled) { remove.closest(".admin-option-row").remove(); updateOptionRows(); }
+    container.innerHTML = state.adminPolls.map(poll => {
+      const status = statusOf(poll);
+      let controls = "";
+      if (status === "active") controls = '<button class="mini-action" data-admin-action="pause-poll" data-poll-id="' + escapeHtml(poll.id) + '">Pause</button><button class="mini-action" data-admin-action="close-poll" data-poll-id="' + escapeHtml(poll.id) + '">Close</button>';
+      else if (status === "paused") controls = '<button class="mini-action" data-admin-action="resume-poll" data-poll-id="' + escapeHtml(poll.id) + '">Resume</button><button class="mini-action" data-admin-action="close-poll" data-poll-id="' + escapeHtml(poll.id) + '">Close</button>';
+      else if (status === "upcoming") controls = '<button class="mini-action" data-admin-action="pause-poll" data-poll-id="' + escapeHtml(poll.id) + '">Pause</button><button class="mini-action" data-admin-action="close-poll" data-poll-id="' + escapeHtml(poll.id) + '">Close</button>';
+      else if (status === "draft") controls = '<button class="mini-action" data-admin-action="publish-poll" data-poll-id="' + escapeHtml(poll.id) + '">Publish</button>';
+      else if (status === "closed") controls = '<button class="mini-action" data-admin-action="archive-poll" data-poll-id="' + escapeHtml(poll.id) + '">Archive</button>';
+      else controls = '<span class="optional">Archived</span>';
+      const colorDots = (poll.options || []).map(option => '<i class="manage-colour-dot" style="--option-color:' + safeColor(option.color) + '" aria-hidden="true"></i>').join("");
+      return '<article class="manage-item"><div class="manage-item-head"><h4>' + escapeHtml(poll.title) +
+        '</h4><span class="status-chip ' + escapeHtml(status) + '">' + escapeHtml(statusLabel(status)) + '</span></div>' +
+        '<p>' + Number(poll.totalBallots || 0) + ' ballots · ' + (poll.options || []).length + ' options</p>' +
+        '<div class="manage-colours">' + colorDots + '</div><div class="manage-actions">' + controls + '</div></article>';
+    }).join("");
   }
-  function handleChange(event) {
-    if (event.target.id === "poll-filter") renderPollList();
-    if (event.target.id === "new-mode") {
-      const multiple = event.target.value === "multiple"; $("#new-limit").disabled = !multiple;
+
+  function selectPoll(id) {
+    if (!getPoll(id)) return;
+    state.selectedPollId = id;
+    $("#poll-filter").value = "all";
+    setView("explore");
+    $("#featured-poll").scrollIntoView({
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      block: "center"
+    });
+  }
+
+  async function submitVote(form) {
+    const pollId = form.dataset.pollId;
+    const poll = getPoll(pollId);
+    if (!poll) return showToast("That poll could not be found.", "error");
+    if (getBallot(pollId)) return showToast("A ballot has already been submitted for this poll.", "warning");
+    const selected = $$('input[name="vote-choice"]:checked', form).map(input => input.value);
+    const max = poll.mode === "multiple" ? Number(poll.maxSelections || 1) : 1;
+    if (!selected.length) return showToast("Choose at least one option before submitting.", "warning");
+    if (selected.length > max) return showToast("Choose no more than " + max + " options.", "warning");
+    const button = $('button[type="submit"]', form);
+    button.disabled = true;
+    button.textContent = "Submitting…";
+    try {
+      await request("/api/v1/votes", { method: "POST", body: { pollId, optionIds: selected } });
+      await loadPublic();
+      showToast("Your vote has been recorded.", "success");
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = "Submit vote";
+      showToast(error.message, "error");
+      await loadPublic();
     }
   }
-  function handleSubmit(event) {
-    if (event.target.id === "vote-form") { event.preventDefault(); submitVote(event.target); }
-    if (event.target.id === "create-poll-form") createPoll(event);
+
+  function openAdminDialog() {
+    const dialog = $("#admin-dialog");
+    if (!dialog.open) {
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open", "");
+    }
+    window.setTimeout(() => $("#admin-code").focus(), 50);
   }
+
+  function closeAdminDialog() {
+    const dialog = $("#admin-dialog");
+    if (typeof dialog.close === "function" && dialog.open) dialog.close();
+    else dialog.removeAttribute("open");
+  }
+
+  async function loginAdmin(event) {
+    event.preventDefault();
+    const input = $("#admin-code");
+    const error = $("#admin-login-error");
+    const button = $("#admin-login-submit");
+    const code = input.value;
+    error.hidden = true;
+    error.textContent = "";
+    if (!code) {
+      error.textContent = "Enter the access code.";
+      error.hidden = false;
+      input.focus();
+      return;
+    }
+    button.disabled = true;
+    button.textContent = "Verifying…";
+    try {
+      const result = await request("/api/v1/admin/login", { method: "POST", body: { code }, voter: false });
+      if (!result.token) throw new Error("The server did not return a valid admin session.");
+      adminToken = result.token;
+      input.value = "";
+      closeAdminDialog();
+      await loadAdminPolls();
+      setViewTabs("admin");
+      renderAdmin();
+      showToast("Admin workspace unlocked.", "success");
+    } catch (failure) {
+      input.value = "";
+      error.textContent = failure.message;
+      error.hidden = false;
+      input.focus();
+    } finally {
+      button.disabled = false;
+      button.textContent = "Unlock workspace";
+    }
+  }
+
+  async function loadAdminPolls() {
+    if (!adminToken) return;
+    const result = await request("/api/v1/admin/polls", { admin: true });
+    state.adminPolls = Array.isArray(result.polls) ? result.polls : [];
+  }
+
+  async function logoutAdmin() {
+    const token = adminToken;
+    try {
+      if (token && endpoint) {
+        await fetch(endpoint + "/api/v1/admin/logout", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + token, Accept: "application/json" },
+          cache: "no-store",
+          credentials: "omit",
+          mode: "cors"
+        });
+      }
+    } catch {
+      // The client session is still discarded locally if the network is unavailable.
+    }
+    adminToken = null;
+    state.adminPolls = [];
+    $("#admin-workspace").innerHTML = "";
+    setViewTabs("explore");
+    showToast("Admin session ended. Enter the code again for the next session.", "success");
+  }
+
+  function updateOptionRows() {
+    const container = $("#admin-options");
+    if (!container) return;
+    const rows = $$(".admin-option-row", container);
+    rows.forEach((row, index) => {
+      const letter = String.fromCharCode(65 + index);
+      $(".option-index", row).textContent = letter;
+      $(".admin-option-text", row).setAttribute("aria-label", "Option " + letter + " label");
+      $(".admin-option-color", row).setAttribute("aria-label", "Colour for option " + letter);
+      const remove = $('[data-admin-action="remove-option"]', row);
+      remove.disabled = rows.length <= 2;
+      remove.setAttribute("aria-label", "Remove option " + letter);
+    });
+    const addButton = $('[data-admin-action="add-option"]');
+    if (addButton) addButton.disabled = rows.length >= 12;
+    updateSelectionLimit();
+  }
+
+  function updateSelectionLimit() {
+    const mode = $("#admin-mode");
+    const limit = $("#admin-limit");
+    const container = $("#admin-options");
+    if (!mode || !limit || !container) return;
+    const count = $$(".admin-option-row", container).length;
+    const previous = Number(limit.value || 2);
+    limit.innerHTML = "";
+    for (let index = 1; index <= count; index += 1) {
+      const option = document.createElement("option");
+      option.value = String(index);
+      option.textContent = "Up to " + index;
+      limit.append(option);
+    }
+    limit.value = String(Math.max(1, Math.min(count, previous)));
+    limit.disabled = mode.value !== "multiple";
+    if (mode.value === "single") limit.value = "1";
+    else if (Number(limit.value) < 2 && count >= 2) limit.value = "2";
+  }
+
+  function addOptionRow() {
+    const container = $("#admin-options");
+    const rows = $$(".admin-option-row", container);
+    if (!container || rows.length >= 12) return;
+    const row = document.createElement("div");
+    row.className = "admin-option-row";
+    row.innerHTML = optionEditorRow("", rows.length % 3 === 0 ? "#B99AFF" : rows.length % 3 === 1 ? "#FFC17E" : "#91DFC2", rows.length);
+    container.append(row.firstElementChild);
+    updateOptionRows();
+    $(".admin-option-text", container.lastElementChild).focus();
+  }
+
+  async function createPoll(event) {
+    event.preventDefault();
+    if (!adminToken || busy) return;
+    const title = $("#admin-title").value.trim();
+    const question = $("#admin-question").value.trim();
+    const description = $("#admin-description").value.trim();
+    const mode = $("#admin-mode").value;
+    const maxSelections = mode === "multiple" ? Number($("#admin-limit").value) : 1;
+    const options = $$(".admin-option-row", $("#admin-options")).map(row => ({
+      label: $(".admin-option-text", row).value.trim(),
+      color: safeColor($(".admin-option-color", row).value)
+    }));
+    const startRaw = $("#admin-start").value;
+    const endRaw = $("#admin-end").value;
+    const startDate = startRaw ? new Date(startRaw) : new Date();
+    const endDate = endRaw ? new Date(endRaw) : null;
+    let message = "";
+    if (title.length < 3) message = "Add a title with at least 3 characters.";
+    else if (question.length < 8) message = "Write a question with at least 8 characters.";
+    else if (description.length > 400) message = "The description is too long.";
+    else if (options.length < 2 || options.length > 12) message = "Choose between 2 and 12 options.";
+    else if (options.some(option => !option.label)) message = "Every option needs a label.";
+    else if (new Set(options.map(option => option.label.toLocaleLowerCase())).size !== options.length) message = "Option labels must be unique.";
+    else if (Number.isNaN(startDate.getTime())) message = "Choose a valid opening date.";
+    else if (endDate && Number.isNaN(endDate.getTime())) message = "Choose a valid closing date.";
+    else if (endDate && endDate <= startDate) message = "The closing time must be after the opening time.";
+    else if (mode === "multiple" && (maxSelections < 1 || maxSelections > options.length)) message = "The selection limit must fit the available options.";
+
+    const errorBox = $("#admin-error");
+    errorBox.textContent = message;
+    errorBox.hidden = !message;
+    if (message) return;
+
+    const submit = $('button[type="submit"]', $("#create-poll-form"));
+    busy = true;
+    submit.disabled = true;
+    submit.textContent = "Creating poll…";
+    try {
+      await request("/api/v1/admin/polls", {
+        method: "POST",
+        admin: true,
+        body: {
+          title,
+          question,
+          description,
+          mode,
+          maxSelections,
+          options,
+          startsAt: startDate.toISOString(),
+          endsAt: endDate ? endDate.toISOString() : null,
+          publication: $("#admin-publication").value,
+          visibility: $("#admin-visibility").value
+        }
+      });
+      await Promise.all([loadAdminPolls(), loadPublic()]);
+      renderAdmin();
+      showToast("Poll created and saved.", "success");
+    } catch (error) {
+      errorBox.textContent = error.message;
+      errorBox.hidden = false;
+    } finally {
+      busy = false;
+      if ($("#create-poll-form")) {
+        const currentSubmit = $('button[type="submit"]', $("#create-poll-form"));
+        currentSubmit.disabled = false;
+        currentSubmit.innerHTML = 'Create poll <span aria-hidden="true">↗</span>';
+      }
+    }
+  }
+
+  async function managePoll(action, pollId) {
+    if (!adminToken) return openAdminDialog();
+    const nextStatus = {
+      "pause-poll": "paused",
+      "resume-poll": "active",
+      "close-poll": "closed",
+      "archive-poll": "archived",
+      "publish-poll": "active"
+    }[action];
+    if (!nextStatus) return;
+    try {
+      await request("/api/v1/admin/polls/" + encodeURIComponent(pollId) + "/status", {
+        method: "PATCH",
+        admin: true,
+        body: { status: nextStatus }
+      });
+      await Promise.all([loadAdminPolls(), loadPublic()]);
+      renderAdmin();
+      showToast("Poll " + statusLabel(nextStatus).toLowerCase() + ".", "success");
+    } catch (error) {
+      showToast(error.message, "error");
+    }
+  }
+
+  function handleClick(event) {
+    const viewButton = event.target.closest("[data-view]");
+    if (viewButton) {
+      const view = viewButton.dataset.view;
+      if (view === "admin") {
+        if (adminToken) {
+          loadAdminPolls().then(() => { setViewTabs("admin"); renderAdmin(); }).catch(error => showToast(error.message, "error"));
+        } else openAdminDialog();
+      } else setView(view);
+      return;
+    }
+
+    const actionButton = event.target.closest("[data-action]");
+    if (actionButton) {
+      const action = actionButton.dataset.action;
+      const pollId = actionButton.dataset.pollId;
+      if (action === "select-poll") selectPoll(pollId);
+      else if (action === "go-results") setView("results");
+      else if (action === "go-explore") setView("explore");
+      return;
+    }
+
+    const adminButton = event.target.closest("[data-admin-action]");
+    if (adminButton) {
+      const action = adminButton.dataset.adminAction;
+      const pollId = adminButton.dataset.pollId;
+      if (action === "add-option") addOptionRow();
+      else if (action === "remove-option") {
+        const row = adminButton.closest(".admin-option-row");
+        if (row && !adminButton.disabled) { row.remove(); updateOptionRows(); }
+      } else if (action === "logout") logoutAdmin();
+      else managePoll(action, pollId);
+      return;
+    }
+  }
+
+  function handleChange(event) {
+    if (event.target.id === "poll-filter") renderPollList();
+    if (event.target.id === "admin-mode") updateSelectionLimit();
+  }
+
+  function handleSubmit(event) {
+    if (event.target.id === "vote-form") submitVote(event);
+    else if (event.target.id === "admin-login-form") loginAdmin(event);
+    else if (event.target.id === "create-poll-form") createPoll(event);
+  }
+
   function handleKeyboard(event) {
     const tab = event.target.closest(".view-tab");
-    if (!tab || !["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
-    const tabs = $$(".view-tab"); const index = tabs.indexOf(tab); let next = index;
+    if (!tab || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    const tabs = $$(".view-tab");
+    const index = tabs.indexOf(tab);
+    let next = index;
     if (event.key === "ArrowLeft") next = (index + tabs.length - 1) % tabs.length;
     if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
     if (event.key === "Home") next = 0;
     if (event.key === "End") next = tabs.length - 1;
-    event.preventDefault(); tabs[next].focus(); setView(tabs[next].dataset.view);
+    event.preventDefault();
+    tabs[next].focus();
+    if (tabs[next].dataset.view !== "admin") setView(tabs[next].dataset.view);
+    else if (adminToken) setView("admin");
+    else openAdminDialog();
   }
 
-  document.addEventListener("click",handleClick);
-  document.addEventListener("change",handleChange);
-  document.addEventListener("submit",handleSubmit);
-  document.addEventListener("keydown",handleKeyboard);
-  $("#new-mode").addEventListener("change",handleChange);
-  updateOptionRows(); setView("explore");
+  document.addEventListener("click", handleClick);
+  document.addEventListener("change", handleChange);
+  document.addEventListener("submit", handleSubmit);
+  document.addEventListener("keydown", handleKeyboard);
+  $("#admin-login-cancel").addEventListener("click", closeAdminDialog);
+  $("#admin-dialog").addEventListener("close", () => {
+    if (!adminToken && $("#tab-admin").classList.contains("is-active")) setViewTabs("explore");
+  });
+  $("#poll-filter").addEventListener("change", renderPollList);
+
+  loadPublic();
 })();
