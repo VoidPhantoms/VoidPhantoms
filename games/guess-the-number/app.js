@@ -4,6 +4,8 @@ const byId = (id) => document.getElementById(id);
 const displayValue = byId("entry-value");
 const displayPlaceholder = byId("entry-placeholder");
 const statusMessage = byId("status-message");
+const characterStage = byId("mascot-stage");
+const characterMessage = byId("character-message");
 const heartsRow = byId("hearts-row");
 const heartsCount = byId("heart-count");
 const hintPanel = byId("hint-panel");
@@ -23,7 +25,15 @@ let history = [];
 
 function setStatus(message, tone = "neutral") {
   statusMessage.textContent = message;
-  statusMessage.dataset.tone = tone;
+  characterMessage.textContent = message;
+  const mood = ({ neutral: "idle", warning: "oops", success: "win", feedback: "thinking" })[tone] || tone;
+  characterStage.dataset.mood = mood;
+}
+
+function reactToGuess() {
+  characterStage.classList.remove("is-reacting");
+  void characterStage.offsetWidth;
+  characterStage.classList.add("is-reacting");
 }
 
 function render() {
@@ -95,21 +105,21 @@ function addDigit(digit) {
 
   entry = next;
   render();
-  setStatus("Your guess is ready.", "neutral");
+  setStatus("Your guess is ready.", "thinking");
 }
 
 function clearEntry() {
   if (game.status !== "playing") return;
   entry = "";
   render();
-  setStatus("Number cleared. Choose a new guess.", "neutral");
+  setStatus("Number cleared. Choose a new guess.", "idle");
 }
 
 function deleteDigit() {
   if (game.status !== "playing" || !entry) return;
   entry = entry.slice(0, -1);
   render();
-  setStatus(entry ? "Last digit removed." : "Choose a number from 1 to 100.", "neutral");
+  setStatus(entry ? "Last digit removed." : "Choose a number from 1 to 100.", "thinking");
 }
 
 function showResult(kind) {
@@ -119,14 +129,16 @@ function showResult(kind) {
       game.guesses.length + (game.guesses.length === 1 ? " guess" : " guesses") +
       " with " + game.hearts + (game.hearts === 1 ? " heart left." : " hearts left.");
     resultPanel.dataset.result = "won";
-    setStatus("Perfect find. You cracked the number.", "success");
+    setStatus("You got it! The hidden number was " + game.secret + ".", "win");
+    reactToGuess();
     return;
   }
 
   resultTitle.textContent = "Out of hearts";
   resultMessage.textContent = "The hidden number was " + game.secret + ". Start a fresh round and try again.";
   resultPanel.dataset.result = "lost";
-  setStatus("No hearts left. The answer was " + game.secret + ".", "warning");
+  setStatus("So close! The hidden number was " + game.secret + ". Let's try again.", "lost");
+  reactToGuess();
 }
 
 function makeGuess() {
@@ -142,12 +154,14 @@ function makeGuess() {
   const result = outcome.result;
 
   if (result.kind === "invalid") {
-    setStatus("Enter a whole number from 1 to 100.", "warning");
+    setStatus("That number won't work. Choose a whole number from 1 to 100.", "oops");
+    reactToGuess();
     return;
   }
 
   if (result.kind === "duplicate") {
-    setStatus("You already tried " + guess + ". Choose a different number.", "warning");
+    setStatus("We already tried " + guess + ". Pick a fresh number!", "duplicate");
+    reactToGuess();
     return;
   }
 
@@ -173,16 +187,17 @@ function makeGuess() {
     return;
   }
 
-  const direction = result.comparison === "low"
-    ? "Try a higher number."
-    : "Try a lower number.";
+  const message = result.comparison === "low"
+    ? "Too low! Aim higher."
+    : "Too high! Try a lower number.";
 
   if (result.hintUnlocked) {
-    setStatus(label + ". " + direction + " Your one hint is unlocked: " +
-      result.hint.low + "–" + result.hint.high + ".", "hint");
+    setStatus(message + " Your clue: between " + result.hint.low + " and " +
+      result.hint.high + ".", "hint");
   } else {
-    setStatus(label + ". " + direction, "feedback");
+    setStatus(message, result.comparison);
   }
+  reactToGuess();
 }
 
 function newGame() {
@@ -191,7 +206,7 @@ function newGame() {
   history = [];
   resultPanel.dataset.result = "";
   render();
-  setStatus("A new number is ready. You have five hearts.", "neutral");
+  setStatus("Fresh round! Five hearts and a new mystery. Let's find it.", "idle");
 }
 
 digitButtons.forEach((button) => {
@@ -205,4 +220,4 @@ byId("new-game-button").addEventListener("click", newGame);
 byId("play-again-button").addEventListener("click", newGame);
 
 render();
-setStatus("A number from 1 to 100 is waiting. Make your first guess.", "neutral");
+setStatus("Ready, explorer? Find the hidden number from 1 to 100.", "idle");

@@ -62,6 +62,66 @@
     .game-top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px}
     .game-title{font-size:14px;font-weight:750;letter-spacing:-.02em}
     .game-tag{color:#ad9fbd;font:10px ui-monospace,monospace;letter-spacing:.1em}
+    /* Nova is the game's live feedback: a small 2D SVG scout with expressive poses. */
+    .mascot-stage{position:relative;isolation:isolate;display:grid;grid-template-columns:128px minmax(0,1fr);
+      align-items:center;gap:12px;min-height:142px;margin:0 0 18px;padding:7px 12px 7px 3px;
+      overflow:hidden;border:1px solid rgba(192,165,255,.28);border-radius:18px;
+      background:radial-gradient(ellipse at 13% 50%,rgba(151,111,213,.2),transparent 48%),
+        linear-gradient(110deg,rgba(32,23,48,.94),rgba(14,10,24,.94));
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 10px 28px rgba(0,0,0,.16)}
+    .mascot-stage:after{position:absolute;z-index:-1;content:"";width:170px;height:170px;right:-100px;top:-96px;
+      border:1px solid rgba(255,193,126,.16);border-radius:50%;box-shadow:0 0 0 18px rgba(192,165,255,.025)}
+    .mascot-art{position:relative;display:grid;place-items:center;width:128px;height:132px;min-width:0}
+    .mascot-svg{display:block;width:100%;height:100%;overflow:visible}
+    .mascot-body{transform-origin:90px 151px;animation:nova-float 3.8s ease-in-out infinite}
+    .mascot-head,.mascot-arm-left,.mascot-arm-right{transition:transform .28s cubic-bezier(.2,.8,.2,1);transform-box:view-box}
+    .mascot-head{transform-origin:90px 84px}
+    .mascot-arm-left{transform-origin:63px 119px}
+    .mascot-arm-right{transform-origin:118px 119px}
+    .mascot-eye-happy,.mascot-mouth-surprise,.mascot-mouth-sad,.mascot-mouth-flat{opacity:0;transition:opacity .16s ease}
+    .mascot-stage[data-mood="low"] .mascot-arm-right{transform:rotate(-130deg)}
+    .mascot-stage[data-mood="high"] .mascot-arm-right{transform:rotate(55deg)}
+    .mascot-stage[data-mood="hint"] .mascot-arm-left{transform:rotate(105deg)}
+    .mascot-stage[data-mood="hint"] .mascot-arm-right{transform:rotate(-105deg)}
+    .mascot-stage[data-mood="win"] .mascot-arm-left{transform:rotate(130deg)}
+    .mascot-stage[data-mood="win"] .mascot-arm-right{transform:rotate(-130deg)}
+    .mascot-stage[data-mood="lost"] .mascot-head{transform:translateY(5px) rotate(-7deg)}
+    .mascot-stage[data-mood="duplicate"] .mascot-head{transform:rotate(7deg)}
+    .mascot-stage[data-mood="oops"] .mascot-head{transform:rotate(-4deg)}
+    .mascot-stage[data-mood="low"] .mascot-mouth-surprise,
+    .mascot-stage[data-mood="oops"] .mascot-mouth-surprise{opacity:1}
+    .mascot-stage[data-mood="low"] .mascot-mouth-smile,
+    .mascot-stage[data-mood="oops"] .mascot-mouth-smile{opacity:0}
+    .mascot-stage[data-mood="high"] .mascot-mouth-flat,
+    .mascot-stage[data-mood="duplicate"] .mascot-mouth-flat{opacity:1}
+    .mascot-stage[data-mood="high"] .mascot-mouth-smile,
+    .mascot-stage[data-mood="duplicate"] .mascot-mouth-smile{opacity:0}
+    .mascot-stage[data-mood="hint"] .mascot-eye-open,
+    .mascot-stage[data-mood="win"] .mascot-eye-open{opacity:0}
+    .mascot-stage[data-mood="hint"] .mascot-eye-happy,
+    .mascot-stage[data-mood="win"] .mascot-eye-happy{opacity:1}
+    .mascot-stage[data-mood="lost"] .mascot-mouth-sad{opacity:1}
+    .mascot-stage[data-mood="lost"] .mascot-mouth-smile{opacity:0}
+    .mascot-dialogue{position:relative;min-width:0;min-height:104px;display:flex;flex-direction:column;
+      justify-content:center;padding:13px 15px;border:1px solid rgba(192,165,255,.32);
+      border-radius:17px 17px 17px 6px;background:rgba(7,5,14,.55);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.045)}
+    .mascot-dialogue:before{position:absolute;content:"";left:-7px;top:calc(50% - 7px);width:13px;height:13px;
+      border-left:1px solid rgba(192,165,255,.32);border-bottom:1px solid rgba(192,165,255,.32);
+      background:#110c1d;transform:rotate(45deg)}
+    .mascot-name{position:relative;display:flex;align-items:center;gap:7px;color:#d9c9f1;font-size:11px;line-height:1.3}
+    .mascot-name strong{color:#fff1df;font-size:12px;font-weight:780}
+    .mascot-name span:last-child{color:#a99ab8}
+    .mascot-live-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#ffc17e;
+      box-shadow:0 0 10px rgba(255,193,126,.6)}
+    .mascot-line{min-height:2.8em;margin:8px 0 0;color:#f5edff;font-size:clamp(13px,1.35vw,15px);
+      font-weight:720;line-height:1.42;letter-spacing:-.012em}
+    .mascot-stage[data-mood="low"] .mascot-dialogue{border-color:rgba(255,193,126,.56)}
+    .mascot-stage[data-mood="high"] .mascot-dialogue{border-color:rgba(192,165,255,.62)}
+    .mascot-stage[data-mood="hint"] .mascot-dialogue,
+    .mascot-stage[data-mood="win"] .mascot-dialogue{border-color:rgba(155,230,194,.46)}
+    .mascot-stage[data-mood="lost"] .mascot-dialogue{border-color:rgba(255,160,160,.4)}
+    .mascot-stage.is-reacting .mascot-svg{animation:nova-reaction .56s cubic-bezier(.16,1,.3,1) both}
     .hearts-block{display:flex;align-items:center;justify-content:space-between;gap:14px;
       min-height:68px;padding:12px 15px;border:1px solid rgba(192,165,255,.18);
       border-radius:15px;background:rgba(7,5,14,.43)}
@@ -164,10 +224,16 @@
     .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;
       margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;
       white-space:nowrap!important;border:0!important}
+    @keyframes nova-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+    @keyframes nova-reaction{0%{transform:translateY(0) rotate(0)}24%{transform:translateY(-8px) rotate(-3deg)}
+      52%{transform:translateY(1px) rotate(2deg)}78%{transform:translateY(-2px) rotate(-1deg)}100%{transform:translateY(0) rotate(0)}}
     @keyframes hint-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
     @keyframes result-in{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
     @media(max-width:860px){main{padding-top:42px}.game-layout{grid-template-columns:minmax(0,1fr)}.info-panel{min-height:0}}
     @media(max-width:520px){
+      .mascot-stage{grid-template-columns:100px minmax(0,1fr);gap:7px;min-height:120px;padding:6px 8px 6px 1px}
+      .mascot-art{width:100px;height:116px}.mascot-dialogue{min-height:96px;padding:10px 11px}
+      .mascot-line{font-size:12px;min-height:3em}.mascot-name{gap:5px;font-size:10px}
       .topbar,main,.footer{width:calc(100% - 28px)}
       .topbar{min-height:66px}.back-link{font-size:11px;white-space:nowrap}
       main{padding:34px 0 48px}.intro{margin-bottom:24px}
@@ -178,6 +244,9 @@
       .guess-history{max-height:154px}.footer{flex-direction:column}
     }
     @media(max-width:360px){
+      .mascot-stage{grid-template-columns:84px minmax(0,1fr);gap:4px;padding-right:6px}
+      .mascot-art{width:84px;height:104px}.mascot-dialogue{padding:9px 8px;min-height:92px}
+      .mascot-line{font-size:11.5px}.mascot-name span:last-child{font-size:9px}
       .topbar,main,.footer{width:calc(100% - 22px)}
       .brand{gap:8px;font-size:13px}.brand-mark{width:33px;height:33px}
       .play-panel{padding:12px}.hearts-label strong{font-size:12px}
@@ -214,6 +283,74 @@
           <div class="game-title">Guess the Number</div>
           <div class="game-tag">NUMBER HUNT / VP-02</div>
         </div>
+
+
+        <section class="mascot-stage" id="mascot-stage" data-mood="idle" aria-label="Nova, your number-hunting companion">
+          <div class="mascot-art">
+            <svg class="mascot-svg" viewBox="0 0 180 180" role="img" aria-labelledby="nova-svg-title nova-svg-desc" focusable="false">
+              <title id="nova-svg-title">Nova the number scout</title>
+              <desc id="nova-svg-desc">A small lavender space explorer who points, celebrates and reacts as you guess.</desc>
+              <defs>
+                <linearGradient id="nova-hood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cbb0ff"/><stop offset=".58" stop-color="#8d68d1"/><stop offset="1" stop-color="#6846a7"/></linearGradient>
+                <linearGradient id="nova-suit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#49345f"/><stop offset="1" stop-color="#21182f"/></linearGradient>
+                <linearGradient id="nova-scarf" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffe0a8"/><stop offset="1" stop-color="#f4a85f"/></linearGradient>
+              </defs>
+              <circle class="mascot-orbit" cx="90" cy="88" r="66" fill="none" stroke="#a98adf" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="3 7"/>
+              <circle cx="29" cy="70" r="3" fill="#ffc17e"/>
+              <circle cx="149" cy="52" r="2.5" fill="#c9afff"/>
+              <path d="M145 112l3.5 7 7 3.5-7 3.5-3.5 7-3.5-7-7-3.5 7-3.5z" fill="#ffc17e" opacity=".75"/>
+              <ellipse cx="90" cy="164" rx="34" ry="6" fill="#07050f" opacity=".45"/>
+              <g class="mascot-body">
+                <path d="M73 139l-3 17q8 5 18 1l2-17zM96 140l2 17q9 4 17-1l-5-19z" fill="#30213f" stroke="#b59ae8" stroke-width="2" stroke-linejoin="round"/>
+                <path d="M67 153q8 5 20 1l2 8q-11 5-25 0zM98 154q10 4 19-1l5 8q-10 7-23 1z" fill="#171122" stroke="#b59ae8" stroke-width="1.5"/>
+                <path d="M59 119q8-13 31-14 23 1 31 14l7 27q-37 15-76 0z" fill="url(#nova-suit)" stroke="#9f81d5" stroke-width="2"/>
+                <path d="M70 111q20 13 40 0l-4 10q-16 12-32 0z" fill="url(#nova-scarf)" stroke="#ffe5bd" stroke-opacity=".5" stroke-width="1"/>
+                <path d="M82 120l8 6 8-6-4 17h-8z" fill="#ffc17e" opacity=".9"/>
+                <g class="mascot-arm-left">
+                  <path d="M63 119q-12 2-18 13l-7 8" fill="none" stroke="#9f81d5" stroke-width="11" stroke-linecap="round"/>
+                  <path d="M63 119q-12 2-18 13l-7 8" fill="none" stroke="#47325e" stroke-width="7" stroke-linecap="round"/>
+                  <circle cx="37" cy="141" r="7" fill="#f1d7ca" stroke="#9f81d5" stroke-width="2"/>
+                </g>
+                <g class="mascot-arm-right">
+                  <path d="M118 119q12 2 18 13l7 8" fill="none" stroke="#9f81d5" stroke-width="11" stroke-linecap="round"/>
+                  <path d="M118 119q12 2 18 13l7 8" fill="none" stroke="#47325e" stroke-width="7" stroke-linecap="round"/>
+                  <circle cx="143" cy="141" r="7" fill="#f1d7ca" stroke="#9f81d5" stroke-width="2"/>
+                </g>
+                <circle cx="90" cy="133" r="10" fill="#21172e" stroke="#d2b7ff" stroke-width="1.5"/>
+                <path d="M90 125l2.4 5.2 5.6.6-4.1 3.7 1.1 5.4-5-2.7-5 2.7 1.1-5.4-4.1-3.7 5.6-.6z" fill="#ffc17e"/>
+                <g class="mascot-head">
+                  <path d="M53 77q-5-48 37-53 40-1 40 52l-7 27q-11 19-34 19-22 0-34-19z" fill="url(#nova-hood)" stroke="#d3bdff" stroke-width="2"/>
+                  <path d="M61 76q0-35 29-36 30 1 29 36-1 34-29 38-28-4-29-38z" fill="#f3d9ce" stroke="#ffe8dc" stroke-width="1.5"/>
+                  <path d="M58 70q2-33 30-39 21-3 34 14-13-4-21 0-8 3-13 12-8-4-14 1-7 5-16 12z" fill="#7550ae"/>
+                  <path d="M73 39q5-17 20-18 13 0 20 12-16-6-26 1-7 5-14 5z" fill="#b99aff"/>
+                  <path d="M54 76q-8 4-4 16 4 7 12 5M126 76q8 4 4 16-4 7-12 5" fill="none" stroke="#ad8be9" stroke-width="5" stroke-linecap="round"/>
+                  <path class="mascot-brows" d="M72 72q7-5 13 0M96 72q7-5 13 0" fill="none" stroke="#75506c" stroke-width="2.7" stroke-linecap="round"/>
+                  <g class="mascot-eye-open" fill="#3a2945">
+                    <ellipse cx="79" cy="81" rx="3.1" ry="4.1"/><ellipse cx="101" cy="81" rx="3.1" ry="4.1"/>
+                    <circle cx="80" cy="79.5" r="1" fill="#fff"/><circle cx="102" cy="79.5" r="1" fill="#fff"/>
+                  </g>
+                  <g class="mascot-eye-happy" fill="none" stroke="#3a2945" stroke-width="2.8" stroke-linecap="round">
+                    <path d="M73 82q6-8 12 0M95 82q6-8 12 0"/>
+                  </g>
+                  <circle cx="68" cy="90" r="4" fill="#e9979a" opacity=".38"/>
+                  <circle cx="112" cy="90" r="4" fill="#e9979a" opacity=".38"/>
+                  <path class="mascot-mouth-smile" d="M83 94q7 8 14 0" fill="none" stroke="#8b536b" stroke-width="2.5" stroke-linecap="round"/>
+                  <ellipse class="mascot-mouth-surprise" cx="90" cy="95" rx="4" ry="5" fill="#8b536b"/>
+                  <path class="mascot-mouth-sad" d="M83 98q7-8 14 0" fill="none" stroke="#8b536b" stroke-width="2.5" stroke-linecap="round"/>
+                  <path class="mascot-mouth-flat" d="M84 96h12" fill="none" stroke="#8b536b" stroke-width="2.5" stroke-linecap="round"/>
+                  <path d="M82 106q8 4 16 0" fill="none" stroke="#fff0e7" stroke-width="2" stroke-linecap="round" opacity=".65"/>
+                  <path d="M123 49l6-5 6 5-6 5z" fill="#ffc17e" stroke="#fff0d7" stroke-width="1"/>
+                </g>
+              </g>
+              <path class="mascot-twinkle" d="M24 111l3-6 3 6 6 3-6 3-3 6-3-6-6-3z" fill="#c9afff"/>
+              <circle class="mascot-twinkle" cx="151" cy="88" r="2.5" fill="#ffc17e"/>
+            </svg>
+          </div>
+          <div class="mascot-dialogue">
+            <div class="mascot-name"><span class="mascot-live-dot" aria-hidden="true"></span><strong>Nova</strong><span>your number scout</span></div>
+            <p class="mascot-line" id="character-message" role="status" aria-live="polite" aria-atomic="true">Ready, explorer? Find the hidden number from 1 to 100.</p>
+          </div>
+        </section>
 
         <div class="hearts-block">
           <div class="hearts-label">
@@ -254,10 +391,7 @@
 
           <button class="guess-button" id="guess-button" type="button" disabled>Guess number</button>
 
-          <div class="status-card" role="status" aria-live="polite" aria-atomic="true">
-            <span class="status-mark" aria-hidden="true">✦</span>
-            <span class="status-message" id="status-message">A number from 1 to 100 is waiting. Make your first guess.</span>
-          </div>
+          <span id="status-message" class="sr-only" aria-hidden="true"></span>
 
           <section class="hint-panel" id="hint-panel" aria-live="polite" hidden>
             <span class="hint-icon" aria-hidden="true">✧</span>

@@ -55,6 +55,42 @@ test("the tap keypad works without a native input or opening a phone keyboard", 
   }
 });
 
+
+test("Nova sits above the play controls and reacts to low, high, hint and winning guesses", async () => {
+  const page = await openGame({ width: 390, height: 844 });
+  try {
+    const mascot = page.locator("#mascot-stage");
+    const dialogue = page.locator("#character-message");
+    assert.equal(await mascot.isVisible(), true);
+    assert.equal(await page.locator(".mascot-stage + .hearts-block").count(), 1);
+    assert.equal(await mascot.getAttribute("data-mood"), "idle");
+    assert.equal(await dialogue.getAttribute("role"), "status");
+    assert.equal(await dialogue.getAttribute("aria-live"), "polite");
+    assert.match(await dialogue.textContent(), /Ready, explorer/);
+
+    await guess(page, 20);
+    assert.equal(await mascot.getAttribute("data-mood"), "low");
+    assert.match(await dialogue.textContent(), /Too low.*higher/i);
+    assert.equal(await mascot.locator("svg").isVisible(), true);
+
+    await guess(page, 60);
+    assert.equal(await mascot.getAttribute("data-mood"), "high");
+    assert.match(await dialogue.textContent(), /Too high.*lower/i);
+
+    await guess(page, 30);
+    assert.equal(await mascot.getAttribute("data-mood"), "hint");
+    assert.match(await dialogue.textContent(), /between 40 and 50/i);
+
+    await guess(page, 41);
+    assert.equal(await mascot.getAttribute("data-mood"), "low");
+    await guess(page, 42);
+    assert.equal(await mascot.getAttribute("data-mood"), "win");
+    assert.match(await dialogue.textContent(), /You got it.*42/);
+  } finally {
+    await page.context().close();
+  }
+});
+
 test("wrong guesses cost one heart, duplicates cost none, and the one hint arrives at two hearts", async () => {
   const page = await openGame();
   try {
@@ -65,6 +101,7 @@ test("wrong guesses cost one heart, duplicates cost none, and the one hint arriv
     await guess(page, 20);
     assert.equal(await page.locator("#heart-count").textContent(), "4 hearts left");
     assert.match(await page.locator("#status-message").textContent(), /already tried 20/);
+    assert.equal(await page.locator("#mascot-stage").getAttribute("data-mood"), "duplicate");
 
     await guess(page, 60);
     assert.equal(await page.locator("#heart-count").textContent(), "3 hearts left");
@@ -96,6 +133,7 @@ test("five wrong guesses end the round and a new game restores every round state
     assert.equal(await page.locator("#heart-count").textContent(), "0 hearts left");
     assert.equal(await page.locator("#result-panel").isVisible(), true);
     assert.match(await page.locator("#result-message").textContent(), /42/);
+    assert.equal(await page.locator("#mascot-stage").getAttribute("data-mood"), "lost");
     assert.equal(await page.getByRole("button", { name: "Digit 1" }).isDisabled(), true);
 
     await page.getByRole("button", { name: "Start a new game" }).click();
@@ -103,6 +141,7 @@ test("five wrong guesses end the round and a new game restores every round state
     assert.equal(await page.locator("#guess-count").textContent(), "0");
     assert.equal(await page.locator("#hint-panel").isHidden(), true);
     assert.equal(await page.locator("#result-panel").isHidden(), true);
+    assert.equal(await page.locator("#mascot-stage").getAttribute("data-mood"), "idle");
     assert.equal(await page.locator("#entry-placeholder").isVisible(), true);
     assert.equal(await page.getByRole("button", { name: "Digit 1" }).isDisabled(), false);
   } finally {
