@@ -15,7 +15,8 @@ test.after(async () => {
 });
 
 async function openGame(viewport = { width: 1280, height: 900 }) {
-  const page = await browser.newPage({ viewport });
+  const context = await browser.newContext({ viewport });
+  const page = await context.newPage();
   await page.addInitScript(() => {
     Math.random = () => 0.41;
   });
@@ -50,7 +51,7 @@ test("the tap keypad works without a native input or opening a phone keyboard", 
     await page.getByRole("button", { name: "Digit 0" }).click();
     assert.match(await page.locator("#status-message").textContent(), /Start with a number/);
   } finally {
-    await page.close();
+    await page.context().close();
   }
 });
 
@@ -84,7 +85,7 @@ test("wrong guesses cost one heart, duplicates cost none, and the one hint arriv
     assert.match(await page.locator("#result-message").textContent(), /42/);
     assert.equal(await page.locator("#heart-count").textContent(), "1 heart left");
   } finally {
-    await page.close();
+    await page.context().close();
   }
 });
 
@@ -105,7 +106,7 @@ test("five wrong guesses end the round and a new game restores every round state
     assert.equal(await page.locator("#entry-placeholder").isVisible(), true);
     assert.equal(await page.getByRole("button", { name: "Digit 1" }).isDisabled(), false);
   } finally {
-    await page.close();
+    await page.context().close();
   }
 });
 
@@ -122,7 +123,7 @@ test("100 is accepted while values above 100 cannot be entered", async () => {
     assert.equal(await page.locator("#entry-value").textContent(), "99");
     assert.match(await page.locator("#status-message").textContent(), /largest number is 100/);
   } finally {
-    await page.close();
+    await page.context().close();
   }
 });
 
@@ -138,7 +139,7 @@ test("phone, tablet and desktop widths do not create horizontal overflow", async
       assert.ok(metrics.page <= metrics.viewport + 1, "horizontal overflow at " + width + "px: " + JSON.stringify(metrics));
     }
   } finally {
-    await page.close();
+    await page.context().close();
   }
 });
 
@@ -149,6 +150,6 @@ test("game UI has no serious or critical automated accessibility violations", as
     const severe = results.violations.filter(item => item.impact === "serious" || item.impact === "critical");
     assert.deepEqual(severe.map(item => ({ id: item.id, impact: item.impact, nodes: item.nodes.length })), []);
   } finally {
-    await page.close();
+    await page.context().close();
   }
 });
