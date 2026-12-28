@@ -20,6 +20,15 @@ test("offline page is independently branded and contains all four mini-games", (
   assert.match(license, /Copyright \(c\) 2026 Marktech Studios/);
 });
 
+test("offline page displays the portfolio-style aura quote before the game grid", () => {
+  assert.match(page, /class="offline-quote"/);
+  assert.match(page, /COOKED so Hard<br>Even going OFFLINE was part of the Plan/);
+  assert.match(page, /background:\\s*#d1ebeb/);
+  assert.match(page, /font:[^;]*"Space Grotesk"/);
+  assert.match(page, /VOIDPHANTOMS \/ OFFLINE ARCADE/);
+  assert.ok(page.indexOf('class="offline-quote"') < page.indexOf('id="grid"'));
+});
+
 test("offline page is self-contained and its inline game script parses", () => {
   const scripts = [...page.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
   assert.equal(scripts.length, 1);
@@ -41,7 +50,7 @@ function makeWorkerHarness() {
   const listeners = new Map();
   const base = "https://voidphantoms.github.io/VoidPhantoms/";
   const cachesByName = new Map([
-    ["voidphantoms-offline-arcade-v1", new Map()],
+    ["voidphantoms-offline-arcade-v2", new Map()],
     ["unrelated-cache", new Map()]
   ]);
   let online = true;
@@ -135,10 +144,10 @@ test("install caches the standalone page and activation removes only old arcade 
   await installAndActivate(harness);
   assert.equal(harness.skippedWaiting, true);
   assert.equal(harness.claimed, true);
-  assert.equal(harness.cachesByName.has("voidphantoms-offline-arcade-v2"), true);
-  assert.equal(harness.cachesByName.has("voidphantoms-offline-arcade-v1"), false);
+  assert.equal(harness.cachesByName.has("voidphantoms-offline-arcade-v3"), true);
+  assert.equal(harness.cachesByName.has("voidphantoms-offline-arcade-v2"), false);
   assert.equal(harness.cachesByName.has("unrelated-cache"), true);
-  const offlineCache = harness.cachesByName.get("voidphantoms-offline-arcade-v2");
+  const offlineCache = harness.cachesByName.get("voidphantoms-offline-arcade-v3");
   assert.equal(offlineCache.size, 1, "only the standalone offline fallback page should be pre-cached");
   assert.deepEqual([...offlineCache.keys()], [new URL("arcade-offline.html", harness.base).pathname]);
 });

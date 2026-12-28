@@ -3,7 +3,7 @@
  * navigation cannot reach GitHub Pages. Successful network navigations are
  * returned unchanged; this worker has an isolated cache and scope.
  */
-const VERSION = "v2";
+const VERSION = "v3";
 const CACHE_PREFIX = "voidphantoms-offline-arcade-";
 const CACHE = CACHE_PREFIX + VERSION;
 const BASE = new URL("./", self.registration.scope).pathname;
