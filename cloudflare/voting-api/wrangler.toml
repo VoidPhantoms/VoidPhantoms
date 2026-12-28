@@ -11,8 +11,8 @@ required = ["ADMIN_CODE", "SESSION_SECRET"]
 
 [[d1_databases]]
 binding = "DB"
-database_name = "voidphantoms-voting"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_name = "void-voting-db"
+database_id = "55dea91a-4f2c-41c8-8a75-6bc27a9ae0b3"
 migrations_dir = "migrations"
 
 [observability]
