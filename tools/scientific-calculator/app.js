@@ -460,12 +460,32 @@ function runVector(){
   addHistory("Vector "+operation,Array.isArray(v)?"["+v.map(format).join(", ")+"]":v,"matrix");
  }catch(err){setOutput(out,err.message);}
 }
+function updateProgrammerHelp(){
+ const operation=$("programmer-operation").value;
+ const help={
+  and:"AND returns 1 only where both input bits are 1.",
+  or:"OR returns 1 where at least one input bit is 1.",
+  xor:"XOR returns 1 where the two input bits are different. Example: 0 XOR 1 = 1.",
+  not:"NOT flips every bit of A within the selected bit width.",
+  left:"Left shift moves A's bits to the left. Bits that move beyond the selected width are discarded.",
+  right:"Right shift moves A's bits to the right. Empty positions are filled with zeroes.",
+  value:"Convert A into decimal, binary, octal and hexadecimal."
+ };
+ $("programmer-operation-help").textContent=help[operation]||"Choose an operation.";
+}
 function runProgrammer(){
  const out=$("programmer-result");out.replaceChildren();
  try{
-  const r=M.programmer($("programmer-a").value,$("programmer-b").value,Number($("programmer-base").value),Number($("programmer-width").value),$("programmer-operation").value);
-  [["Binary",r.binary],["Octal",r.octal],["Decimal",r.decimal],["Hexadecimal",r.hex]].forEach(([k,v])=>metric(out,k,v));
-  const note=document.createElement("p");note.className="tool-result-note";note.textContent=r.bits+"-bit unsigned BigInt operation. Overflow wraps modulo 2^"+r.bits+".";out.append(note);addHistory("Programmer "+$("programmer-operation").value,r.decimal,"programmer");
+  const base=Number($("programmer-base").value),bits=Number($("programmer-width").value),operation=$("programmer-operation").value;
+  const r=M.programmer($("programmer-a").value,$("programmer-b").value,base,bits,operation);
+  metric(out,"Result (decimal)",r.decimal);
+  metric(out,"Binary (compact)",r.binary);
+  metric(out,"Octal",r.octal);
+  metric(out,"Hexadecimal",r.hex);
+  const note=document.createElement("p");note.className="tool-result-note";
+  note.textContent=bits+"-bit unsigned result · leading zeroes hidden · overflow wraps modulo 2^"+bits+".";
+  out.append(note);
+  addHistory("Programmer "+operation,r.decimal,"programmer");
  }catch(err){setOutput(out,err.message);}
 }
 function advancedVisibility(){
@@ -615,7 +635,9 @@ $("statistics-entry-body").addEventListener("input",event=>{const input=event.ta
 $("statistics-entry-body").addEventListener("click",event=>{const button=event.target.closest("[data-stat-remove]");if(button){statisticValues.splice(Number(button.dataset.statRemove),1);renderStatisticsTable();}});
 $("probability-run").addEventListener("click",runProbability);
 $("complex-run").addEventListener("click",runComplex);$("matrix-run").addEventListener("click",runMatrix);
-$("vector-run").addEventListener("click",runVector);$("programmer-run").addEventListener("click",runProgrammer);$("advanced-run").addEventListener("click",runAdvanced);
+$("vector-run").addEventListener("click",runVector);$("programmer-operation").addEventListener("change",updateProgrammerHelp);
+$("programmer-run").addEventListener("click",runProgrammer);
+updateProgrammerHelp();$("advanced-run").addEventListener("click",runAdvanced);
 $("matrix-submode").addEventListener("change",()=>{const v=$("matrix-submode").value;$("matrix-workspace").hidden=v!=="matrix";$("vector-workspace").hidden=v!=="vector";});
 $("matrix-operation").addEventListener("change",()=>{
  const op=$("matrix-operation").value;$("matrix-b-row").hidden=!["add","subtract","multiply"].includes(op);$("matrix-vector-row").hidden=op!=="solve";
