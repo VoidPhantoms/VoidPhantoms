@@ -572,6 +572,7 @@ $("clear-all-data").addEventListener("click",()=>{
 all("[data-memory]").forEach(button=>button.addEventListener("click",()=>memoryAction(button.dataset.memory)));
 document.addEventListener("keydown",event=>{
  const dialog=$("settings-dialog");if(event.key==="Escape"&&dialog.open)return;
+ const aiPanel=$("vp-ai-panel");if(event.key==="Escape"&&aiPanel&&!aiPanel.hidden)return;
  if(event.key==="Escape"){if(document.activeElement===$("expression"))clearAll();else if(state.mode!=="standard"&&state.mode!=="scientific")setMode("standard");else clearAll();return;}
  const active=document.activeElement,tag=active&&active.tagName,editing=tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(active&&active.isContentEditable);
  if((state.mode==="standard"||state.mode==="scientific")&&!editing&&!event.ctrlKey&&!event.metaKey&&!event.altKey){
