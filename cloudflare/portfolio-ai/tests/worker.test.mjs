@@ -181,7 +181,7 @@ test("currency conversion understands rupee symbols and Indian digit grouping", 
     })), env);
     const body = await response.json();
     assert.equal(response.status, 200);
-    assert.match(body.answer, /100,000 INR/);
+    assert.match(body.answer, /1,00,000 INR/);
     assert.match(body.answer, /1,100 USD/);
     assert.match(body.answer, /Rate date: 2026-12-27/);
   });
