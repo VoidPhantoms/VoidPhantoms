@@ -66,7 +66,21 @@ body{background:radial-gradient(ellipse at 78% 10%,rgba(125,78,164,.15),transpar
   border-radius:16px;background:linear-gradient(110deg,rgba(192,165,255,.07),rgba(255,193,126,.035));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.035)
 }
-.question-guide .vp-ai-mark{width:54px;height:54px;margin:0 auto;flex:0 0 54px}
+.question-mascot-art{position:relative;display:grid;place-items:center;width:116px;height:128px;min-width:0;overflow:visible}
+.question-mascot-art .mascot-svg{display:block;width:100%;height:100%;overflow:visible}
+.question-mascot-art .mascot-body{transform-origin:90px 151px;animation:nova-float 3.8s ease-in-out infinite}
+.question-mascot-art .mascot-head,.question-mascot-art .mascot-arm-left,.question-mascot-art .mascot-arm-right{transition:transform .28s cubic-bezier(.2,.8,.2,1);transform-box:fill-box}
+.question-mascot-art .mascot-head{transform-origin:50% 56%}
+.question-mascot-art .mascot-arm-left{transform-origin:100% 0%}
+.question-mascot-art .mascot-arm-right{transform-origin:0% 0%}
+.question-mascot-art .mascot-eye-happy,.question-mascot-art .mascot-mouth-surprise,.question-mascot-art .mascot-mouth-sad,.question-mascot-art .mascot-mouth-flat{opacity:0;transition:opacity .16s ease}
+.question-guide[data-mood="hint"] .mascot-arm-left{transform:rotate(105deg)}
+.question-guide[data-mood="hint"] .mascot-arm-right{transform:rotate(-105deg)}
+.question-guide[data-mood="hint"] .mascot-eye-open{opacity:0}
+.question-guide[data-mood="hint"] .mascot-eye-happy{opacity:1}
+.question-guide.is-reacting .mascot-svg{animation:nova-reaction .56s cubic-bezier(.16,1,.3,1) both}
+@keyframes nova-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes nova-reaction{0%{transform:translateY(0) rotate(0)}24%{transform:translateY(-8px) rotate(-3deg)}52%{transform:translateY(1px) rotate(2deg)}78%{transform:translateY(-2px) rotate(-1deg)}100%{transform:translateY(0) rotate(0)}}
 .question-bubble{
   position:relative;min-width:0;padding:12px 14px;border:1px solid rgba(192,165,255,.3);
   border-radius:14px 14px 14px 5px;background:rgba(8,6,15,.55)
@@ -129,7 +143,7 @@ body{background:radial-gradient(ellipse at 78% 10%,rgba(125,78,164,.15),transpar
 .admin-dialog::backdrop{background:rgba(4,3,9,.72);backdrop-filter:blur(6px)}
 .admin-login{padding:25px}
 .login-heading{display:flex;align-items:center;gap:15px;margin-bottom:21px}
-.login-heading .vp-ai-mark{width:55px;height:55px;flex:0 0 55px}
+.admin-lock-mark{display:grid;place-items:center;width:55px;height:55px;flex:0 0 55px;border:1px solid rgba(192,165,255,.34);border-radius:16px;color:#ffc17e;background:linear-gradient(145deg,rgba(192,165,255,.16),rgba(255,193,126,.08));font:700 24px var(--display);box-shadow:0 0 24px rgba(192,165,255,.1)}
 .login-heading .eyebrow{margin-bottom:5px}
 .login-heading h2{margin:0;font:650 25px/1.1 var(--display);letter-spacing:-.05em}
 .login-heading p:last-child{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.55}
@@ -187,8 +201,8 @@ button:disabled{cursor:not-allowed}
   .admin-session-actions{width:100%;justify-content:space-between}
 }
 @media(max-width:480px){
-  .question-guide{grid-template-columns:52px minmax(0,1fr);gap:9px;padding:9px}
-  .question-guide .vp-ai-mark{width:48px;height:48px;flex-basis:48px}
+  .question-guide{grid-template-columns:104px minmax(0,1fr);gap:9px;padding:9px}
+  .question-mascot-art{width:100px;height:116px}
   .question-bubble{padding:10px 11px}
   .question-bubble p{font-size:12px}
   .service-copy p{font-size:9px}
@@ -205,12 +219,12 @@ button:disabled{cursor:not-allowed}
 }
 @media(max-width:350px){
   .service-state{display:none}
-  .question-guide{grid-template-columns:44px minmax(0,1fr);gap:7px}
-  .question-guide .vp-ai-mark{width:42px;height:42px;flex-basis:42px}
+  .question-guide{grid-template-columns:88px minmax(0,1fr);gap:7px}
+  .question-mascot-art{width:86px;height:100px}
   .admin-overview span{font-size:7px}
   .admin-option-row{grid-template-columns:22px minmax(0,1fr) 38px 26px;gap:4px}
 }
 @media(prefers-reduced-motion:reduce){
-  .question-guide .vp-ai-mark{transition:none}
+  .question-mascot-art .mascot-body,.question-guide.is-reacting .mascot-svg{animation:none}
   .bar-fill{animation:none}
 }
