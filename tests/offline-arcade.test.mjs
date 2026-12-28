@@ -23,7 +23,7 @@ test("offline page is independently branded and contains all four mini-games", (
 test("offline page displays the portfolio-style aura quote before the game grid", () => {
   assert.match(page, /class="offline-quote"/);
   assert.match(page, /COOKED so Hard<br>Even going OFFLINE was part of the Plan/);
-  assert.match(page, /background:\\s*#d1ebeb/);
+  assert.match(page, /background:\s*#d1ebeb/);
   assert.match(page, /font:[^;]*"Space Grotesk"/);
   assert.match(page, /VOIDPHANTOMS \/ OFFLINE ARCADE/);
   assert.ok(page.indexOf('class="offline-quote"') < page.indexOf('id="grid"'));
