@@ -22,7 +22,7 @@ const SYSTEM_PROMPT = [
   "When two plausible interpretations could lead to different answers, ask one short clarification question instead of guessing. Never invent facts to fill a gap.",
   "Use recent conversation context to understand follow-up questions; do not ask visitors to repeat information they have already supplied.",
   "STRICT RESPONSE STYLE: Default to one direct sentence with no more than 32 words. Use a second sentence only when it materially improves accuracy; never exceed 40 words.",
-  "Use at most three compact bullets only when the visitor asks for multiple items or steps. Lead with the answer.",
+  "Use at most three brief bullets only when the visitor asks for multiple items or steps. Lead with the answer.",
   "Do not add greetings, filler, long introductions, repeated questions, background essays, conclusions, or unsolicited examples.",
   "Use simple, specific wording. Keep essential qualifications, safety guidance, and rate-date caveats even when answering briefly.",
   "Go longer only when the visitor explicitly asks for detail; remain focused and avoid repetition.",
@@ -144,7 +144,7 @@ const CURRENCY_MISSPELLINGS = Object.freeze({
 });
 
 function correctCurrencyMisspellings(text) {
-  return text.replace(/\\b[a-z]+\\b/gi, (token) =>
+  return text.replace(/\b[a-z]+\b/gi, (token) =>
     CURRENCY_MISSPELLINGS[token.toLowerCase()] || token
   );
 }
@@ -258,11 +258,11 @@ async function getCurrencyConversion({ amount, from, to }) {
 
 function enforceConciseAnswer(answer) {
   const trimmed = answer.trim();
-  const words = trimmed.match(/\\S+/gu) || [];
+  const words = trimmed.match(/\S+/gu) || [];
   if (words.length <= MAX_ANSWER_WORDS) return trimmed;
 
   const shortened = words.slice(0, MAX_ANSWER_WORDS).join(" ");
-  const sentenceEnds = [...shortened.matchAll(/[.!?](?=$|\\s)/gu)];
+  const sentenceEnds = [...shortened.matchAll(/[.!?](?=$|\s)/gu)];
   const lastSentenceEnd = sentenceEnds[sentenceEnds.length - 1];
   if (lastSentenceEnd && lastSentenceEnd.index >= shortened.length * 0.55) {
     return shortened.slice(0, lastSentenceEnd.index + 1).trim();

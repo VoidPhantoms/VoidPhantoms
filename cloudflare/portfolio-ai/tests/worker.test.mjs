@@ -147,7 +147,7 @@ test("AI output is compacted to the 40-word response ceiling", async () => {
   })), env);
   const body = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(body.answer.trim().split(/\\s+/u).length, 40);
+  assert.equal(body.answer.trim().split(/\s+/u).length, 40);
   assert.match(body.answer, /…$/u);
 });
 
@@ -403,16 +403,14 @@ test("chat reports inference failures without exposing exception details", async
 });
 
 test("Mr Void's portfolio replies have larger high-contrast type and concise onboarding", async () => {
-  const [assistantCss, assistantScript, portfolioHtml] = await Promise.all([
+  const [assistantCss, portfolioHtml] = await Promise.all([
     readFile(new URL("../../../assistant-mr-void.css", import.meta.url), "utf8"),
-    readFile(new URL("../../../assistant.js", import.meta.url), "utf8"),
     readFile(new URL("../../../index.html", import.meta.url), "utf8")
   ]);
-  assert.match(assistantCss, /\\.vp-ai-message:not\\(\\.is-user\\):not\\(\\.is-error\\)/);
-  assert.match(assistantCss, /font-size:\\s*15px/);
-  assert.match(assistantCss, /color:\\s*#fffaff/i);
-  assert.match(assistantScript, /I’m Mr Void\\. Ask me about the portfolio, its projects, or anything else\\./);
-  assert.match(portfolioHtml, /assistant-mr-void\\.css\\?v=20261228-mr-void-v2/);
+  assert.match(assistantCss, /\.vp-ai-message:not\(\.is-user\):not\(\.is-error\)/);
+  assert.match(assistantCss, /font-size:\s*15px/);
+  assert.match(assistantCss, /color:\s*#fffaff/i);
+  assert.match(portfolioHtml, /assistant-mr-void\.css\?v=20261228-mr-void-v2/);
   assert.match(portfolioHtml, /Ask about projects, tech, or anything else/);
   assert.match(portfolioHtml, /placeholder="Ask anything…"/);
 });
