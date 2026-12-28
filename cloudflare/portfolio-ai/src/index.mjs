@@ -118,7 +118,7 @@ for (const [code, aliases] of Object.entries(CURRENCY_ALIASES)) {
   for (const alias of aliases) CURRENCY_ALIAS_TO_CODE.set(alias.toLowerCase(), code);
 }
 
-const escapeRegExp = (value) => value.replace(/[$.*+?^{}()|[\]\\]/g, "\\function validateMessages(input) {");
+const escapeRegExp = (value) => value.split("").map((character) => ".^$*+?()[]{}|\\".includes(character) ? "\\" + character : character).join("");
 const currencyTerms = [...CURRENCY_ALIAS_TO_CODE.keys()]
   .sort((a, b) => b.length - a.length)
   .map((term) => "(?<![a-z])" + escapeRegExp(term) + "(?![a-z])");
