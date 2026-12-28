@@ -222,5 +222,5 @@ test("Liquid Canvas embedded Tic-Tac-Toe remains deferred until its section is n
 });
 
 test("Living Preview guidance matches the active-tab navigation behavior", () => {
-  assert.match(portfolio, /VoidPhantoms pages open in this tab; independent project sites open in a new tab\\./);
+  assert.ok(portfolio.includes("VoidPhantoms pages open in this tab; independent project sites open in a new tab."));
 });
