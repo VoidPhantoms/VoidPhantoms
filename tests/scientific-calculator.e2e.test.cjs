@@ -15,6 +15,15 @@ async function openPage(viewport){
  // Visual dependencies are optional. Keep the calculation suite deterministic and prove
  // that the app remains usable when the CDN/font network is unavailable.
  await page.route(url=>["cdn.jsdelivr.net","fonts.googleapis.com","fonts.gstatic.com"].includes(new URL(url).hostname),route=>route.abort());
+ await page.route(url=>new URL(url).hostname==="voidphantoms-portfolio-ai.camelgoga451.workers.dev",async route=>{
+  const request=route.request(),pathname=new URL(request.url()).pathname;
+  if(pathname==="/health"){
+   await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,service:"Ask Void AI"})});
+  }else if(pathname==="/chat"){
+   const body=request.postDataJSON(),last=Array.isArray(body.messages)?body.messages[body.messages.length-1]:null;
+   await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({answer:"Calculator test reply: "+String(last?.content||"").slice(0,120)})});
+  }else await route.fulfill({status:404,contentType:"application/json",body:JSON.stringify({error:"Not found"})});
+ });
  const errors=[];
  page.on("pageerror",error=>errors.push(error.message));
  page.on("console",message=>{
@@ -97,6 +106,59 @@ test("scientific function buttons guide one- and two-argument entry without exte
   await input.fill("gcd(12,8)");
   await input.press("Enter");
   assert.equal((await page.locator("#result").textContent()).trim(),"4");
+  assertNoRuntimeErrors(errors);
+ }finally{await context.close();}
+});
+
+test("programmer mode shows concise bitwise answers and explains the operation",async()=>{
+ const {context,page,errors}=await openPage();
+ try{
+  await page.locator('[data-mode="programmer"]').click();
+  assert.equal(await page.locator("#programmer-a").inputValue(),"0");
+  assert.equal(await page.locator("#programmer-b").inputValue(),"1");
+  assert.equal(await page.locator("#programmer-width").inputValue(),"8");
+  assert.equal(await page.locator("#programmer-operation").inputValue(),"xor");
+  await page.locator("#programmer-run").click();
+  let rows=await page.locator("#programmer-result .metric-item").allTextContents();
+  assert.ok(rows.some(row=>/Result \(decimal\)\s*1/.test(row)),rows.join(" | "));
+  assert.ok(rows.some(row=>/Binary \(compact\)\s*0b1$/.test(row)),rows.join(" | "));
+  assert.ok(!rows.some(row=>row.includes("0b00000001")),rows.join(" | "));
+  assert.match(await page.locator("#programmer-operation-help").textContent(),/different.*0 XOR 1 = 1/i);
+  await page.locator("#programmer-width").selectOption("16");
+  await page.locator("#programmer-run").click();
+  rows=await page.locator("#programmer-result .metric-item").allTextContents();
+  assert.ok(rows.some(row=>/Binary \(compact\)\s*0b1$/.test(row)),rows.join(" | "));
+  await page.locator("#programmer-base").selectOption("2");
+  await page.locator("#programmer-a").fill("101");
+  await page.locator("#programmer-b").fill("1");
+  await page.locator("#programmer-run").click();
+  rows=await page.locator("#programmer-result .metric-item").allTextContents();
+  assert.ok(rows.some(row=>/Result \(decimal\)\s*4/.test(row)),rows.join(" | "));
+  assert.ok(rows.some(row=>/Binary \(compact\)\s*0b100$/.test(row)),rows.join(" | "));
+  assertNoRuntimeErrors(errors);
+ }finally{await context.close();}
+});
+
+test("calculator page reuses the original Void AI assistant and Cloudflare chat client",async()=>{
+ const {context,page,errors}=await openPage();
+ try{
+  const toggle=page.locator("#vp-ai-toggle"),panel=page.locator("#vp-ai-panel"),input=page.locator("#vp-ai-input");
+  assert.ok(await toggle.isVisible());
+  assert.equal(await toggle.getAttribute("aria-expanded"),"false");
+  await toggle.click();
+  await panel.waitFor({state:"visible"});
+  await page.waitForFunction(()=>document.querySelector("#vp-ai-status-text")?.textContent==="Mr Void is live at your service");
+  assert.equal(await input.isEnabled(),true);
+  assert.equal(await page.locator(".vp-ai-prompt").count(),3);
+  await input.fill("Explain the XOR result.");
+  await page.locator("#vp-ai-send").click();
+  const response=page.locator('.vp-ai-message[data-role="assistant"]').last();
+  await response.waitFor({state:"visible"});
+  await page.waitForFunction(()=>document.querySelector('.vp-ai-message[data-role="assistant"]:last-of-type')?.textContent?.includes("Calculator test reply"));
+  assert.match(await response.textContent(),/Calculator test reply: Explain the XOR result/);
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(()=>document.querySelector("#vp-ai-panel")?.hidden===true);
+  assert.equal(await toggle.getAttribute("aria-expanded"),"false");
   assertNoRuntimeErrors(errors);
  }finally{await context.close();}
 });
