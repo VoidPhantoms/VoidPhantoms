@@ -126,7 +126,13 @@ test("valid chat calls the selected Gemma model and returns the answer", async (
   assert.equal(inference.model, "@cf/google/gemma-4-26b-a4b-it");
   assert.equal(inference.input.messages[0].role, "system");
   assert.equal(inference.input.messages[1].role, "user");
-  assert.equal(inference.input.max_completion_tokens, 360);
+  assert.equal(inference.input.max_completion_tokens, 160);
+  const systemPrompt = inference.input.messages[0].content;
+  assert.match(systemPrompt, /STRICT RESPONSE STYLE/);
+  assert.match(systemPrompt, /1–2 short sentences and no more than 35 words/);
+  assert.match(systemPrompt, /at most three brief bullets/);
+  assert.match(systemPrompt, /Do not add greetings, filler/);
+  assert.match(systemPrompt, /ask one short clarification question/);
 });
 
 test("Gemma 4 chat-completion choices content is returned to the visitor", async () => {
