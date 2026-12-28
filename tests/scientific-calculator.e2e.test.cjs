@@ -147,6 +147,8 @@ test("calculator page reuses the original Void AI assistant and Cloudflare chat 
  const {context,page,errors}=await openPage();
  try{
   const toggle=page.locator("#vp-ai-toggle"),panel=page.locator("#vp-ai-panel"),input=page.locator("#vp-ai-input");
+  const expression=page.locator("#expression");
+  await expression.fill("123+1");
   assert.ok(await toggle.isVisible());
   assert.equal(await toggle.getAttribute("aria-expanded"),"false");
   await toggle.click();
@@ -163,6 +165,7 @@ test("calculator page reuses the original Void AI assistant and Cloudflare chat 
   await page.keyboard.press("Escape");
   await page.waitForFunction(()=>document.querySelector("#vp-ai-panel")?.hidden===true);
   assert.equal(await toggle.getAttribute("aria-expanded"),"false");
+  assert.equal(await expression.inputValue(),"123+1","Closing Void AI must not clear the calculator expression.");
   assertNoRuntimeErrors(errors);
  }finally{await context.close();}
 });
