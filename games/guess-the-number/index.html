@@ -74,10 +74,10 @@
     .mascot-art{position:relative;display:grid;place-items:center;width:128px;height:132px;min-width:0}
     .mascot-svg{display:block;width:100%;height:100%;overflow:visible}
     .mascot-body{transform-origin:90px 151px;animation:nova-float 3.8s ease-in-out infinite}
-    .mascot-head,.mascot-arm-left,.mascot-arm-right{transition:transform .28s cubic-bezier(.2,.8,.2,1);transform-box:view-box}
-    .mascot-head{transform-origin:90px 84px}
-    .mascot-arm-left{transform-origin:63px 119px}
-    .mascot-arm-right{transform-origin:118px 119px}
+    .mascot-head,.mascot-arm-left,.mascot-arm-right{transition:transform .28s cubic-bezier(.2,.8,.2,1);transform-box:fill-box}
+    .mascot-head{transform-origin:50% 56%}
+    .mascot-arm-left{transform-origin:100% 0%}
+    .mascot-arm-right{transform-origin:0% 0%}
     .mascot-eye-happy,.mascot-mouth-surprise,.mascot-mouth-sad,.mascot-mouth-flat{opacity:0;transition:opacity .16s ease}
     .mascot-stage[data-mood="low"] .mascot-arm-right{transform:rotate(-130deg)}
     .mascot-stage[data-mood="high"] .mascot-arm-right{transform:rotate(55deg)}
@@ -163,16 +163,6 @@
       box-shadow:0 9px 26px rgba(165,123,218,.18)}
     .guess-button:not(:disabled):hover,.secondary-button:not(:disabled):hover{filter:brightness(1.08);transform:translateY(-1px)}
     .guess-button:active:not(:disabled),.secondary-button:active:not(:disabled){transform:scale(.985)}
-    .status-card{min-height:55px;display:flex;align-items:center;gap:11px;margin-top:15px;padding:12px 14px;
-      border:1px solid rgba(192,165,255,.14);border-radius:13px;background:rgba(192,165,255,.045)}
-    .status-mark{width:25px;height:25px;flex:0 0 25px;display:grid;place-items:center;
-      border-radius:8px;background:rgba(192,165,255,.12);color:var(--lavender);font-weight:800}
-    .status-message{color:#ded3e9;font-size:12px;line-height:1.45}
-    .status-card[data-tone=warning]{border-color:rgba(255,193,126,.25);background:rgba(255,193,126,.055)}
-    .status-card[data-tone=warning] .status-mark{background:rgba(255,193,126,.13);color:var(--gold)}
-    .status-card[data-tone=success]{border-color:rgba(155,230,194,.25);background:rgba(155,230,194,.06)}
-    .status-card[data-tone=success] .status-mark{background:rgba(155,230,194,.12);color:var(--success)}
-    .status-card[data-tone=hint]{border-color:rgba(192,165,255,.38);background:rgba(192,165,255,.09)}
     .hint-panel{display:flex;align-items:flex-start;gap:13px;margin-top:14px;padding:16px;
       border:1px solid rgba(192,165,255,.4);border-radius:14px;
       background:linear-gradient(115deg,rgba(192,165,255,.13),rgba(255,193,126,.065));
@@ -221,9 +211,6 @@
     .footer{position:relative;z-index:1;width:min(1160px,calc(100% - 40px));margin:0 auto;
       padding:22px 0 30px;border-top:1px solid rgba(192,165,255,.16);
       display:flex;justify-content:space-between;gap:15px;color:var(--muted);font-size:12px}
-    .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;
-      margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;
-      white-space:nowrap!important;border:0!important}
     @keyframes nova-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
     @keyframes nova-reaction{0%{transform:translateY(0) rotate(0)}24%{transform:translateY(-8px) rotate(-3deg)}
       52%{transform:translateY(1px) rotate(2deg)}78%{transform:translateY(-2px) rotate(-1deg)}100%{transform:translateY(0) rotate(0)}}
@@ -390,8 +377,6 @@
           </div>
 
           <button class="guess-button" id="guess-button" type="button" disabled>Guess number</button>
-
-          <span id="status-message" class="sr-only" aria-hidden="true"></span>
 
           <section class="hint-panel" id="hint-panel" aria-live="polite" hidden>
             <span class="hint-icon" aria-hidden="true">✧</span>

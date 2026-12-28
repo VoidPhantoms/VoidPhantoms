@@ -49,7 +49,7 @@ test("the tap keypad works without a native input or opening a phone keyboard", 
     await page.getByRole("button", { name: "Delete last digit" }).click();
     assert.equal(await page.locator("#entry-value").isHidden(), true);
     await page.getByRole("button", { name: "Digit 0" }).click();
-    assert.match(await page.locator("#status-message").textContent(), /Start with a number/);
+    assert.match(await page.locator("#character-message").textContent(), /Start with a number/);
   } finally {
     await page.context().close();
   }
@@ -72,6 +72,7 @@ test("Nova sits above the play controls and reacts to low, high, hint and winnin
     assert.equal(await mascot.getAttribute("data-mood"), "low");
     assert.match(await dialogue.textContent(), /Too low.*higher/i);
     assert.equal(await mascot.locator("svg").isVisible(), true);
+    assert.equal(await mascot.locator("svg").evaluate(el => getComputedStyle(el).animationName), "nova-reaction");
 
     await guess(page, 60);
     assert.equal(await mascot.getAttribute("data-mood"), "high");
@@ -96,12 +97,13 @@ test("wrong guesses cost one heart, duplicates cost none, and the one hint arriv
   try {
     await guess(page, 20);
     assert.equal(await page.locator("#heart-count").textContent(), "4 hearts left");
-    assert.match(await page.locator("#status-message").textContent(), /Too low/);
+    assert.match(await page.locator("#character-message").textContent(), /Too low/);
 
     await guess(page, 20);
     assert.equal(await page.locator("#heart-count").textContent(), "4 hearts left");
-    assert.match(await page.locator("#status-message").textContent(), /already tried 20/);
+    assert.match(await page.locator("#character-message").textContent(), /already tried 20/);
     assert.equal(await page.locator("#mascot-stage").getAttribute("data-mood"), "duplicate");
+    assert.equal(await page.locator("#mascot-stage svg").evaluate(el => getComputedStyle(el).animationName), "nova-reaction");
 
     await guess(page, 60);
     assert.equal(await page.locator("#heart-count").textContent(), "3 hearts left");
@@ -160,7 +162,7 @@ test("100 is accepted while values above 100 cannot be entered", async () => {
     await enterNumber(page, 99);
     await page.getByRole("button", { name: "Digit 9" }).click();
     assert.equal(await page.locator("#entry-value").textContent(), "99");
-    assert.match(await page.locator("#status-message").textContent(), /largest number is 100/);
+    assert.match(await page.locator("#character-message").textContent(), /largest number is 100/);
   } finally {
     await page.context().close();
   }

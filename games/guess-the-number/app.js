@@ -3,7 +3,6 @@ import { createGame, submitGuess, STARTING_HEARTS } from "./game.mjs";
 const byId = (id) => document.getElementById(id);
 const displayValue = byId("entry-value");
 const displayPlaceholder = byId("entry-placeholder");
-const statusMessage = byId("status-message");
 const characterStage = byId("mascot-stage");
 const characterMessage = byId("character-message");
 const heartsRow = byId("hearts-row");
@@ -24,7 +23,6 @@ let entry = "";
 let history = [];
 
 function setStatus(message, tone = "neutral") {
-  statusMessage.textContent = message;
   characterMessage.textContent = message;
   const mood = ({ neutral: "idle", warning: "oops", success: "win", feedback: "thinking" })[tone] || tone;
   characterStage.dataset.mood = mood;
@@ -105,7 +103,6 @@ function addDigit(digit) {
 
   entry = next;
   render();
-  setStatus("Your guess is ready.", "thinking");
 }
 
 function clearEntry() {
