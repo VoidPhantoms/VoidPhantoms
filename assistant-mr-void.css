@@ -1,0 +1,108 @@
+/* Mr Void — portfolio-only assistant skin. Loaded after the shared assistant.css. */
+.vp-ai-shell {
+  --ai-ink: #100c19;
+  --ai-panel: #171225;
+  --ai-violet: #b99aff;
+  --ai-cyan: #ffc17e;
+  --ai-pink: #d6c4ff;
+  --ai-lime: #9be6c2;
+}
+.vp-ai-toggle {
+  min-height: 76px;
+  padding: 7px 17px 7px 9px;
+  background:
+    radial-gradient(circle at 8% 0%, rgba(185,154,255,.15), transparent 46%),
+    linear-gradient(135deg, rgba(34,29,51,.98), rgba(13,10,23,.98));
+  box-shadow: 0 13px 34px rgba(0,0,0,.42), 0 0 0 4px rgba(165,140,255,.075),
+    0 0 30px rgba(185,154,255,.12), inset 0 1px 0 rgba(255,255,255,.13);
+}
+.vp-ai-toggle::after { text-shadow: 0 0 12px rgba(255,193,126,.88); }
+.vp-ai-toggle:hover {
+  border-color: rgba(255,193,126,.88);
+  box-shadow: 0 17px 42px rgba(0,0,0,.48), 0 0 0 4px rgba(165,140,255,.1),
+    0 0 34px rgba(255,193,126,.2);
+}
+.vp-ai-mark {
+  width: 62px;
+  height: 62px;
+  border: 1px solid rgba(201,175,255,.34);
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 45%, rgba(185,154,255,.18), rgba(15,10,25,.72) 72%);
+  box-shadow: 0 7px 18px rgba(8,5,15,.34), 0 0 22px rgba(185,154,255,.12),
+    inset 0 1px 0 rgba(255,255,255,.09);
+  transform: none;
+}
+.vp-ai-mark::before {
+  border: 1px solid rgba(201,175,255,.22);
+  border-radius: 22px;
+  transform: none;
+}
+.vp-ai-mark::after {
+  width: 6px;
+  height: 6px;
+  top: 2px;
+  right: 2px;
+  background: var(--ai-cyan);
+  box-shadow: 0 0 10px rgba(255,193,126,.78);
+}
+.vp-ai-character {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 6px rgba(7,4,14,.28));
+  transform-origin: 50% 80%;
+  animation: vp-ai-mascot-float 4s ease-in-out infinite;
+}
+.vp-ai-panel {
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(255,193,126,.08), transparent 34%),
+    radial-gradient(ellipse at 0% 12%, rgba(185,154,255,.14), transparent 37%),
+    linear-gradient(155deg, rgba(29,22,43,.99), rgba(11,8,19,.99) 72%);
+  box-shadow: 0 28px 80px rgba(0,0,0,.58), 0 0 0 5px rgba(165,140,255,.075),
+    0 0 42px rgba(185,154,255,.12), inset 0 1px 0 rgba(255,255,255,.13);
+}
+.vp-ai-panel::before { box-shadow: 0 0 15px rgba(255,193,126,.4); }
+.vp-ai-head {
+  background: linear-gradient(110deg, rgba(185,154,255,.08), rgba(165,140,255,.085) 56%, rgba(255,193,126,.07));
+}
+.vp-ai-head .vp-ai-mark { width: 56px; height: 56px; border-radius: 17px; }
+.vp-ai-close:hover {
+  border-color: rgba(255,193,126,.7);
+  background: rgba(255,193,126,.1);
+}
+.vp-ai-message::before { content: "MR VOID"; color: var(--ai-cyan); }
+.vp-ai-message.is-user {
+  border-color: rgba(255,193,126,.3);
+  background: linear-gradient(135deg, rgba(161,118,79,.22), rgba(84,61,132,.36));
+}
+.vp-ai-message.is-user::before { color: #ffd49a; }
+.vp-ai-typing i { box-shadow: 0 0 8px rgba(255,193,126,.7); }
+.vp-ai-prompt { border-color: rgba(185,154,255,.3); }
+.vp-ai-prompt:hover {
+  border-color: rgba(255,193,126,.7);
+  color: #fff;
+  background: rgba(255,193,126,.1);
+}
+.vp-ai-offline-note a { color: #ffd49a; }
+.vp-ai-send {
+  background: linear-gradient(145deg, #cbb0ff, #b99aff 55%, #ffc17e);
+  box-shadow: 0 5px 15px rgba(255,193,126,.17), inset 0 1px 0 rgba(255,255,255,.9);
+}
+.vp-ai-send:hover:not(:disabled) {
+  box-shadow: 0 8px 19px rgba(255,193,126,.25);
+}
+@keyframes vp-ai-mascot-float {
+  0%,100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-2px) rotate(-1deg); }
+}
+@media (max-width: 520px) {
+  .vp-ai-toggle { min-height: 72px; border-radius: 20px; }
+  .vp-ai-mark { width: 58px; height: 58px; }
+}
+@media (max-width: 360px) {
+  .vp-ai-mark { width: 54px; height: 54px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vp-ai-character { animation: none; }
+}
