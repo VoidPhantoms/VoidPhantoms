@@ -208,7 +208,7 @@ test("application scripts parse, have a restrictive CSP and avoid dynamic code e
  assert.match(app,/navigator\.serviceWorker\.register/);
  assert.match(html,/inputmode="none"/);assert.match(html,/id="backspace-entry"/);
  assert.match(html,/id="statistics-entry-table"/);assert.match(html,/id="probability-run"/);
- assert.match(sw,/CACHE_NAME=CACHE_PREFIX\+"v11"/);assert.match(sw,/await fetch\(request\)/);
+ assert.match(sw,/CACHE_NAME=CACHE_PREFIX\+"v12"/);assert.match(sw,/await fetch\(request\)/);
  assert.ok(sw.includes("./assistant.css?v=1"));assert.ok(sw.includes("./assistant.js?v=1"));
  assert.match(html,/id="cosmic-background"/);assert.match(html,/id="argument-separator"/);
  assert.match(html,/data-insert="npr\(" data-args="2"/);
@@ -223,7 +223,7 @@ test("all literal DOM ids referenced by the application exist",()=>{
 });
 
 test("offline cache includes local calculator modules and the optional shared portfolio renderer",()=>{
- for(const file of ["calculator.css?v=7","assistant.css?v=1","assistant.js?v=1","engine.js?v=4","modules.js?v=4","app.js?v=6","cosmic-background-loader.js","manifest.webmanifest","./portfolio-styles.css","./portfolio-prime.css","./portfolio-cosmic-bg.js","./portfolio-cosmic-bg.css","./portfolio-motion.css","./portfolio-brand-identity.css","./calculator-logo.svg"])assert.ok(sw.includes(file));
+ for(const file of ["calculator.css?v=7","assistant.css?v=1","assistant.js?v=1","engine.js?v=4","modules.js?v=4","app.js?v=7","cosmic-background-loader.js","manifest.webmanifest","./portfolio-styles.css","./portfolio-prime.css","./portfolio-cosmic-bg.js","./portfolio-cosmic-bg.css","./portfolio-motion.css","./portfolio-brand-identity.css","./calculator-logo.svg"])assert.ok(sw.includes(file));
  assert.match(sw,/THREE_URL=/);assert.match(sw,/cache\.put\(THREE_URL/);
  assert.ok(html.includes('href="./portfolio-styles.css"'));
  assert.ok(html.includes('href="./portfolio-prime.css"'));
