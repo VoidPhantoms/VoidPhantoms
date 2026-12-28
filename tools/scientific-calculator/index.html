@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#090811">
   <meta name="description" content="VOIDPHANTOMS PRIME — nine-mode scientific calculator, graphing and mathematics workspace. Private, local-first and offline capable.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://voidphantoms-portfolio-ai.camelgoga451.workers.dev; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="no-referrer">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./calculator-logo.svg">
@@ -17,13 +17,15 @@
   <link rel="stylesheet" href="./portfolio-cosmic-bg.css">
   <link rel="stylesheet" href="./portfolio-motion.css">
   <link rel="stylesheet" href="./portfolio-brand-identity.css">
-  <link rel="stylesheet" href="./calculator.css?v=6">
+  <link rel="stylesheet" href="./calculator.css?v=7">
+  <link rel="stylesheet" href="./assistant.css?v=1">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
   <script type="module" src="./cosmic-background-loader.js"></script>
   <title>Scientific Calculator | VOIDPHANTOMS PRIME</title>
   <script src="./engine.js?v=4" defer></script>
   <script src="./modules.js?v=4" defer></script>
-  <script src="./app.js?v=5" defer></script>
+  <script src="./app.js?v=6" defer></script>
+  <script src="./assistant.js?v=1" defer></script>
 </head>
 <body class="vp-calculator vp-motion-ready">
   <canvas id="cosmic-background" aria-hidden="true"></canvas><div class="page-noise" aria-hidden="true"></div><div class="ambient ambient-a" aria-hidden="true"></div><div class="ambient ambient-b" aria-hidden="true"></div>
@@ -295,20 +297,31 @@
         </section>
 
         <section class="mode-panel" id="panel-programmer" data-panel="programmer" role="tabpanel" aria-labelledby="tab-programmer" hidden>
-          <div class="panel-heading"><div><p class="eyebrow">INTEGER / BITWISE</p><h2>Programmer calculator</h2></div><span class="panel-code">BIGINT PRECISION</span></div>
+          <div class="panel-heading"><div><p class="eyebrow">INTEGER / BITWISE</p><h2>Programmer calculator</h2></div><span class="panel-code">EXACT INTEGER MODE</span></div>
+          <p class="programmer-intro">Choose a number base, enter your values, and select an operation. Results use short notation without unnecessary leading zeroes.</p>
           <div class="inline-grid">
-            <label><span>Input base</span><select class="text-field" id="programmer-base"><option value="10">Decimal</option><option value="2">Binary</option><option value="8">Octal</option><option value="16">Hexadecimal</option></select></label>
-            <label><span>Integer width</span><select class="text-field" id="programmer-width"><option value="8">8-bit</option><option value="16">16-bit</option><option value="32">32-bit</option><option value="64" selected>64-bit</option></select></label>
+            <label><span>Input numbers are</span><select class="text-field" id="programmer-base"><option value="10">Decimal (0–9)</option><option value="2">Binary (0–1)</option><option value="8">Octal (0–7)</option><option value="16">Hexadecimal (0–9, A–F)</option></select></label>
+            <label><span>Bit width</span><select class="text-field" id="programmer-width"><option value="8" selected>8-bit</option><option value="16">16-bit</option><option value="32">32-bit</option><option value="64">64-bit</option></select></label>
           </div>
           <div class="inline-grid">
-            <label><span>Value A</span><input class="text-field" id="programmer-a" value="42" spellcheck="false"></label>
-            <label><span>Value B</span><input class="text-field" id="programmer-b" value="15" spellcheck="false"></label>
+            <label><span>First value (A)</span><input class="text-field" id="programmer-a" value="0" spellcheck="false" inputmode="text" autocomplete="off" aria-describedby="programmer-input-help"></label>
+            <label><span>Second value (B)</span><input class="text-field" id="programmer-b" value="1" spellcheck="false" inputmode="text" autocomplete="off" aria-describedby="programmer-input-help"></label>
           </div>
-          <label class="field-label" for="programmer-operation">Operation</label>
-          <select class="text-field" id="programmer-operation"><option value="and">A AND B</option><option value="or">A OR B</option><option value="xor">A XOR B</option><option value="not">NOT A</option><option value="left">A shifted left by B</option><option value="right">A shifted right by B</option><option value="value">Convert A only</option></select>
-          <button class="primary-button" id="programmer-run" type="button">Convert / calculate</button>
+          <p class="programmer-input-help" id="programmer-input-help">For hexadecimal, A–F are valid digits. You can enter digits without a 0b, 0o or 0x prefix.</p>
+          <label class="field-label" for="programmer-operation">What should happen?</label>
+          <select class="text-field" id="programmer-operation">
+            <option value="and">AND — bits set in both values</option>
+            <option value="or">OR — bits set in either value</option>
+            <option value="xor" selected>XOR — bits that are different</option>
+            <option value="not">NOT — flip every bit in A</option>
+            <option value="left">Shift A left by B places</option>
+            <option value="right">Shift A right by B places</option>
+            <option value="value">Convert A only</option>
+          </select>
+          <p class="programmer-operation-help" id="programmer-operation-help">XOR returns 1 where the two input bits are different. Example: 0 XOR 1 = 1.</p>
+          <button class="primary-button" id="programmer-run" type="button">Calculate bitwise result</button>
           <div class="metric-grid" id="programmer-result" aria-live="polite"></div>
-          <p class="panel-note">Operations use exact BigInt arithmetic, then apply the selected unsigned bit width. Overflow wraps modulo 2ⁿ.</p>
+          <p class="panel-note">Bit width controls NOT and overflow. Leading zeroes are hidden in the displayed answer: a one-bit result is shown as 0b1, not 0b00000001.</p>
         </section>
 
         <section class="mode-panel" id="panel-advanced" data-panel="advanced" role="tabpanel" aria-labelledby="tab-advanced" hidden>
@@ -353,7 +366,7 @@
           <p class="side-copy">Choose appearance, angle units and output precision. Your expressions stay on this device.</p>
           <div class="side-actions"><button class="primary-button compact-button" id="open-settings-side" type="button">Open settings</button></div>
         </section>
-        <section class="privacy-note"><span class="privacy-icon">◈</span><div><strong>Private by design</strong><p>No account, no analytics, no external calculation service. Core tools work offline once cached.</p></div></section>
+        <section class="privacy-note"><span class="privacy-icon">◈</span><div><strong>Private by design</strong><p>Calculations run on this device. Void AI is optional and connects to Cloudflare when online; keep private information out of chat.</p></div></section>
       </aside>
     </div>
 
@@ -381,5 +394,36 @@
   <input id="import-file" type="file" accept="application/json,.json" hidden>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="sr-live" id="screen-reader-status" aria-live="polite"></div>
+<aside class="vp-ai-shell" id="vp-ai-shell" data-endpoint="https://voidphantoms-portfolio-ai.camelgoga451.workers.dev">
+  <section class="vp-ai-panel" id="vp-ai-panel" role="dialog" aria-modal="false" aria-labelledby="vp-ai-title" hidden>
+    <header class="vp-ai-head">
+      <div class="vp-ai-heading">
+        <span class="vp-ai-mark" aria-hidden="true"><span class="vp-ai-mascot"><i></i><i></i><b></b></span></span>
+        <span class="vp-ai-head-copy"><strong id="vp-ai-title">Void AI</strong><small class="vp-ai-kicker">PLAYER 01 · CO-OP MODE</small><small>Your cosmic co-op buddy</small></span>
+      </div>
+      <button class="vp-ai-close" id="vp-ai-close" type="button" aria-label="Close Void AI">×</button>
+    </header>
+    <div class="vp-ai-status" role="status" aria-live="polite"><span class="vp-ai-status-dot" aria-hidden="true"></span><span id="vp-ai-status-text">Checking Cloudflare AI…</span></div>
+    <div class="vp-ai-messages" id="vp-ai-messages" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Conversation with Void AI"></div>
+    <div class="vp-ai-quick" aria-label="Suggested questions">
+      <span class="vp-ai-quick-label">PICK YOUR NEXT QUEST</span>
+      <button class="vp-ai-prompt" type="button" data-vp-ai-prompt="What does VoidPhantoms build?">🕹️ What can you build?</button>
+      <button class="vp-ai-prompt" type="button" data-vp-ai-prompt="Show me the interactive 3D experiments.">✨ Explore 3D</button>
+      <button class="vp-ai-prompt" type="button" data-vp-ai-prompt="Which technologies are used across the projects?">⚡ Tech stack</button>
+    </div>
+    <p class="vp-ai-offline-note" id="vp-ai-offline-note" hidden>The AI service is offline right now. The portfolio still works. Check the <a href="https://github.com/VoidPhantoms/VoidPhantoms/tree/main/cloudflare/portfolio-ai" target="_blank" rel="noreferrer">AI setup guide</a>.</p>
+    <form class="vp-ai-composer" id="vp-ai-form">
+      <label class="sr-only" for="vp-ai-input">Ask Void AI a question</label>
+      <input class="vp-ai-input" id="vp-ai-input" type="text" maxlength="1200" placeholder="Type your next quest…" autocomplete="off" disabled>
+      <button class="vp-ai-send" id="vp-ai-send" type="submit" aria-label="Send message" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-5 16-3-7-8-1Z"/><path d="m12 13 8-9"/></svg></button>
+    </form>
+    <p class="vp-ai-footnote">Powered by Cloudflare Workers AI · Keep private info out of chat.</p>
+  </section>
+  <button class="vp-ai-toggle" id="vp-ai-toggle" type="button" aria-expanded="false" aria-controls="vp-ai-panel" aria-haspopup="dialog">
+    <span class="vp-ai-mark" aria-hidden="true"><span class="vp-ai-mascot"><i></i><i></i><b></b></span></span>
+    <span class="vp-ai-trigger-copy"><strong>Play with Void AI</strong><small>Your tiny portfolio sidekick</small></span>
+    <span class="vp-ai-trigger-state" aria-hidden="true"></span>
+  </button>
+</aside>
 </body>
 </html>
