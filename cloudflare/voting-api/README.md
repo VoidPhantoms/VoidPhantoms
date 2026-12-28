@@ -18,9 +18,9 @@ A shared access code cannot provide an absolute guarantee if it is shared or exp
 
 ## Cloudflare setup
 
-1. Create a D1 database named `voidphantoms-voting` in Cloudflare, or run `npx wrangler d1 create voidphantoms-voting`.
+1. Create a D1 database named `void-voting-db` in Cloudflare, or run `npx wrangler d1 create void-voting-db`.
 2. Copy its database ID into `database_id` in this folder's `wrangler.toml`.
-3. From this folder, apply the schema: `npx wrangler d1 migrations apply voidphantoms-voting --remote`.
+3. From this folder, apply the schema: `npx wrangler d1 migrations apply void-voting-db --remote`.
 4. Add secrets using the prompts: `npx wrangler secret put ADMIN_CODE` and `npx wrangler secret put SESSION_SECRET`.
 5. Deploy: `npx wrangler deploy`.
 6. Set the `data-api-endpoint` attribute on `games/voting/index.html` to your exact Worker URL if your Workers subdomain differs.
@@ -29,7 +29,7 @@ For `SESSION_SECRET`, use a separate random value of at least 32 bytes. Never re
 
 ## Local development
 
-Create a local-only `.dev.vars` file (gitignored) with `ADMIN_CODE` and `SESSION_SECRET`, then run `npx wrangler dev`. Apply the migration locally with `npx wrangler d1 migrations apply voidphantoms-voting --local`.
+Create a local-only `.dev.vars` file (gitignored) with `ADMIN_CODE` and `SESSION_SECRET`, then run `npx wrangler dev`. Apply the migration locally with `npx wrangler d1 migrations apply void-voting-db --local`.
 
 ## API
 
