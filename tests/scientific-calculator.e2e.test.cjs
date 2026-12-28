@@ -17,12 +17,16 @@ async function openPage(viewport){
  await page.route(url=>["cdn.jsdelivr.net","fonts.googleapis.com","fonts.gstatic.com"].includes(new URL(url).hostname),route=>route.abort());
  await page.route(url=>new URL(url).hostname==="voidphantoms-portfolio-ai.camelgoga451.workers.dev",async route=>{
   const request=route.request(),pathname=new URL(request.url()).pathname;
-  if(pathname==="/health"){
-   await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,service:"Ask Void AI"})});
-  }else if(pathname==="/chat"){
+  const origin=request.headers().origin||"https://voidphantoms.github.io";
+  const cors={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Access-Control-Max-Age":"86400"};
+  if(request.method()==="OPTIONS"){
+   await route.fulfill({status:204,headers:cors,body:""});
+  }else if(pathname==="/health"&&request.method()==="GET"){
+   await route.fulfill({status:200,headers:{...cors,"Content-Type":"application/json"},body:JSON.stringify({ok:true,service:"VoidPhantoms portfolio assistant"})});
+  }else if(pathname==="/chat"&&request.method()==="POST"){
    const body=request.postDataJSON(),last=Array.isArray(body.messages)?body.messages[body.messages.length-1]:null;
-   await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({answer:"Calculator test reply: "+String(last?.content||"").slice(0,120)})});
-  }else await route.fulfill({status:404,contentType:"application/json",body:JSON.stringify({error:"Not found"})});
+   await route.fulfill({status:200,headers:{...cors,"Content-Type":"application/json"},body:JSON.stringify({answer:"Calculator test reply: "+String(last?.content||"").slice(0,120)})});
+  }else await route.fulfill({status:404,headers:{...cors,"Content-Type":"application/json"},body:JSON.stringify({error:"Not found"})});
  });
  const errors=[];
  page.on("pageerror",error=>errors.push(error.message));
