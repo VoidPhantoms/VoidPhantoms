@@ -26,6 +26,24 @@ function makeEnv(options = {}) {
   return { env, calls };
 }
 
+
+async function withFetchStub(stub, callback) {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = stub;
+  try {
+    return await callback();
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
+function frankfurterResponse(base, quote, rate, date = "2026-12-28", status = 200) {
+  return new Response(JSON.stringify({ date, base, quote, rate }), {
+    status,
+    headers: { "Content-Type": "application/json" }
+  });
+}
+
 function chatRequest(body, headers = {}) {
   return new Request("https://worker.example/chat", {
     method: "POST",
@@ -123,6 +141,170 @@ test("Gemma 4 chat-completion choices content is returned to the visitor", async
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.answer, "Hello from Gemma 4.");
+});
+
+
+test("currency conversion parses a prefixed dollar amount and uses the dated Frankfurter rate", async () => {
+  const { env, calls } = makeEnv();
+  await withFetchStub(async (url, options) => {
+    assert.equal(String(url), "https://api.frankfurter.dev/v2/rate/usd/inr");
+    assert.equal(options.method, "GET");
+    assert.equal(options.cf.cacheTtl, 900);
+    return frankfurterResponse("USD", "INR", 90, "2026-12-28");
+  }, async () => {
+    const response = await worker.fetch(chatRequest(JSON.stringify({
+      messages: [
+        { role: "user", content: "Hello" },
+        { role: "assistant", content: "Hello!" },
+        { role: "user", content: "Convert $250 to INR" }
+      ]
+    })), env);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.match(body.answer, /250 USD/);
+    assert.match(body.answer, /22,500 INR/);
+    assert.match(body.answer, /Rate: 1 USD = 90 INR/);
+    assert.match(body.answer, /Rate date: 2026-12-28/);
+    assert.match(body.answer, /reference rate/i);
+  });
+  assert.equal(calls.some((call) => call.type === "ai"), false);
+});
+
+test("currency conversion understands rupee symbols and Indian digit grouping", async () => {
+  const { env, calls } = makeEnv();
+  await withFetchStub(async (url) => {
+    assert.equal(String(url), "https://api.frankfurter.dev/v2/rate/inr/usd");
+    return frankfurterResponse("INR", "USD", 0.011, "2026-12-27");
+  }, async () => {
+    const response = await worker.fetch(chatRequest(JSON.stringify({
+      messages: [{ role: "user", content: "₹1,00,000 in USD?" }]
+    })), env);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.match(body.answer, /100,000 INR/);
+    assert.match(body.answer, /1,100 USD/);
+    assert.match(body.answer, /Rate date: 2026-12-27/);
+  });
+  assert.equal(calls.some((call) => call.type === "ai"), false);
+});
+
+test("currency conversion resolves named currencies", async () => {
+  const { env, calls } = makeEnv();
+  await withFetchStub(async (url) => {
+    assert.equal(String(url), "https://api.frankfurter.dev/v2/rate/eur/jpy");
+    return frankfurterResponse("EUR", "JPY", 160.5, "2026-12-26");
+  }, async () => {
+    const response = await worker.fetch(chatRequest(JSON.stringify({
+      messages: [{ role: "user", content: "Convert 100 euros to Japanese yen" }]
+    })), env);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.match(body.answer, /100 EUR/);
+    assert.match(body.answer, /16,050 JPY/);
+  });
+  assert.equal(calls.some((call) => call.type === "ai"), false);
+});
+
+test("a currency-pair-only question returns the rate for one unit", async () => {
+  const { env, calls } = makeEnv();
+  await withFetchStub(async (url) => {
+    assert.equal(String(url), "https://api.frankfurter.dev/v2/rate/usd/inr");
+    return frankfurterResponse("USD", "INR", 90, "2026-12-28");
+  }, async () => {
+    const response = await worker.fetch(chatRequest(JSON.stringify({
+      messages: [{ role: "user", content: "What is the USD to INR exchange rate today?" }]
+    })), env);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.match(body.answer, /1 USD = 90 INR/);
+  });
+  assert.equal(calls.some((call) => call.type === "ai"), false);
+});
+
+test("same-currency conversion returns identity without calling the external rate API", async () => {
+  const { env, calls } = makeEnv();
+  await withFetchStub(async () => {
+    throw new Error("same-currency conversion should not fetch");
+  }, async () => {
+    const response = await worker.fetch(chatRequest(JSON.stringify({
+      messages: [{ role: "user", content: "Convert 50 USD to USD" }]
+    })), env);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.match(body.answer, /50 USD = 50 USD/);
+  });
+  assert.equal(calls.some((call) => call.type === "ai"), false);
+});
+
+test("non-conversion currency discussion continues through the existing AI model", async () => {
+  const { env, calls } = makeEnv({ answer: "USD and INR are currency codes." });
+  const response = await worker.fetch(chatRequest(JSON.stringify({
+    messages: [{ role: "user", content: "What do USD and INR stand for?" }]
+  })), env);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.answer, "USD and INR are currency codes.");
+  assert.equal(calls.some((call) => call.type === "ai"), true);
+});
+
+test("unsupported currency pairs return a clear response without calling the AI", async () => {
+  const { env, calls } = makeEnv();
+  await withFetchStub(async () => new Response(JSON.stringify({
+    status: 404, message: "rate not found"
+  }), { status: 404, headers: { "Content-Type": "application/json" } }), async () => {
+    const response = await worker.fetch(chatRequest(JSON.stringify({
+      messages: [{ role: "user", content: "100 XYZ to ABC" }]
+    })), env);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.match(body.answer, /couldn't find a published reference rate/i);
+  });
+  assert.equal(calls.some((call) => call.type === "ai"), false);
+});
+
+test("currency source failures return a safe error and never call the AI model", async () => {
+  const { env, calls } = makeEnv();
+  await withFetchStub(async () => {
+    throw new Error("private upstream failure detail");
+  }, async () => {
+    const response = await worker.fetch(chatRequest(JSON.stringify({
+      messages: [{ role: "user", content: "Convert 25 GBP to INR" }]
+    })), env);
+    const body = await response.json();
+    assert.equal(response.status, 503);
+    assert.match(body.error, /exchange-rate source is temporarily unavailable/i);
+    assert.equal(JSON.stringify(body).includes("private upstream failure detail"), false);
+  });
+  assert.equal(calls.some((call) => call.type === "ai"), false);
+});
+
+test("currency lookup obeys the existing per-IP limiter before making an upstream request", async () => {
+  const { env, calls } = makeEnv({ rateAllowed: false });
+  let fetchCount = 0;
+  await withFetchStub(async () => {
+    fetchCount++;
+    return frankfurterResponse("USD", "INR", 90);
+  }, async () => {
+    const response = await worker.fetch(chatRequest(JSON.stringify({
+      messages: [{ role: "user", content: "100 USD to INR" }]
+    })), env);
+    assert.equal(response.status, 429);
+  });
+  assert.equal(fetchCount, 0);
+  assert.equal(calls.some((call) => call.type === "ai"), false);
+});
+
+test("invalid provider payloads are rejected instead of producing a guessed conversion", async () => {
+  const { env, calls } = makeEnv();
+  await withFetchStub(async () => frankfurterResponse("EUR", "INR", 90, "not-a-date"), async () => {
+    const response = await worker.fetch(chatRequest(JSON.stringify({
+      messages: [{ role: "user", content: "Convert 25 USD to INR" }]
+    })), env);
+    const body = await response.json();
+    assert.equal(response.status, 503);
+    assert.match(body.error, /exchange-rate source/i);
+  });
+  assert.equal(calls.some((call) => call.type === "ai"), false);
 });
 
 test("unknown routes return 404 without calling inference", async () => {
