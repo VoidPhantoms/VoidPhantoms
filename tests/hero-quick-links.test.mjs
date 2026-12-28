@@ -42,3 +42,17 @@ test("hero action row wraps on smaller screens and buttons become full-width on 
   assert.ok(styles.includes("@media(max-width:390px)"),"narrow phone breakpoint must exist");
   assert.ok(styles.includes(".hero-actions .button{width:100%}"),"buttons must fill narrow phone width");
 });
+
+
+test("Guess the Number is a first-class hero shortcut using the existing arcade button style", () => {
+  assert.match(heroActions, /class="button button-arcade" href="games\/guess-the-number\/" aria-label="Play VoidPhantoms Guess the Number"/);
+  assert.match(heroActions, /Guess the Number/);
+  assert.match(prime, /\.button-arcade\{/);
+});
+
+test("Guess the Number is available from navigation and the mini-arcade", () => {
+  assert.match(html, /<a class="nav-link" href="games\/guess-the-number\/">Guess Number<\/a>/);
+  assert.match(html, /<a href="games\/guess-the-number\/">Guess the Number<\/a>/);
+  assert.match(html, /class="prime-arcade-launch" href="games\/guess-the-number\/"/);
+  assert.match(html, /class="living-site-row" href="https:\/\/voidphantoms\.github\.io\/VoidPhantoms\/games\/guess-the-number\/"/);
+});
