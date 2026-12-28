@@ -12,6 +12,8 @@ require(path.join(root,"modules.js"));
 const Modules=global.VPModules;
 const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
 const app=fs.readFileSync(path.join(root,"app.js"),"utf8");
+const assistant=fs.readFileSync(path.join(root,"assistant.js"),"utf8");
+const assistantCss=fs.readFileSync(path.join(root,"assistant.css"),"utf8");
 const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");
 const manifest=JSON.parse(fs.readFileSync(path.join(root,"manifest.webmanifest"),"utf8"));
 const approx=(actual,expected,tol=1e-10)=>assert.ok(Math.abs(actual-expected)<=tol,String(actual)+" is not approximately "+String(expected));
@@ -170,6 +172,12 @@ test("programmer operations retain exact 64-bit values and bound shift counts",(
  assert.equal(Modules.programmer("1","999999999999999999",10,64,"left").decimal,"0");
  assert.equal(Modules.programmer("42","15",10,8,"and").decimal,"10");
  assert.equal(Modules.programmer("FF","",16,8,"value").decimal,"255");
+ const xor=Modules.programmer("0","1",10,8,"xor");
+ assert.equal(xor.decimal,"1");
+ assert.equal(xor.binary,"0b1");
+ assert.equal(xor.bitPattern,"00000001");
+ assert.equal(Modules.programmer("0","1",10,64,"xor").binary,"0b1");
+ assert.equal(Modules.programmer("0","0",10,8,"not").binary,"0b11111111");
  assert.throws(()=>Modules.programmer("1","-1",10,8,"left"),/negative/i);
 });
 
@@ -182,17 +190,26 @@ test("advanced numerical calculus and fraction conversion",()=>{
 });
 
 test("application scripts parse, have a restrictive CSP and avoid dynamic code execution",()=>{
- assert.doesNotThrow(()=>new vm.Script(app));assert.doesNotThrow(()=>new vm.Script(sw));
+ assert.doesNotThrow(()=>new vm.Script(app));assert.doesNotThrow(()=>new vm.Script(assistant));assert.doesNotThrow(()=>new vm.Script(sw));
  assert.doesNotMatch(app,/\beval\s*\(|\bnew\s+Function\s*\(/);
  assert.doesNotMatch(fs.readFileSync(path.join(root,"engine.js"),"utf8"),/\beval\s*\(|\bnew\s+Function\s*\(/);
  assert.match(html,/Content-Security-Policy/);
  assert.ok(html.includes("script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net"));
  assert.ok(html.includes("style-src 'self' https://fonts.googleapis.com"));
+ assert.ok(html.includes("connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://voidphantoms-portfolio-ai.camelgoga451.workers.dev"));
+ assert.ok(html.includes('id="vp-ai-shell"'));
+ assert.ok(html.includes('href="./assistant.css?v=1"'));
+ assert.ok(html.includes('src="./assistant.js?v=1"'));
+ assert.ok(assistant.includes('"/health"')&&assistant.includes('"/chat"'));
+ assert.equal(assistant,fs.readFileSync(path.join(root,"..","..","assistant.js"),"utf8"));
+ assert.equal(assistantCss,fs.readFileSync(path.join(root,"..","..","assistant.css"),"utf8"));
+ assert.match(html,/0 XOR 1 = 1/);
  assert.doesNotMatch(html,/unsafe-eval/);
  assert.match(app,/navigator\.serviceWorker\.register/);
  assert.match(html,/inputmode="none"/);assert.match(html,/id="backspace-entry"/);
  assert.match(html,/id="statistics-entry-table"/);assert.match(html,/id="probability-run"/);
- assert.match(sw,/CACHE_NAME=CACHE_PREFIX\+"v9"/);assert.match(sw,/await fetch\(request\)/);
+ assert.match(sw,/CACHE_NAME=CACHE_PREFIX\+"v10"/);assert.match(sw,/await fetch\(request\)/);
+ assert.ok(sw.includes("./assistant.css?v=1"));assert.ok(sw.includes("./assistant.js?v=1"));
  assert.match(html,/id="cosmic-background"/);assert.match(html,/id="argument-separator"/);
  assert.match(html,/data-insert="npr\(" data-args="2"/);
  assert.match(app,/function insertFunction\(button\)/);assert.match(app,/function insertArgumentSeparator\(\)/);
@@ -206,7 +223,7 @@ test("all literal DOM ids referenced by the application exist",()=>{
 });
 
 test("offline cache includes local calculator modules and the optional shared portfolio renderer",()=>{
- for(const file of ["calculator.css?v=6","engine.js?v=4","modules.js?v=4","app.js?v=5","cosmic-background-loader.js","manifest.webmanifest","./portfolio-styles.css","./portfolio-prime.css","./portfolio-cosmic-bg.js","./portfolio-cosmic-bg.css","./portfolio-motion.css","./portfolio-brand-identity.css","./calculator-logo.svg"])assert.ok(sw.includes(file));
+ for(const file of ["calculator.css?v=7","assistant.css?v=1","assistant.js?v=1","engine.js?v=4","modules.js?v=4","app.js?v=6","cosmic-background-loader.js","manifest.webmanifest","./portfolio-styles.css","./portfolio-prime.css","./portfolio-cosmic-bg.js","./portfolio-cosmic-bg.css","./portfolio-motion.css","./portfolio-brand-identity.css","./calculator-logo.svg"])assert.ok(sw.includes(file));
  assert.match(sw,/THREE_URL=/);assert.match(sw,/cache\.put\(THREE_URL/);
  assert.ok(html.includes('href="./portfolio-styles.css"'));
  assert.ok(html.includes('href="./portfolio-prime.css"'));
