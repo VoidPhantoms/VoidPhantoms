@@ -56,12 +56,13 @@ test("the tap keypad works without a native input or opening a phone keyboard", 
 });
 
 
-test("Nova sits above the play controls and reacts to low, high, hint and winning guesses", async () => {
+test("Mr Void sits above the play controls and reacts to low, high, hint and winning guesses", async () => {
   const page = await openGame({ width: 390, height: 844 });
   try {
     const mascot = page.locator("#mascot-stage");
     const dialogue = page.locator("#character-message");
     assert.equal(await mascot.isVisible(), true);
+    assert.equal(await page.locator(".mascot-name strong").textContent(), "Mr Void");
     assert.equal(await page.locator(".mascot-stage + .hearts-block").count(), 1);
     assert.equal(await mascot.getAttribute("data-mood"), "idle");
     assert.equal(await dialogue.getAttribute("role"), "status");
