@@ -27,6 +27,24 @@
   [hidden] { display: none !important; }
   h1 { font-size: clamp(28px, 8vw, 44px); line-height: 1.1; letter-spacing: .04em; }
   #sub { margin-top: 8px; max-width: 48ch; }
+
+  /* Portfolio-matched quote card, kept fully self-contained for offline use. */
+  .offline-quote {
+    min-height: 168px; margin-top: 22px; padding: clamp(22px, 4.5vw, 32px);
+    display: flex; flex-direction: column; justify-content: space-between; gap: 20px;
+    border-radius: 14px; background: #d1ebeb; color: #071112;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.4);
+  }
+  .offline-quote blockquote {
+    max-width: 680px; margin: 0;
+    font: 600 clamp(24px, 4.6vw, 38px)/1.1 "Space Grotesk", system-ui, sans-serif;
+    letter-spacing: -.065em; text-wrap: balance;
+  }
+  .offline-quote small {
+    margin-top: auto; color: rgba(5,16,16,.72);
+    font: 600 8px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    letter-spacing: .16em;
+  }
   #grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 24px; }
   .card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px; text-align: left; text-transform: none; letter-spacing: 0; transition: transform .1s, box-shadow .1s; }
   .card:hover, .card:focus-visible { background: none; color: inherit; transform: translate(-3px, -3px); box-shadow: 3px 3px 0 var(--ink); }
@@ -62,6 +80,10 @@
   <section id="menu"><div class="batwrap" aria-hidden="true"><div class="bat"></div></div>
     <h1 id="title"></h1>
     <p id="sub"></p>
+    <section class="offline-quote" aria-label="VoidPhantoms offline message">
+      <blockquote>“COOKED so Hard<br>Even going OFFLINE was part of the Plan”</blockquote>
+      <small>VOIDPHANTOMS / OFFLINE ARCADE</small>
+    </section>
     <div id="grid"></div>
   </section>
   <section id="play" hidden>
