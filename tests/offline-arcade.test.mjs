@@ -220,3 +220,7 @@ test("Liquid Canvas embedded Tic-Tac-Toe remains deferred until its section is n
   assert.ok(iframe, "Expected the existing embedded game preview");
   assert.ok(iframe.includes('loading="lazy"'));
 });
+
+test("Living Preview guidance matches the active-tab navigation behavior", () => {
+  assert.match(portfolio, /VoidPhantoms pages open in this tab; independent project sites open in a new tab\\./);
+});
