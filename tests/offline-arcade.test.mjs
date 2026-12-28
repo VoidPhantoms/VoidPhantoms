@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const page = readFileSync(new URL("../arcade-offline.html", import.meta.url), "utf8");
+const portfolio = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const liquidPage = readFileSync(new URL("../liquid/index.html", import.meta.url), "utf8");
 const workerSource = readFileSync(new URL("../offline-arcade-sw.js", import.meta.url), "utf8");
 const registerSource = readFileSync(new URL("../offline-arcade-register.js", import.meta.url), "utf8");
 const license = readFileSync(new URL("../OFFLINE_ARCADE_LICENSE.txt", import.meta.url), "utf8");
@@ -136,6 +138,9 @@ test("install caches the standalone page and activation removes only old arcade 
   assert.equal(harness.cachesByName.has("voidphantoms-offline-arcade-v2"), true);
   assert.equal(harness.cachesByName.has("voidphantoms-offline-arcade-v1"), false);
   assert.equal(harness.cachesByName.has("unrelated-cache"), true);
+  const offlineCache = harness.cachesByName.get("voidphantoms-offline-arcade-v2");
+  assert.equal(offlineCache.size, 1, "only the standalone offline fallback page should be pre-cached");
+  assert.deepEqual([...offlineCache.keys()], [new URL("arcade-offline.html", harness.base).pathname]);
 });
 
 test("online navigation is passed through without replacing the portfolio", async () => {
@@ -168,4 +173,50 @@ test("non-navigation requests and cross-origin navigations are not intercepted",
   const external = await navigate(harness, "https://example.org/");
   assert.equal(asset.called, false);
   assert.equal(external.called, false);
+});
+
+
+function anchorsFor(source, href) {
+  const marker = `href="${href}"`;
+  return [...source.matchAll(/<a\b[^>]*>/gi)]
+    .map(([tag]) => tag)
+    .filter(tag => tag.includes(marker));
+}
+
+test("same-portfolio destinations reuse the active tab instead of keeping old pages open", () => {
+  const internalPages = [
+    "https://voidphantoms.github.io/VoidPhantoms/",
+    "https://voidphantoms.github.io/VoidPhantoms/liquid/",
+    "https://voidphantoms.github.io/VoidPhantoms/games/tic-tac-toe/",
+    "https://voidphantoms.github.io/VoidPhantoms/tools/scientific-calculator/",
+    "https://voidphantoms.github.io/VoidPhantoms/games/guess-the-number/"
+  ];
+
+  for (const href of internalPages) {
+    const links = anchorsFor(portfolio, href);
+    assert.ok(links.length > 0, `Expected a portfolio navigation link for ${href}`);
+    for (const link of links) {
+      assert.equal(link.includes('target="_blank"'), false, `${href} must navigate in the active tab`);
+      assert.equal(link.toLowerCase().includes("in a new tab"), false, "accessible label must match same-tab behavior");
+    }
+  }
+
+  const standaloneGameLink = anchorsFor(liquidPage, "../games/tic-tac-toe/")[0] || "";
+  assert.ok(standaloneGameLink, "Liquid Canvas must retain its standalone game link");
+  assert.equal(standaloneGameLink.includes('target="_blank"'), false);
+});
+
+test("independent external project previews retain their intentional new-tab behavior", () => {
+  const aetherLinks = anchorsFor(portfolio, "https://voidphantoms.github.io/AETHER-DRIFT/");
+  const schoolLinks = anchorsFor(portfolio, "https://voidphantoms.github.io/stmarys-ghazipur/");
+  assert.ok(aetherLinks.some(link => link.includes('target="_blank"')));
+  assert.ok(schoolLinks.some(link => link.includes('target="_blank"')));
+});
+
+test("Liquid Canvas embedded Tic-Tac-Toe remains deferred until its section is near the viewport", () => {
+  const start = liquidPage.indexOf("<iframe");
+  const end = liquidPage.indexOf(">", start);
+  const iframe = start >= 0 && end >= 0 ? liquidPage.slice(start, end + 1) : "";
+  assert.ok(iframe, "Expected the existing embedded game preview");
+  assert.ok(iframe.includes('loading="lazy"'));
 });
