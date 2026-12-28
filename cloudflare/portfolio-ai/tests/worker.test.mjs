@@ -1,6 +1,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import worker from "../src/index.mjs";
 
 const origin = "https://voidphantoms.github.io";
@@ -126,13 +127,60 @@ test("valid chat calls the selected Gemma model and returns the answer", async (
   assert.equal(inference.model, "@cf/google/gemma-4-26b-a4b-it");
   assert.equal(inference.input.messages[0].role, "system");
   assert.equal(inference.input.messages[1].role, "user");
-  assert.equal(inference.input.max_completion_tokens, 160);
+  assert.equal(inference.input.max_completion_tokens, 112);
   const systemPrompt = inference.input.messages[0].content;
   assert.match(systemPrompt, /STRICT RESPONSE STYLE/);
-  assert.match(systemPrompt, /1–2 short sentences and no more than 35 words/);
+  assert.match(systemPrompt, /one direct sentence with no more than 32 words/);
   assert.match(systemPrompt, /at most three brief bullets/);
   assert.match(systemPrompt, /Do not add greetings, filler/);
   assert.match(systemPrompt, /ask one short clarification question/);
+  assert.match(systemPrompt, /TYPO-TOLERANT INTERPRETATION/);
+  assert.match(systemPrompt, /silently correct obvious misspellings/);
+  assert.match(systemPrompt, /Use recent conversation context/);
+});
+
+test("AI output is compacted to the 40-word response ceiling", async () => {
+  const longAnswer = Array.from({ length: 60 }, (_, index) => "word" + (index + 1)).join(" ") + ".";
+  const { env } = makeEnv({ answer: longAnswer });
+  const response = await worker.fetch(chatRequest(JSON.stringify({
+    messages: [{ role: "user", content: "Explain this briefly." }]
+  })), env);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.answer.trim().split(/\\s+/u).length, 40);
+  assert.match(body.answer, /…$/u);
+});
+
+test("obvious currency misspellings are corrected without invoking AI", async () => {
+  const { env, calls } = makeEnv();
+  await withFetchStub(async (url) => {
+    assert.equal(String(url), "https://api.frankfurter.dev/v2/rate/usd/inr");
+    return frankfurterResponse("USD", "INR", 90, "2026-12-28");
+  }, async () => {
+    const response = await worker.fetch(chatRequest(JSON.stringify({
+      messages: [{ role: "user", content: "Convert 100 dollers to rupe" }]
+    })), env);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.match(body.answer, /100 USD/);
+    assert.match(body.answer, /9,000 INR/);
+    assert.match(body.answer, /Rate date: 2026-12-28/);
+  });
+  assert.equal(calls.some((call) => call.type === "ai"), false);
+});
+
+test("general questions with obvious typos are passed intact with correction guidance", async () => {
+  const { env, calls } = makeEnv({ answer: "The portfolio builds interactive software." });
+  const originalQuestion = "Wat dose VoidPhantoms bild?";
+  const response = await worker.fetch(chatRequest(JSON.stringify({
+    messages: [{ role: "user", content: originalQuestion }]
+  })), env);
+  const body = await response.json();
+  const inference = calls.find((call) => call.type === "ai");
+  assert.equal(response.status, 200);
+  assert.equal(body.answer, "The portfolio builds interactive software.");
+  assert.equal(inference.input.messages[1].content, originalQuestion);
+  assert.match(inference.input.messages[0].content, /silently correct obvious misspellings/);
 });
 
 test("Gemma 4 chat-completion choices content is returned to the visitor", async () => {
@@ -352,4 +400,19 @@ test("chat reports inference failures without exposing exception details", async
   assert.equal(response.status, 503);
   assert.match(body.error, /temporarily unavailable/);
   assert.equal(JSON.stringify(body).includes("simulated inference failure"), false);
+});
+
+test("Mr Void's portfolio replies have larger high-contrast type and concise onboarding", async () => {
+  const [assistantCss, assistantScript, portfolioHtml] = await Promise.all([
+    readFile(new URL("../../../assistant-mr-void.css", import.meta.url), "utf8"),
+    readFile(new URL("../../../assistant.js", import.meta.url), "utf8"),
+    readFile(new URL("../../../index.html", import.meta.url), "utf8")
+  ]);
+  assert.match(assistantCss, /\\.vp-ai-message:not\\(\\.is-user\\):not\\(\\.is-error\\)/);
+  assert.match(assistantCss, /font-size:\\s*15px/);
+  assert.match(assistantCss, /color:\\s*#fffaff/i);
+  assert.match(assistantScript, /I’m Mr Void\\. Ask me about the portfolio, its projects, or anything else\\./);
+  assert.match(portfolioHtml, /assistant-mr-void\\.css\\?v=20261228-mr-void-v2/);
+  assert.match(portfolioHtml, /Ask about projects, tech, or anything else/);
+  assert.match(portfolioHtml, /placeholder="Ask anything…"/);
 });

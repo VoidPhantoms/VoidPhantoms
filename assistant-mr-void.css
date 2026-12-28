@@ -106,3 +106,24 @@
 @media (prefers-reduced-motion: reduce) {
   .vp-ai-character { animation: none; }
 }
+
+/* Mr Void replies: larger type and stronger contrast; player messages stay unchanged. */
+.vp-ai-message:not(.is-user):not(.is-error) {
+  padding: 13px 15px;
+  border-color: rgba(209, 190, 255, .46);
+  color: #fffaff;
+  background: linear-gradient(145deg, rgba(62, 49, 94, .96), rgba(28, 22, 44, .99));
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.58;
+}
+.vp-ai-message.is-error {
+  color: #ffe9ed;
+  font-size: 14px;
+  line-height: 1.55;
+}
+@media (max-width: 520px) {
+  .vp-ai-message:not(.is-user):not(.is-error) {
+    font-size: 14px;
+  }
+}

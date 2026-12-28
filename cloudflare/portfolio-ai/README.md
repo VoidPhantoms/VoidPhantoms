@@ -33,7 +33,7 @@ From this directory, run npm install, then npm test. The tests use a mocked AI b
 - Requests are limited to 12 KiB; up to eight conversation messages are accepted, each at most 1,200 characters.
 - Cloudflare's Rate Limiting binding permits 10 requests per 60 seconds per IP and Cloudflare location. Cloudflare documents these limits as approximate, not globally strict.
 - Responses are not cached. Visitor messages are passed to Cloudflare Workers AI for inference and are not stored by this Worker.
-- The model is capped at 360 output tokens per response using the model's current max_completion_tokens setting.
+- The model is capped at 112 output tokens. Replies target one direct sentence (32 words), with a server-side ceiling of 40 words. Obvious spelling errors are interpreted using the question and recent conversation context; genuinely ambiguous requests receive one short clarification question.
 - Workers AI has a daily free allocation of 10,000 Neurons. It is a quota, not unlimited use; requests can fail after the daily allowance is reached.
 
 ## References
