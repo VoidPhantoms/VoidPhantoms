@@ -32,6 +32,8 @@ async function enterNumber(page, value) {
 }
 
 async function guess(page, value) {
+  const clearButton = page.getByRole("button", { name: "Clear" });
+  if (!(await clearButton.isDisabled())) await clearButton.click();
   await enterNumber(page, value);
   await page.getByRole("button", { name: "Guess number" }).click();
 }
