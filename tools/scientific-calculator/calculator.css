@@ -577,3 +577,31 @@ body[data-theme=light] .mode-nav .mode-tab:not([aria-selected=true]),
 body[data-theme=light] .mode-nav .mode-tab:not([aria-selected=true]) span{color:#e8e0f4!important}
 body[data-theme=light] .footer{color:#b5acc7!important}
 body[data-theme=light] .footer a{color:#d5c8ef!important}
+
+
+/* Programmer mode: a clear answer hierarchy and concise radix values. */
+.programmer-intro{margin:0 0 15px;color:var(--muted);font-size:13px;line-height:1.65;max-width:64ch}
+.programmer-input-help,.programmer-operation-help{
+  margin:8px 0 14px;color:var(--dim);font-size:11px;line-height:1.55
+}
+.programmer-operation-help{
+  padding:10px 12px;border:1px solid rgba(192,165,255,.16);border-radius:12px;
+  color:#d7c9f3;background:rgba(124,77,255,.075)
+}
+#programmer-result .metric-item:first-child{
+  border-color:rgba(116,239,255,.35);
+  background:linear-gradient(135deg,rgba(116,239,255,.09),rgba(165,140,255,.1))
+}
+#programmer-result .metric-item:first-child strong{font-size:1.12rem;color:#d4faff}
+body[data-theme=light] .programmer-operation-help{color:#44355f;background:rgba(124,77,255,.07)}
+body[data-theme=light] #programmer-result .metric-item:first-child strong{color:#39316a}
+
+/* The copied portfolio AI component uses this same accessible utility on the home page. */
+.vp-calculator .sr-only{
+  position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;
+  overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important
+}
+@media(max-width:520px){
+  .vp-ai-panel{max-width:calc(100vw - 24px)}
+  .vp-ai-toggle{max-width:calc(100vw - 24px)}
+}
